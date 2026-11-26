@@ -231,3 +231,7 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Quedar en "0" sin caer:** la barra redondea la vida, así que con 0,3 decía 0 pero seguías en pie. Ahora, si un golpe te deja con menos de medio punto, caés en ese momento (`HealthComponent.apply_damage`).
 - **Soltar una carga estando caído:** al caer, el kit recibe `on_owner_down()` y corta lo que tenga en curso, sin disparar. Croco: carga del Tiro por Contrato y el Riel. Maestro: carga del Bastonazo. Tali y los demás no tienen cargas que sigan después de caer.
 - La dificultad Difícil queda como está (el grupo la probó y le gustó que sea difícil de verdad).
+
+## 2026-11-26 — Stewie más rápida
+
+- Pedido del grupo: Stewie se sentía muy lenta. Pasa de 5,8 a 6,6 m/s (igual que Croco, el más rápido), tanto manejada como con la IA. El rework completo del Dúo queda para después.

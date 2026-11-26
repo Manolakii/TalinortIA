@@ -35,7 +35,8 @@ extends Resource
 @export var stewie_health_by_form: Array[float] = [80.0, 110.0, 140.0]
 ## Cambia de forma con esta cantidad de mejoras (3 y 6).
 @export var stewie_upgrades_per_form: int = 3
-@export var stewie_move_speed: float = 5.8
+## 6,6 m/s (pedido del grupo, 2026-11-26: Stewie se sentía muy lenta; antes 5,8).
+@export var stewie_move_speed: float = 6.6
 @export var stewie_height: float = 0.9
 @export var stewie_radius: float = 0.5
 @export var headbutt_damage: float = 14.0
