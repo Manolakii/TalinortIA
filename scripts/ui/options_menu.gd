@@ -11,7 +11,8 @@ const SELECTED_COLOR := Color(1.0, 0.82, 0.3)
 const QUALITIES: Array[StringName] = [&"low", &"medium", &"high"]
 const QUALITY_NAMES: Array[String] = ["Baja", "Media", "Alta"]
 const ROWS: Array[String] = ["Volumen general", "Música", "Efectos", "Calidad gráfica",
-		"Pantalla completa", "Sacudida de cámara", "Números de daño", "Vibración del joystick", "Volver"]
+		"Pantalla completa", "Sacudida de cámara", "Números de daño", "Vibración del joystick",
+		"Consejos de la primera vez", "Volver"]
 
 var selected: int = 0
 var _labels: Array[Label] = []
@@ -107,6 +108,11 @@ func change(step: int) -> void:
 			GameSettings.damage_numbers = not GameSettings.damage_numbers
 		7:
 			GameSettings.vibration = not GameSettings.vibration
+		8:
+			# Al volver a prenderlos, salen todos de nuevo desde el principio.
+			GameSettings.hints = not GameSettings.hints
+			if GameSettings.hints:
+				Hints.reset()
 		_:
 			return
 	GameSettings.apply_audio()
@@ -145,6 +151,8 @@ func _value_text(index: int) -> String:
 			return "Sí" if GameSettings.damage_numbers else "No"
 		7:
 			return "Sí" if GameSettings.vibration else "No"
+		8:
+			return "Sí" if GameSettings.hints else "No"
 	return ""
 
 

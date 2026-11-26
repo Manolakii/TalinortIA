@@ -87,7 +87,10 @@ func add_ult(points: float) -> void:
 	# rayo del Croco cargaba su propia definitiva).
 	if ult_active():
 		return
+	var before: float = ult_charge
 	ult_charge = clampf(ult_charge + points * player.modifiers.ult_charge_multiplier(), 0.0, 100.0)
+	if before < 100.0 and ult_charge >= 100.0:
+		Hints.show("definitiva")
 
 
 ## Delta para los cooldowns de habilidades (el Reloj Uwey los acorta).

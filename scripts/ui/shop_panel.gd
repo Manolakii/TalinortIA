@@ -26,6 +26,7 @@ var _wait: float = 0.3
 ## `column` y `columns`: en qué lugar de la fila de paneles del HUD está este jugador.
 func open(shopper: PlayerCharacter, column: int, columns: int) -> void:
 	player = shopper
+	Hints.show("tienda")
 	layer = 35
 	player.menu_locked = true
 	player.slot.input.consume_all()

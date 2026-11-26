@@ -346,6 +346,7 @@ func _spawn_crystal() -> void:
 	if is_instance_valid(crystal) or cfg.crystal_spots.is_empty():
 		return
 	var spot: Vector3 = cfg.crystal_spots[0]
+	Hints.show("cristal")
 	for candidate: Vector3 in cfg.crystal_spots:
 		if flat_distance_to(candidate) > flat_distance_to(spot):
 			spot = candidate

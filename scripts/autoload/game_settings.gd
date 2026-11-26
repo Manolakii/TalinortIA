@@ -25,6 +25,8 @@ var sfx_volume: float = 1.0
 var shake_scale: float = 1.0
 var damage_numbers: bool = true
 var vibration: bool = true
+## Consejos de la primera vez (Hints).
+var hints: bool = true
 var fullscreen: bool = false
 
 # --- Flags de debug ---
@@ -87,6 +89,7 @@ func save_options() -> void:
 	config.set_value("game", "shake", shake_scale)
 	config.set_value("game", "damage_numbers", damage_numbers)
 	config.set_value("game", "vibration", vibration)
+	config.set_value("game", "hints", hints)
 	config.set_value("graphics", "fullscreen", fullscreen)
 	config.save(SETTINGS_FILE)
 
@@ -101,6 +104,7 @@ func _load_options() -> void:
 	shake_scale = config.get_value("game", "shake", shake_scale)
 	damage_numbers = config.get_value("game", "damage_numbers", damage_numbers)
 	vibration = config.get_value("game", "vibration", vibration)
+	hints = config.get_value("game", "hints", hints)
 	fullscreen = config.get_value("graphics", "fullscreen", fullscreen)
 
 

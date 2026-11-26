@@ -39,6 +39,7 @@ func setup(owner_player: PlayerCharacter) -> void:
 
 ## Lo llama el jugador al caer, si no hay auto-revivir.
 func go_down() -> void:
+	Hints.show("caido")
 	var falls: int = RunState.get_bonus(player.slot.index, &"falls")
 	RunState.add_bonus(player.slot.index, &"falls", 1)
 	downed = true

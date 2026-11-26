@@ -126,6 +126,7 @@ func room_title() -> String:
 func build_room(type: int) -> void:
 	room_type = type
 	RunState.run_log.room_started(room_title())
+	Hints.show("tabla")
 	_done = false
 	_doors_shown = false
 	_riddle_solved = false
@@ -343,6 +344,7 @@ func _schedule_thief() -> void:
 
 
 func spawn_thief() -> CobradorAgucci:
+	Hints.show("cobrador")
 	var thief: CobradorAgucci = THIEF_SCENE.instantiate()
 	thief.time_left = config.thief_time
 	thief.bag_gold = config.thief_gold
@@ -498,6 +500,7 @@ func _shade_here() -> bool:
 
 
 func spawn_shade() -> AgucciTenebroso:
+	Hints.show("agucci_tenebroso")
 	RunState.shade_seen = true
 	var shade: AgucciTenebroso = SHADE_SCENE.instantiate()
 	shade.position = Vector3(-6.0, 0.0, -3.0)
@@ -591,8 +594,10 @@ func _show_doors() -> void:
 		_add_room_door(RoomKind.Type.PIPO_CABIN, Vector3(0, 0, DOOR_Z))
 	if _secret_found:
 		_add_room_door(RoomKind.Type.TREASURE, _secret_door_spot())
+	Hints.show("puertas")
 	if _offers_challenge():
 		_add_reward_door(RoomKind.Reward.CHALLENGE, CHALLENGE_DOOR_SPOT, "\n(ida y vuelta)")
+		Hints.show("desafio")
 		show_banner("¡Se abrieron las puertas! Y apareció un Desafío: si lo ganan, mejora de lujo, y vuelven acá.", -1.0)
 		return
 	show_banner("¡Se abrieron las puertas! Vayan para arriba y elijan una con E / X.", -1.0)

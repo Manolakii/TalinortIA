@@ -41,6 +41,7 @@ var _option_count: int = 2
 ## `option_count`: cuántas opciones (2, o 3 si es de lujo).
 func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", option_count: int = 2) -> void:
 	kind = which
+	Hints.show("mejoras" if which == Kind.UPGRADE else "rarezas")
 	_option_count = option_count
 	layer = 35
 	var row := HBoxContainer.new()
