@@ -76,6 +76,7 @@ func _strike() -> void:
 		var info := DamageInfo.new()
 		info.amount = damage * Scaling.current_damage_multiplier()
 		info.attacker_team = DamageInfo.Team.ENEMIES
+		info.source = &"trampa del laberinto"
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(hurtbox.global_position, a, b)
 		info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1
 		info.knockback = 7.0

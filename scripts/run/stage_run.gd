@@ -100,6 +100,7 @@ func _physics_process(delta: float) -> void:
 		_banner.modulate.a = 1.0
 	if not _failed and not _transitioning and _all_players_down():
 		_failed = true
+		RunState.run_log.finish("perdieron")
 		_result_screen.show_result(false)
 
 
@@ -124,6 +125,7 @@ func room_title() -> String:
 
 func build_room(type: int) -> void:
 	room_type = type
+	RunState.run_log.room_started(room_title())
 	_done = false
 	_doors_shown = false
 	_riddle_solved = false
@@ -388,6 +390,7 @@ func _room_done(event_perfect: bool = false, bonus_item: bool = false, event_los
 	if _done or _failed:
 		return
 	_done = true
+	RunState.run_log.room_finished("evento perdido" if event_lost else "ganada")
 	Events.room_cleared.emit()
 	if not event_lost:
 		Events.room_finished.emit()
@@ -526,6 +529,8 @@ func _finish_scenario() -> void:
 ## Terminó el stage (ganaron al boss): vuelven a Birig Bamba.
 func _finish_stage() -> void:
 	show_banner("¡%s liberado! El Gronk queda libre." % config.stage_name, 3.5)
+	# Por ahora el Stage 1 es el último: la partida se registra como ganada acá.
+	RunState.run_log.finish("ganaron")
 	await get_tree().create_timer(3.5).timeout
 	# Estadísticas de la partida antes de volver (pedido del grupo).
 	var go_on: Array[bool] = [false]

@@ -70,6 +70,7 @@ func _physics_process(delta: float) -> void:
 		info.amount = dps * TICK * damage_multiplier
 		info.attacker = source if is_instance_valid(source) else null
 		info.attacker_team = DamageInfo.Team.ENEMIES
+		info.source = &"zona de sombra"
 		info.origin = global_position
 		info.tags.append(&"tick")
 		Combat.deliver(info, inside)

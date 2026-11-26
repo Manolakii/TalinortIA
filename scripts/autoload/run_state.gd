@@ -8,6 +8,8 @@ var rng := RandomNumberGenerator.new()
 ## Oro por índice de jugador (0 a 3).
 var gold: Dictionary[int, int] = {}
 var in_run: bool = false
+## Registro de balance de la partida (se guarda en user://registros/ al terminar).
+var run_log: RunLog
 ## Stage actual: 0 = Stage 1 (Talinorthland), 1 = Stage 2, 2 = Stage 3. Elige la fila de las tablas de oro.
 var stage: int = 0
 ## Escenario dentro del stage (0 = X-1, 1 = X-2, 2 = X-3) y sala dentro del escenario.
@@ -115,6 +117,9 @@ func start_run(new_seed: int = 0) -> void:
 		gold[slot.index] = Balance.economy.starting_gold + int(MetaProgress.bonus(&"bolsillo_profundo"))
 		rerolls_left[slot.index] = int(MetaProgress.bonus(&"segunda_opinion"))
 	in_run = true
+	if run_log.active:
+		run_log.finish("abandonaron")
+	run_log.begin(seed_value, difficulty)
 	print("Partida nueva, semilla: %d" % seed_value)
 	Events.run_started.emit(seed_value)
 
@@ -127,6 +132,7 @@ func add_gold(slot_index: int, amount: int) -> void:
 	gold[slot_index] = maxi(get_gold(slot_index) + amount, 0)
 	if amount > 0:
 		add_stat(slot_index, &"gold", amount)
+	run_log.gold(slot_index, amount)
 	Events.gold_changed.emit(slot_index, gold[slot_index])
 
 
@@ -147,6 +153,7 @@ func add_item(slot_index: int, item_id: StringName) -> void:
 	if not items.has(slot_index):
 		items[slot_index] = []
 	items[slot_index].append(item_id)
+	run_log.picked(slot_index, "objeto", item_id)
 	if in_run and items[slot_index].size() >= 10:
 		Achievements.unlock("coleccionista")
 	Events.loadout_changed.emit(slot_index)
@@ -168,11 +175,14 @@ func add_upgrade(slot_index: int, upgrade_id: StringName) -> void:
 	if not upgrades.has(slot_index):
 		upgrades[slot_index] = []
 	upgrades[slot_index].append(upgrade_id)
+	run_log.picked(slot_index, "mejora", upgrade_id)
 	Events.loadout_changed.emit(slot_index)
 
 
 func end_run() -> void:
 	in_run = false
+	if run_log.active:
+		run_log.finish("abandonaron")
 
 
 # --- Recorrido del stage ---
@@ -225,6 +235,7 @@ func add_special(slot_index: int, item_id: StringName) -> void:
 	if not specials.has(slot_index):
 		specials[slot_index] = []
 	specials[slot_index].append(item_id)
+	run_log.picked(slot_index, "reliquia", item_id)
 	Events.loadout_changed.emit(slot_index)
 
 
@@ -266,6 +277,9 @@ func return_to_hub() -> void:
 # --- McoinIA ---
 
 func _ready() -> void:
+	run_log = RunLog.new()
+	run_log.name = "RunLog"
+	add_child(run_log)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.hit_landed.connect(_on_hit_landed_stats)
 	Events.player_downed.connect(_on_player_downed_stats)

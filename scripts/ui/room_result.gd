@@ -73,6 +73,8 @@ func show_result(won: bool, title: String = "", line: String = "", on_continue: 
 		var earned: int = RunState.award_mcoinia(won)
 		if RunState.mcoinia_awarded:
 			_line.text += "\n\n+%d McoinIA  ·  total: %d (se gasta en Birig Bamba)" % [earned, MetaProgress.get_balance()]
+	if RunState.run_log.last_path != "":
+		_line.text += "\n(Registro de la partida guardado para el balance: tools/resumen_registros.py)"
 	for child: Node in _stats_holder.get_children():
 		child.queue_free()
 	_stats_holder.add_child(RunStatsPanel.new())

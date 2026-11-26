@@ -30,6 +30,7 @@ func _physics_process(delta: float) -> void:
 	var info := DamageInfo.new()
 	info.amount = _damage
 	info.attacker_team = DamageInfo.Team.ENEMIES
+	info.source = &"explosión de élite"
 	info.origin = global_position
 	info.knockback = 7.0
 	info.shake = Balance.combat.shake_heavy * 0.5

@@ -143,6 +143,7 @@ func _execute(victim: Combatant) -> void:
 	info.origin = victim.global_position
 	info.tags.append(&"execute")
 	info.tags.append(&"proc")
+	info.source = &"reliquia:ejecutor"
 	info.hitstop = 0.0
 	victim.receive_hit(info)
 	Events.floating_text_requested.emit(victim.global_position + Vector3.UP * 2.6, "¡Ejecutado!",
@@ -178,6 +179,7 @@ func _tick_poison(delta: float) -> void:
 		info.hitstop = 0.0
 		info.tags.append(&"tick")
 		info.tags.append(&"proc")
+		info.source = &"reliquia:venenoso"
 		victim.receive_hit(info)
 
 
@@ -227,6 +229,7 @@ func _on_hit_taken(info: DamageInfo) -> void:
 	var reflected: DamageInfo = player.kit.make_hit(20.0)
 	reflected.is_crit = false
 	reflected.tags.append(&"reflect")
+	reflected.source = &"reliquia:escama_gronk"
 	reflected.hitstop = 0.0
 	attacker.receive_hit(reflected)
 
@@ -250,6 +253,7 @@ func _chain_lightning(first: Node3D) -> void:
 		var info: DamageInfo = player.kit.make_hit(STATIK_CHAIN_DAMAGE)
 		info.is_melee = false
 		info.tags.append(&"tick")
+		info.source = &"reliquia:statik"
 		next.take_hit(info)
 		var to: Vector3 = next.global_position + Vector3.UP
 		Fx.beam(player.get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.1, STATIK_COLOR, 0.15)
@@ -270,6 +274,7 @@ func _shadow_echo(victim: Combatant, amount: float) -> void:
 		echo.origin = victim.global_position
 		echo.hitstop = 0.0
 		echo.tags.append(&"echo")
+		echo.source = &"reliquia:fragmento_crepusculo"
 		victim.receive_hit(echo)
 		Fx.ring_burst(victim.get_parent(), victim.global_position, 1.0, ECHO_COLOR, 0.2))
 
@@ -292,6 +297,7 @@ func _drop_kunai(at: Vector3) -> void:
 		if not is_instance_valid(player):
 			return
 		var info: DamageInfo = player.kit.make_hit(35.0)
+		info.source = &"reliquia:kunai_repuesto"
 		info.origin = spot
 		info.is_melee = false
 		info.knockback = 5.0

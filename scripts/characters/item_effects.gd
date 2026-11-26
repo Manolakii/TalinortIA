@@ -117,8 +117,10 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 		_chain(victim, base * _v(&"chain"), int(_x(&"chain")))
 
 
-func _proc_hit(amount: float, origin: Vector3) -> DamageInfo:
+func _proc_hit(amount: float, origin: Vector3, effect: StringName) -> DamageInfo:
 	var info: DamageInfo = player.kit.make_hit(amount)
+	var item: GenericItem = item_for(effect)
+	info.source = StringName("objeto:%s" % (item.id if item != null else effect))
 	info.is_crit = false
 	info.is_melee = false
 	info.hitstop = 0.0
@@ -135,7 +137,7 @@ func _bleed(victim: Combatant, per_tick: float) -> void:
 		timer.timeout.connect(func() -> void:
 			if not is_instance_valid(victim) or not victim.is_targetable() or not is_instance_valid(player):
 				return
-			var tick: DamageInfo = _proc_hit(per_tick, victim.global_position)
+			var tick: DamageInfo = _proc_hit(per_tick, victim.global_position, &"bleed")
 			tick.tags.append(&"tick")
 			victim.receive_hit(tick)
 			Fx.ring_burst(victim.get_parent(), victim.global_position, 0.6, BLEED_COLOR, 0.15))
@@ -151,7 +153,7 @@ func _sling(victim: Combatant, amount: float) -> void:
 	var to: Vector3 = target.global_position + Vector3.UP * 1.0
 	Fx.beam(player.get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.08,
 			Color(0.6, 0.55, 0.48), 0.12)
-	target.take_hit(_proc_hit(amount, from))
+	target.take_hit(_proc_hit(amount, from, &"sling"))
 	if victim == target.receiver:
 		Events.floating_text_requested.emit(to + Vector3.UP, "¡Hondazo!", PROC_COLOR)
 
@@ -176,7 +178,7 @@ func _chain(first: Combatant, amount: float, jumps: int) -> void:
 		var to: Vector3 = next.global_position + Vector3.UP
 		Fx.beam(player.get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.07,
 				Color(0.75, 0.9, 1.0), 0.15)
-		next.take_hit(_proc_hit(amount, from))
+		next.take_hit(_proc_hit(amount, from, &"chain"))
 		from = to
 
 
@@ -186,7 +188,7 @@ func _on_kill(victim: Combatant) -> void:
 	var firecracker: int = stacks(&"on_kill_blast")
 	if firecracker > 0:
 		var radius: float = _x(&"on_kill_blast")
-		var blast: DamageInfo = _proc_hit(_v(&"on_kill_blast"), at)
+		var blast: DamageInfo = _proc_hit(_v(&"on_kill_blast"), at, &"on_kill_blast")
 		blast.knockback = 4.0
 		Combat.deliver(blast, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, radius))
 		Fx.ring_burst(victim.get_parent(), at, radius, Color(1.0, 0.75, 0.35), 0.25)

@@ -125,6 +125,7 @@ func _trample(herd: Dictionary, from: Vector3, to: Vector3) -> void:
 		var info := DamageInfo.new()
 		info.amount = _config.stampede_damage * Scaling.current_damage_multiplier()
 		info.attacker_team = DamageInfo.Team.ENEMIES
+		info.source = &"estampida"
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(hurtbox.global_position, from, to)
 		info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1
 		info.knockback = 10.0

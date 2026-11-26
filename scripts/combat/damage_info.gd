@@ -19,6 +19,9 @@ var shake: float = 0.0
 var is_melee: bool = true
 ## Etiquetas libres (por ejemplo &"lucky_shot", &"thrown").
 var tags: Array[StringName] = []
+## De qué objeto o reliquia sale el golpe (para el registro de balance): por ejemplo
+## &"objeto:petardo_birig" o &"reliquia:ejecutor". Vacío = del kit del personaje.
+var source: StringName = &""
 ## Lo que realmente se descontó de vida, después de resistencias. Lo llena HealthComponent.
 var final_amount: float = 0.0
 
@@ -36,6 +39,7 @@ func clone() -> DamageInfo:
 	copy.shake = shake
 	copy.is_melee = is_melee
 	copy.tags = tags.duplicate()
+	copy.source = source
 	return copy
 
 

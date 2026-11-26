@@ -19,6 +19,9 @@ func launch(from: Vector3, to: Vector3, flight_time: float, radius: float, info:
 	_flight = maxf(flight_time, 0.1)
 	_radius = radius
 	_info = info
+	# Para el registro: de quién es la piedra aunque el que la tiró ya no esté.
+	if info.attacker is Enemy and info.source == &"":
+		info.source = StringName(String((info.attacker as Enemy).enemy_id))
 	_stone = MeshInstance3D.new()
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.18
