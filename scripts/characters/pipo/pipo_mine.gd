@@ -61,5 +61,5 @@ func explode() -> void:
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.kd.mine_radius))
 	Fx.ring_burst(get_parent(), global_position, kit.kd.mine_radius, Color(1.0, 0.85, 0.55), 0.3)
 	Events.camera_shake_requested.emit(Balance.combat.shake_light)
-	Sound.play("hit_heavy", -3.0)
+	Sound.play("explosion", -6.0)
 	queue_free()

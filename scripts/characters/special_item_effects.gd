@@ -302,6 +302,7 @@ func _drop_kunai(at: Vector3) -> void:
 		info.is_melee = false
 		info.knockback = 5.0
 		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, spot, 2.5))
+		Sound.play("explosion", -8.0)
 		Fx.ring_burst(world, spot, 2.5, Color(1.0, 0.9, 0.7), 0.3))
 
 

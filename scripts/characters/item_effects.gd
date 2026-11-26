@@ -192,6 +192,7 @@ func _on_kill(victim: Combatant) -> void:
 		blast.knockback = 4.0
 		Combat.deliver(blast, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, radius))
 		Fx.ring_burst(victim.get_parent(), at, radius, Color(1.0, 0.75, 0.35), 0.25)
+		Sound.play("explosion", -9.0)
 	# Huevo de Gronk: escudo que se va sumando (hasta la mitad de la vida).
 	var egg: int = stacks(&"on_kill_shield")
 	if egg > 0 and not player.health.is_dead:

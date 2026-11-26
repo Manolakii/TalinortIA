@@ -13,6 +13,11 @@ const VOICES := 12
 const MIN_GAP := 0.05
 const MUSIC_DB := -9.0
 const SFX_DB := -4.0
+## Sonidos con variantes: se elige una al azar para que no suene siempre igual (pulido,
+## 2026-11-26). "hit" puede sonar como hit, hit_2 o hit_3.
+const VARIANTS: Dictionary = {"hit": ["hit", "hit_2", "hit_3"], "hit_heavy": ["hit_heavy", "hit_heavy_2"]}
+## Tema de exploración de cada escenario del Stage 1 (todos comparten la capa de combate).
+const SCENARIO_MUSIC: Array[String] = ["talinorthland_explore", "talinorthland_explore_2", "talinorthland_explore_3"]
 
 static var _instance: Sound
 
@@ -70,7 +75,8 @@ func _init() -> void:
 	_music_b = _make_music_player()
 	_combat_layer = _make_music_player()
 	Events.hit_landed.connect(_on_hit_landed)
-	Events.enemy_died.connect(func(_enemy: Node3D) -> void: _play("enemy_death", -6.0))
+	Events.enemy_died.connect(_on_enemy_died)
+	Events.player_revived.connect(func(_player: Node3D) -> void: _play("revive", -2.0, 0.0))
 	Events.player_downed.connect(func(_player: Node3D) -> void: _play("player_hurt", 2.0, 0.0))
 	Events.ultimate_used.connect(func(_player: Node3D) -> void: _play("ult", -2.0, 0.0))
 	Events.gold_changed.connect(_on_gold_changed)
@@ -84,7 +90,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	# La capa de combate entra y sale suave.
-	var target: float = MUSIC_DB if _combat and _current_music == "talinorthland_explore" else -60.0
+	var target: float = MUSIC_DB if _combat and SCENARIO_MUSIC.has(_current_music) else -60.0
 	_combat_layer.volume_db = move_toward(_combat_layer.volume_db, target, delta * 30.0)
 
 
@@ -95,7 +101,8 @@ func _play(sfx: String, volume_db: float = 0.0, pitch_jitter: float = 0.06) -> v
 	if now - float(_last_played.get(sfx, -1.0)) < MIN_GAP:
 		return
 	_last_played[sfx] = now
-	var stream: AudioStream = _load(SFX_PATH % sfx)
+	var options: Array = VARIANTS.get(sfx, [])
+	var stream: AudioStream = _load(SFX_PATH % (options.pick_random() if not options.is_empty() else sfx))
 	if stream == null:
 		return
 	var player: AudioStreamPlayer = _players[_next]
@@ -127,7 +134,7 @@ func _music(track: String) -> void:
 	tween.chain().tween_callback(_music_b.stop)
 	# Capa de combate sincronizada con la exploración de Talinorthland.
 	_combat_layer.stop()
-	if track == "talinorthland_explore":
+	if SCENARIO_MUSIC.has(track):
 		_combat_layer.stream = _loop(_load(MUSIC_PATH % "talinorthland_combat"))
 		_combat_layer.volume_db = -60.0
 		_combat_layer.play()
@@ -157,6 +164,16 @@ func _loop(stream: AudioStream) -> AudioStream:
 	copy.loop_begin = 0
 	copy.loop_end = int(wav.get_length() * wav.mix_rate)
 	return copy
+
+
+## El tema de exploración del escenario `scenario` (0, 1, 2) del Stage 1.
+static func scenario_track(scenario: int) -> String:
+	return SCENARIO_MUSIC[clampi(scenario, 0, SCENARIO_MUSIC.size() - 1)]
+
+
+func _on_enemy_died(enemy: Node3D) -> void:
+	var elite: bool = enemy is Enemy and (enemy as Enemy).is_elite
+	_play("elite_death" if elite else "enemy_death", -2.0 if elite else -6.0)
 
 
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:

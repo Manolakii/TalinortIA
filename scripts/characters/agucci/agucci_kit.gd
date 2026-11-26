@@ -223,6 +223,7 @@ func _combo_step() -> void:
 
 
 func _cut(index: int) -> void:
+	Sound.play("swing", -8.0)
 	basic_recovery = true
 	var direction: Vector3 = player.aim_direction
 	var reach: float = kd.cut_range * (1.0 + upgrade_value(&"agucci_corte_largo"))
@@ -239,6 +240,7 @@ func _setup_cut(info: DamageInfo) -> void:
 
 
 func _kick() -> void:
+	Sound.play("swing_heavy", -7.0)
 	basic_recovery = true
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, player.aim_direction, kd.kick_range, kd.kick_angle_deg)
@@ -249,6 +251,7 @@ func _kick() -> void:
 ## Tajo de sombra (Katana de Yole): dash corto hacia donde apunta; corta a todo lo que cruza
 ## con el daño que haría la ráfaga entera de la UZI.
 func _katana_dash() -> void:
+	Sound.play("swing_heavy", -5.0)
 	basic_recovery = false
 	var direction: Vector3 = player.aim_direction
 	var from := Vector3(player.global_position.x, 0.0, player.global_position.z)
@@ -283,6 +286,7 @@ func _setup_kick(info: DamageInfo) -> void:
 
 
 func _uzi_bullet(i: int) -> void:
+	Sound.play("gun_uzi", -10.0)
 	basic_recovery = true
 	var t: float = float(i) / maxf(_uzi_bullets() - 1, 1) - 0.5
 	var direction: Vector3 = player.aim_direction.rotated(Vector3.UP, deg_to_rad(t * kd.uzi_spread_deg))
@@ -299,6 +303,7 @@ func _on_uzi_hit(_target: Node3D, _info: DamageInfo) -> void:
 # --- Paso de Sombra ---
 
 func _throw_kunai() -> void:
+	Sound.play("swing", -6.0)
 	step_cooldown.use()
 	add_hunger(kd.step_hunger)
 	if possessed:
@@ -370,6 +375,7 @@ func _clear_kunai() -> void:
 
 ## Viaja por la sombra hasta el kunai y corta a todo lo que haya en el camino.
 func _shadow_dash() -> void:
+	Sound.play("shadow", -4.0)
 	var from := Vector3(player.global_position.x, 0.0, player.global_position.z)
 	var to: Vector3 = _clamp_to_walls(from, _kunai_position)
 	_clear_kunai()
@@ -492,6 +498,7 @@ func do_dodge() -> void:
 		_embrace()
 		return
 	dodge_cooldown.use()
+	Sound.play("shadow", -8.0)
 	cancel_scheduled()
 	if _in_shadow:
 		_exit_shadow(Vector3.ZERO)

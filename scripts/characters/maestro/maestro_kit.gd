@@ -287,6 +287,7 @@ func _strike(source: Node3D, direction: Vector3, reach: float, angle: float, dam
 
 
 func _maestro_staff(source: Node3D, direction: Vector3, index: int) -> void:
+	Sound.play("swing", -9.0)
 	if index >= 3:
 		# Bastón Danzante: golpes giratorios alrededor.
 		_spin_hit(source, 2.3, kd.staff_damage[0] * senda_power(&"maestro", &"basic"))
@@ -299,6 +300,7 @@ func _maestro_staff(source: Node3D, direction: Vector3, index: int) -> void:
 
 
 func _stewie_headbutt(source: Node3D, direction: Vector3) -> void:
+	Sound.play("swing", -10.0)
 	var path: StringName = senda(&"stewie", &"basic")
 	var power: float = senda_power(&"stewie", &"basic")
 	match path:
@@ -385,6 +387,7 @@ func _hide_chi_charge() -> void:
 
 ## Golpe al piso que lanza una onda de chi en línea (60 a 120 según la carga).
 func _fire_bastonazo(source: Node3D, direction: Vector3, ratio: float) -> void:
+	Sound.play("swing_heavy", -3.0)
 	var from: Vector3 = source.global_position
 	var info: DamageInfo = _hit(source, lerpf(kd.bastonazo_min_damage, kd.bastonazo_max_damage, ratio))
 	info.knockback = 6.0

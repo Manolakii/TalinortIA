@@ -257,6 +257,7 @@ func _is_surrounded() -> bool:
 # --- Normal: Piedrazo ---
 
 func _throw_rock() -> void:
+	Sound.play("swing", -12.0)
 	_attack_timer = kd.rock_interval / attack_speed()
 	player.start_action(0.18, 0.75)
 	basic_recovery = true
@@ -358,6 +359,7 @@ func _on_rock_hit(target: Node3D, info: DamageInfo) -> void:
 # --- Normal: Llamado Salvaje ---
 
 func _wild_call() -> void:
+	Sound.play("animal_call", -6.0)
 	call_cooldown.use()
 	player.face_aim_now()
 	player.start_action(0.3, 0.2)
@@ -382,6 +384,7 @@ func _spawn_call(kind: int, direction: Vector3) -> void:
 # --- Furia: Zarpazos ---
 
 func _claw() -> void:
+	Sound.play("swing_heavy", -7.0)
 	var index: int = _combo_index
 	player.face_aim_now()
 	player.start_action(kd.claw_combo_time / 3.0 / attack_speed(), kd.claw_move_multiplier)
@@ -420,6 +423,7 @@ func _claw_hit(index: int) -> void:
 # --- Furia: Aplastón ---
 
 func _slam() -> void:
+	Sound.play("swing_heavy", -4.0, 0.0)
 	slam_cooldown.use()
 	var from: Vector3 = player.global_position
 	var target := Vector3(player.aim_point.x, 0.0, player.aim_point.z)

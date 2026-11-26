@@ -212,12 +212,81 @@ def music():
     return tracks
 
 
+# --- Segunda tanda (pulido, 2026-11-26): más variedad y un sonido propio por arma y habilidad ---
+# Se generan DESPUÉS de todo lo anterior y con su propia semilla, así los sonidos de antes no cambian.
+
+def chirp(freq, seconds, slide, vol=0.4):
+    return tone(freq, seconds, "sine", 10, vol, slide)
+
+
+SFX_2 = {
+    # Variantes del golpe (Sound elige una al azar).
+    "hit_2": lambda: mix(noise(0.07, 50, 0.7, 0.45), tone(135, 0.09, "sine", 32, 0.85, -0.45)),
+    "hit_3": lambda: mix(noise(0.09, 40, 0.65, 0.55), tone(95, 0.11, "triangle", 28, 0.8, -0.35)),
+    "hit_heavy_2": lambda: mix(noise(0.17, 20, 0.85, 0.75), tone(62, 0.22, "sine", 13, 1.0, -0.55)),
+    # Golpes al aire y armas.
+    "swing": lambda: sweep_noise(0.13, 0.97, 0.75, 0.55, 8.0),
+    "swing_heavy": lambda: mix(sweep_noise(0.22, 0.98, 0.8, 0.7, 5.0), tone(80, 0.2, "sine", 10, 0.25, -0.3)),
+    "gun_pistol": lambda: mix(noise(0.09, 45, 0.9, 0.15), tone(180, 0.08, "square", 40, 0.35, -0.7)),
+    "gun_shotgun": lambda: mix(noise(0.2, 18, 1.0, 0.35), tone(70, 0.2, "sine", 14, 0.9, -0.5)),
+    "gun_rifle": lambda: mix(noise(0.06, 70, 0.8, 0.05), tone(420, 0.05, "square", 70, 0.3, -0.7)),
+    "gun_uzi": lambda: mix(noise(0.04, 90, 0.7, 0.1), tone(520, 0.03, "square", 90, 0.2, -0.6)),
+    "blaster": lambda: mix(tone(1400, 0.12, "square", 22, 0.3, -0.75), tone(700, 0.1, "sine", 25, 0.3, -0.6)),
+    "snipe": lambda: mix(noise(0.35, 9, 1.0, 0.1), tone(60, 0.4, "sine", 6, 1.0, -0.4), tone(900, 0.06, "square", 60, 0.3, -0.8)),
+    # Habilidades.
+    "charge": lambda: mix(tone(180, 1.2, "saw", 0.6, 0.18, 2.0), tone(360, 1.2, "sine", 0.6, 0.12, 2.0)),
+    "clap": lambda: mix(noise(0.03, 120, 1.0, 0.0), [0.0] * n(0.012) + noise(0.06, 60, 0.8, 0.2), tone(160, 0.12, "sine", 20, 0.5, -0.4)),
+    "shadow": lambda: [v for v in reversed(sweep_noise(0.3, 0.6, 0.97, 0.7, 1.0))] + tone(70, 0.15, "sine", 18, 0.4, -0.3),
+    "deploy": lambda: mix(tone(620, 0.08, "square", 35, 0.25), [0.0] * n(0.09) + tone(830, 0.08, "square", 35, 0.25),
+                          [0.0] * n(0.18) + mix(noise(0.08, 40, 0.5, 0.1), tone(1240, 0.12, "triangle", 25, 0.3))),
+    "explosion": lambda: mix(noise(0.6, 6, 1.0, 0.8), tone(45, 0.5, "sine", 6, 1.0, -0.4), noise(0.1, 40, 0.6, 0.2)),
+    "animal_call": lambda: mix(*[[0.0] * n(0.07 * k) + chirp(f, 0.12, 0.35) for k, f in enumerate([1600, 2100, 1800, 2400, 2000])]),
+    # Momentos.
+    "elite_death": lambda: mix(tone(180, 0.7, "saw", 4, 0.45, -0.7), noise(0.5, 6, 0.6, 0.85), tone(55, 0.5, "sine", 5, 0.8, -0.3)),
+    "revive": lambda: mix(*[[0.0] * n(0.09 * k) + tone(f, 0.3, "triangle", 8, 0.45) for k, f in enumerate([392, 523, 659, 784, 1046])]),
+}
+
+
+def music_2():
+    """Un tema por escenario del Stage 1 (pulido, 2026-11-26). Misma velocidad (100 bpm) y largo
+    (8 compases) que talinorthland_explore, para que la capa de combate siga sincronizada."""
+    tracks = {}
+    # 1-2 Ruinas de Ciudad Derrumbe: más oscuro, menor, con un bajo que arrastra.
+    ruins_drums = {"low": "x.....x...x.....", "mid": "....x.......x.x.", "shaker": "..x...x...x...x."}
+    ruins = drum_loop(100, 8, ruins_drums, {"low": tom(75), "mid": tom(125), "shaker": SHAKER})
+    minor = [196, 220, 233, 262, 294, 311]
+    notes = []
+    for bar in range(8):
+        for beat in [0, 2, 3]:
+            if rng.random() < 0.6:
+                notes.append((bar * 4 + beat, minor[rng.randrange(len(minor))] * 0.5, 1.0))
+    drone = melody(100, 8, [(b * 4, [55, 58, 52, 49][b % 4], 4.0) for b in range(8)], "saw", 0.08, 0.5)
+    tracks["talinorthland_explore_2"] = mix(ruins, melody(100, 8, notes, "square", 0.08, 4.0), drone)
+    # 1-3 Bosque Tuerto: más vivo y agudo, con shaker corrido y una flauta.
+    forest_drums = {"low": "x...x.....x.x...", "mid": "..x.....x.....x.", "shaker": "x.xxx.xxx.xxx.xx"}
+    forest = drum_loop(100, 8, forest_drums, {"low": tom(95), "mid": tom(160), "shaker": SHAKER})
+    flute_scale = [440, 494, 587, 659, 784, 880]
+    flute = []
+    for bar in range(8):
+        for step in range(4):
+            if rng.random() < 0.55:
+                flute.append((bar * 4 + step, flute_scale[rng.randrange(len(flute_scale))], 0.6))
+    tracks["talinorthland_explore_3"] = mix(forest, melody(100, 8, flute, "sine", 0.16, 3.5))
+    return tracks
+
+
 def main():
+    global rng
     for name, make in SFX.items():
         save(os.path.join(ROOT, "sfx", name + ".wav"), make())
     for name, samples in music().items():
         save(os.path.join(ROOT, "music", name + ".wav"), loop_fade(samples), 0.8)
-    print("listo:", len(SFX), "efectos y 5 temas")
+    rng = random.Random(2026)
+    for name, make in SFX_2.items():
+        save(os.path.join(ROOT, "sfx", name + ".wav"), make())
+    for name, samples in music_2().items():
+        save(os.path.join(ROOT, "music", name + ".wav"), loop_fade(samples), 0.8)
+    print("listo:", len(SFX) + len(SFX_2), "efectos y 7 temas")
 
 
 if __name__ == "__main__":

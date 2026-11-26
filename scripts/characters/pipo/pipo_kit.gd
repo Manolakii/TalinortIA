@@ -61,6 +61,7 @@ func _handle_input() -> void:
 # --- Bláster y Racha de Cuartel ---
 
 func _fire() -> void:
+	Sound.play("blaster", -9.0)
 	_attack_timer = kd.blaster_interval / attack_speed()
 	player.face_aim_now()
 	player.start_action(0.16, 0.7)
@@ -140,6 +141,7 @@ func modify_incoming(info: DamageInfo) -> void:
 # --- Despliegue de Chatarra ---
 
 func _deploy_turret() -> void:
+	Sound.play("deploy", -4.0, 0.0)
 	turret_cooldown.use()
 	if turrets.size() >= max_turrets():
 		var oldest: PipoTurret = turrets.pop_front()
@@ -278,7 +280,7 @@ func _impact(at: Vector3) -> void:
 	Fx.beam(_world(), at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, 0.5, Color(1.0, 0.9, 0.7), 0.25)
 	Fx.ring_burst(_world(), at, kd.bomb_impact_radius, Color(1.0, 0.8, 0.5), 0.3)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.35)
-	Sound.play("hit_heavy", -2.0)
+	Sound.play("explosion", -5.0)
 
 
 func _world() -> Node:

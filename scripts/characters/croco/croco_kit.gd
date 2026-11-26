@@ -188,6 +188,7 @@ func _fire() -> void:
 	basic_recovery = true
 	match mode:
 		Mode.SHOTGUN:
+			Sound.play("gun_shotgun", -5.0)
 			_attack_timer = kd.shotgun_interval / attack_speed()
 			player.start_action(0.25, 0.6)
 			var pellets: int = kd.shotgun_pellets + int(upgrade_value(&"croco_escopeta_mas"))
@@ -201,6 +202,7 @@ func _fire() -> void:
 						kd.shotgun_range)
 			Events.camera_shake_requested.emit(Balance.combat.shake_light)
 		Mode.PISTOL:
+			Sound.play("gun_pistol", -6.0)
 			_attack_timer = kd.pistol_interval / attack_speed()
 			player.start_action(0.14, 0.8)
 			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")))
@@ -216,6 +218,7 @@ func _fire() -> void:
 
 
 func _rifle_bullet(bonus: float) -> void:
+	Sound.play("gun_rifle", -9.0)
 	var info: DamageInfo = make_hit(kd.rifle_damage * bonus)
 	# Puntería de rifle: más chance de crítico (se vuelve a tirar con la chance nueva).
 	var extra_crit: float = upgrade_value(&"croco_punteria_rifle")
@@ -235,6 +238,7 @@ func _shoot(info: DamageInfo, direction: Vector3, speed: float, max_range: float
 # --- Tiro por Contrato ---
 
 func _start_charge() -> void:
+	Sound.play("charge", -12.0, 0.0)
 	_charging = true
 	_charge = 0.0
 	_aim_line.visible = true
@@ -253,6 +257,7 @@ func _update_charge(delta: float) -> void:
 
 
 func _fire_contract() -> void:
+	Sound.play("snipe", -2.0, 0.0)
 	_charging = false
 	_aim_line.visible = false
 	contract_cooldown.use()

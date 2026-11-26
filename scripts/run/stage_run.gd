@@ -239,7 +239,7 @@ func build_room(type: int) -> void:
 		turret.setup(config)
 		turret.position = Vector3(3.5, 0, 8.0)
 		_room_root.add_child(turret)
-	Sound.music("boss" if type == RoomKind.Type.BOSS else "talinorthland_explore")
+	Sound.music("boss" if type == RoomKind.Type.BOSS else Sound.scenario_track(RunState.scenario))
 	_apply_light(config.boss_light if type == RoomKind.Type.BOSS
 			else config.scenario_lights[mini(RunState.scenario, config.scenario_lights.size() - 1)]
 			if not config.scenario_lights.is_empty() else null)
@@ -790,7 +790,7 @@ func return_from_challenge() -> void:
 			duo.companion.global_position = player.global_position + Vector3(1.4, 0, 1.0)
 			duo.companion.reset_physics_interpolation()
 	_camera.snap_to_targets()
-	Sound.music("talinorthland_explore")
+	Sound.music(Sound.scenario_track(RunState.scenario))
 	show_banner("¡Volvieron! Elijan una puerta con E / X.", -1.0)
 	var back: Tween = create_tween()
 	back.tween_property(_fade, "color:a", 0.0, 0.35)

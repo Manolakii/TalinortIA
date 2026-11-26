@@ -57,7 +57,7 @@ func _swipe() -> void:
 	info.knockback = kd.swipe_knockback
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.4
-	Sound.play("hit_heavy", -8.0)
+	Sound.play("clap", -4.0)
 	var targets: Array[Hurtbox]
 	if seismic:
 		targets = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,

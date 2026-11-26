@@ -59,6 +59,12 @@ func _on_enemy_died(enemy: Node3D) -> void:
 	var puff: CPUParticles3D = _take(_puffs, "puff")
 	puff.global_position = enemy.global_position + Vector3.UP * 0.8
 	puff.restart()
+	# Matar un élite tiene que sentirse (pulido, 2026-11-26): sacudida fuerte y un aro de sombra
+	# que se abre (el sonido propio lo pone Sound).
+	if enemy is Enemy and (enemy as Enemy).is_elite:
+		Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.7)
+		var at := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
+		Fx.ring_burst(enemy.get_parent(), at, 3.2, Color(0.55, 0.3, 0.85), 0.45)
 
 
 func _on_dodged(who: Node3D) -> void:

@@ -34,6 +34,7 @@ func _physics_process(delta: float) -> void:
 	info.origin = global_position
 	info.knockback = 7.0
 	info.shake = Balance.combat.shake_heavy * 0.5
+	Sound.play("explosion", -4.0)
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.PLAYERS,
 			global_position, _radius))
 	Fx.ring_burst(get_parent(), global_position, _radius, Color(1.0, 0.9, 0.8), 0.35)
