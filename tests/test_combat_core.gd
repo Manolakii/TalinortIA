@@ -131,3 +131,12 @@ func test_dead_targets_are_ignored() -> void:
 	var target := _make_target(Vector3(0, 0, -1))
 	target.receiver.targetable = false
 	assert_eq(CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, Vector3.ZERO, 5.0).size(), 0)
+
+
+func test_clone_survives_a_dead_attacker() -> void:
+	var shooter := Node3D.new()
+	var info := DamageInfo.new()
+	info.attacker = shooter
+	shooter.free()  # el enemigo murió con la bala en el aire
+	var copy: DamageInfo = info.clone()
+	assert_null(copy.attacker, "El clon queda sin atacante en vez de romperse")

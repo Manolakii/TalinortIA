@@ -707,10 +707,14 @@ func _maybe_bark() -> void:
 	var chance: float = 1.0 if enemy_id == &"mimic" else 0.2
 	if randf() >= chance:
 		return
-	var timer: SceneTreeTimer = get_tree().create_timer(randf_range(0.6, 2.5), false)
-	timer.timeout.connect(func() -> void:
-		if is_instance_valid(self) and not health.is_dead:
-			Dialogue.say(BARKS[enemy_id], global_position + Vector3.UP * 2.6, Color(0.85, 0.8, 0.9)))
+	# Conectado a un método (no a una función anónima): si el enemigo se borra antes (cambio de
+	# sala), la conexión se va con él y no tira error.
+	get_tree().create_timer(randf_range(0.6, 2.5), false).timeout.connect(_bark)
+
+
+func _bark() -> void:
+	if not health.is_dead:
+		Dialogue.say(BARKS[enemy_id], global_position + Vector3.UP * 2.6, Color(0.85, 0.8, 0.9))
 
 
 # --- Confusión (Floración de Champaka): se pegan entre ellos ---

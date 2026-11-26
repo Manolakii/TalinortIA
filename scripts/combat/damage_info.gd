@@ -30,7 +30,9 @@ func clone() -> DamageInfo:
 	var copy := DamageInfo.new()
 	copy.amount = amount
 	copy.is_crit = is_crit
-	copy.attacker = attacker
+	# Si el que tiró el golpe ya murió (una bala en el aire de un enemigo muerto), sin atacante:
+	# asignar uno borrado rompía el clon (lo encontró el benchmark, 2026-11-26).
+	copy.attacker = attacker if is_instance_valid(attacker) else null
 	copy.attacker_team = attacker_team
 	copy.origin = origin
 	copy.knockback = knockback

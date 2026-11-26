@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_to_group(&"stage_run")
 	add_to_group(&"room_title")
 	config = Balance.stage_rooms(RunState.stage)
+	Prewarm.enemies(self)  # que el primer enemigo de cada tipo no dé un tirón
 	GameSettings.apply_to_environment(_environment.environment)
 	Events.quality_changed.connect(_on_quality_changed)
 	Events.room_tint_requested.connect(_on_room_tint)
@@ -336,9 +337,10 @@ func _relic_holders(relic: StringName) -> int:
 
 
 func _schedule_thief() -> void:
-	var room: Node3D = _room_root
+	# Se guarda el número de la sala, no la sala: si cambiaron de sala, la vieja ya no existe.
+	var room_id: int = _room_root.get_instance_id()
 	get_tree().create_timer(config.thief_delay, false).timeout.connect(func() -> void:
-		if _room_root != room or not is_instance_valid(room) or _failed:
+		if not is_instance_valid(_room_root) or _room_root.get_instance_id() != room_id or _failed:
 			return
 		spawn_thief())
 
