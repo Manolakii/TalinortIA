@@ -57,6 +57,8 @@ var _action_move_multiplier: float = 1.0
 var _body_material: StandardMaterial3D
 ## Modelo 3D, si el personaje tiene (null = cápsula).
 var model: PlayerModel
+## Todos los modelos cargados: &"" = normal, más las variantes (por ejemplo &"furia").
+var _models: Dictionary[StringName, PlayerModel] = {}
 
 @onready var visual: Node3D = $Visual
 @onready var _body: MeshInstance3D = $Visual/Body
@@ -591,18 +593,41 @@ func _build_placeholder() -> void:
 func _build_model() -> void:
 	if model != null or data.model_path == "":
 		return
-	var candidate := PlayerModel.new()
-	candidate.name = "Model"
-	visual.add_child(candidate)
-	var height: float = data.model_height if data.model_height > 0.0 else data.placeholder_height
-	if not candidate.setup(data.model_path, height):
-		candidate.queue_free()
+	model = _load_model(&"", data.model_path)
+	if model == null:
 		return
-	model = candidate
 	_body.visible = false
 	_nose.visible = false
-	for material: StandardMaterial3D in model.materials:
+	# Variantes (la bestia de la Furia de Tali): se cargan ya, escondidas, para que
+	# transformarse no dé un tirón.
+	for variant: StringName in data.model_variants:
+		var extra: PlayerModel = _load_model(variant, data.model_variants[variant])
+		if extra != null:
+			extra.visible = false
+
+
+func _load_model(variant: StringName, path: String) -> PlayerModel:
+	var candidate := PlayerModel.new()
+	candidate.name = "Model" if variant == &"" else "Model_%s" % variant
+	visual.add_child(candidate)
+	var height: float = data.model_height if data.model_height > 0.0 else data.placeholder_height
+	if not candidate.setup(path, height):
+		candidate.queue_free()
+		return null
+	_models[variant] = candidate
+	for material: StandardMaterial3D in candidate.materials:
 		register_flash_material(material)
+	return candidate
+
+
+## Cambia de modelo (&"" = el normal). Si el personaje no tiene esa variante, no hace nada.
+func set_model_variant(variant: StringName) -> void:
+	var next: PlayerModel = _models.get(variant)
+	if next == null or next == model:
+		return
+	model.visible = false
+	next.visible = true
+	model = next
 
 
 func _process(delta: float) -> void:

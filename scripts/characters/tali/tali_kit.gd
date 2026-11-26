@@ -216,6 +216,9 @@ func _enter_fury(bonus: float = 0.0) -> void:
 	player.status.clear(StatusEffects.EXHAUSTED)
 	player.health.damage_taken_multiplier = kd.fury_damage_taken_multiplier
 	_tween_scale(kd.fury_body_scale)
+	# Modelo de la bestia (si hay) y rugido al transformarse.
+	player.set_model_variant(&"furia")
+	player.play_model_action(&"Roar", 0.5)
 	_say("¡FURIA!", FURY_COLOR.lightened(0.3), 1.6)
 	Fx.ring_burst(_world(), player.global_position, 4.0, FURY_COLOR, 0.45)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.7)
@@ -235,6 +238,7 @@ func _exit_fury() -> void:
 			- 0.5 * hero(&"tali_resaca"), 0.3))
 	_lockout = kd.fury_lockout
 	_tween_scale(1.0)
+	player.set_model_variant(&"")
 	_say("Resaca...", Color(0.75, 0.75, 0.8))
 
 
@@ -391,6 +395,7 @@ func _claw() -> void:
 	var index: int = _combo_index
 	player.face_aim_now()
 	player.start_action(kd.claw_combo_time / 3.0 / attack_speed(), kd.claw_move_multiplier)
+	player.play_model_action(StringName("Claw%d" % (index + 1)), kd.claw_combo_time / 3.0 / attack_speed())
 	_combo_index = (index + 1) % 3
 	_combo_idle = 0.0
 	basic_recovery = false
@@ -433,6 +438,8 @@ func _slam() -> void:
 	var offset: Vector3 = (target - Vector3(from.x, 0.0, from.z)).limit_length(kd.slam_max_distance)
 	player.face_aim_now()
 	player.start_action(kd.slam_air_time, 0.0)
+	# La animación golpea el piso a los 0,63 de su largo: así coincide con el aterrizaje.
+	player.play_model_action(&"Slam", kd.slam_air_time / 0.63)
 	player.action_velocity = offset / kd.slam_air_time
 	_slam_tween = player.create_tween()
 	_slam_tween.tween_property(player.visual, "position:y", 1.8, kd.slam_air_time * 0.5) \
@@ -518,6 +525,7 @@ func _toss() -> bool:
 	victim.set_controlled(true)
 	cancel_scheduled()
 	player.start_action(0.6, 0.0)
+	player.play_model_action(&"Toss", 0.6)
 	var to_victim: Vector3 = victim.global_position - player.global_position
 	to_victim.y = 0.0
 	if to_victim.length_squared() > 0.01:
@@ -740,4 +748,5 @@ func calm_fury() -> void:
 	player.health.damage_taken_multiplier = 1.0
 	_lockout = 0.0
 	_tween_scale(1.0)
+	player.set_model_variant(&"")
 	_say("Tranqui...", Color(0.75, 0.9, 0.8))

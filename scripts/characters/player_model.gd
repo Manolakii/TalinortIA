@@ -81,12 +81,14 @@ func update(speed: float, downed: bool, delta: float) -> void:
 	if _action_left > 0.0:
 		_action_left -= delta
 		return
+	# Escala real en el mundo (incluye el agrandarse de la Furia): paso más largo, animación más lenta.
+	var size: float = global_transform.basis.get_scale().x if is_inside_tree() else scale.x
 	if speed < 0.4:
 		_play("Idle", 1.0)
 	elif speed < RUN_FROM or not has_animation(&"Run"):
-		_play("Walk", speed / (WALK_STRIDE_SPEED * scale.x))
+		_play("Walk", speed / (WALK_STRIDE_SPEED * size))
 	else:
-		_play("Run", speed / (RUN_STRIDE_SPEED * scale.x))
+		_play("Run", speed / (RUN_STRIDE_SPEED * size))
 
 
 func _play(animation: String, speed: float, restart: bool = false) -> void:

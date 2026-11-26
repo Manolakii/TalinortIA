@@ -36,3 +36,21 @@ func test_actions_and_fall_have_animations() -> void:
 	assert_eq(tali.model._current, "Throw", "La acción tapa la carrera")
 	tali.model.update(0.0, true, 0.016)
 	assert_eq(tali.model._current, "Down", "Caído: animación de caída")
+
+
+func test_fury_swaps_to_the_beast_and_back() -> void:
+	RunState.start_run(1)
+	var tali: PlayerCharacter = make_player(&"tali")
+	var normal: PlayerModel = tali.model
+	var kit := tali.kit as TaliKit
+	kit._enter_fury()
+	assert_ne(tali.model, normal, "En Furia se ve la bestia")
+	assert_true(tali.model.visible and not normal.visible, "Una sola a la vez")
+	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Dodge", &"Down", &"Claw1", &"Claw2", &"Claw3", &"Slam", &"Toss", &"Roar"]:
+		assert_true(tali.model.has_animation(animation), "La bestia tiene %s" % animation)
+	assert_eq(tali.model._current, "Roar", "Ruge al transformarse")
+	kit._claw()
+	tali.model.update(0.0, false, 0.016)
+	assert_eq(tali.model._current, "Claw1", "Zarpazo")
+	kit._exit_fury()
+	assert_eq(tali.model, normal, "Al terminar la Furia vuelve el Tali normal")

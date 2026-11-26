@@ -50,6 +50,8 @@ extends Resource
 @export_file("*.glb", "*.gltf") var model_path: String = ""
 ## Alto del modelo en metros (0 = placeholder_height). Los enemigos se ven de ~2 m.
 @export var model_height: float = 0.0
+## Otros modelos del mismo personaje (por ejemplo &"furia" para la bestia de Tali).
+@export var model_variants: Dictionary[StringName, String] = {}
 
 @export_group("Placeholder")
 ## Alto y radio de la cápsula mientras no hay modelo final.

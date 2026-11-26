@@ -250,3 +250,12 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - Animaciones nuevas: **Throw** (Piedrazo, suelta la piedra a los ~0,12 s), **Dodge** (Tropezón; la usa cualquier esquiva de un personaje con modelo), **Down** (se desploma de cara al piso; reemplaza a acostar la cápsula), **Call** (Llamado Salvaje: brazos arriba en V) y **Run**.
 - Pies que no patinan: la animación se acelera o frena según la velocidad real, usando cuánto avanza el pie por segundo (medido en Blender: caminar 2,0 m/s, correr 4,3 m/s a escala 1). Desde 3,2 m/s corre en vez de caminar.
 - En Furia (zarpazos y golpe al piso) todavía no hay animaciones propias.
+
+## 2026-11-26 — Modelo de prueba de la Furia de Tali (la bestia)
+
+- Hecho en Blender desde los dibujos del grupo (frente, costados y espalda): reptil encorvado con hocico, mandíbula y dientes, ojos rojos, cuernos, piernas digitígradas con garras, brazos enormes, cola larga con placas, placas óseas en la espalda, chaleco abierto con borde rasgado, musculosa gris, cinturón, pantalón roto a la rodilla, muñequeras con pinchos y vendas.
+- Tamaño: el modelo mide 2 m como el Tali normal y la Furia lo agranda ×1,3 (`fury_body_scale`, ya estaba): en el juego se ve de ~2,6 m.
+- Esqueleto con mandíbula, dedos de los pies y 5 huesos de cola. Animaciones: Idle, Walk, Run, Dodge (Embestida), Down, Claw1/Claw2/Claw3 (el combo de zarpazos), Slam (Aplastón: golpea el piso justo al aterrizar), Toss (Revoleo) y Roar (al transformarse).
+- `CharacterData.model_variants`: otros modelos del mismo personaje. Se cargan al empezar (escondidos) para que transformarse no dé un tirón; el kit cambia con `set_model_variant(&"furia")` / `(&"")`.
+- La velocidad de la animación al caminar o correr usa la escala real en el mundo (con el ×1,3), así los pies tampoco patinan en Furia.
+- Archivos: `assets/models/characters/tali/tali_furia_prueba.glb`; el `.blend` de `art_src/` tiene los dos modelos.
