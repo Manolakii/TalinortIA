@@ -16,3 +16,23 @@ func test_without_model_keeps_the_capsule() -> void:
 	var croco: PlayerCharacter = make_player(&"croco")
 	assert_null(croco.model, "Sin modelo")
 	assert_true(croco.get_node("Visual/Body").visible, "Sigue la cápsula")
+
+
+func test_tali_is_as_tall_as_the_enemies() -> void:
+	RunState.start_run(1)
+	var tali: PlayerCharacter = make_player(&"tali")
+	assert_eq(tali.data.model_height, 2.0, "Tali se ve de 2 m, como los enemigos")
+
+
+func test_actions_and_fall_have_animations() -> void:
+	RunState.start_run(1)
+	var tali: PlayerCharacter = make_player(&"tali")
+	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Throw", &"Dodge", &"Down", &"Call"]:
+		assert_true(tali.model.has_animation(animation), "Tiene %s" % animation)
+	tali.model.update(5.6, false, 0.016)
+	assert_eq(tali.model._current, "Run", "A velocidad normal corre")
+	tali.play_model_action(&"Throw", 0.35)
+	tali.model.update(5.6, false, 0.016)
+	assert_eq(tali.model._current, "Throw", "La acción tapa la carrera")
+	tali.model.update(0.0, true, 0.016)
+	assert_eq(tali.model._current, "Down", "Caído: animación de caída")

@@ -2,19 +2,28 @@ class_name PlayerModel
 extends Node3D
 ## Modelo 3D de un personaje jugable, cuando tiene uno (primer modelo de prueba: Tali,
 ## 2026-11-26). Carga el .glb exportado desde Blender, lo escala a la altura del personaje,
-## le pone el contorno de los personajes y maneja las animaciones: quieto y caminar.
+## le pone el contorno de los personajes y maneja las animaciones:
+##   - Idle / Walk / Run según la velocidad, con la animación al ritmo del paso (que los pies
+##     no patinen).
+##   - Acciones de una vez (Throw, Dodge, Call...): el kit las pide y tapan la caminata.
+##   - Down: al caer se desploma y queda en el piso hasta que lo levantan.
 ## Si el personaje no tiene modelo, se sigue usando la cápsula.
 
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
-const BLEND := 0.15
-## La caminata del modelo está hecha para ~2 m/s; más rápido se acelera la animación.
-const WALK_ANIM_SPEED := 2.0
-const MAX_ANIM_SPEED := 2.6
+const BLEND := 0.12
+## Cuánto avanza el pie por segundo con la animación a velocidad 1 y el modelo a escala 1
+## (medido en Blender). La animación se acelera o frena para acompañar la velocidad real.
+const WALK_STRIDE_SPEED := 2.0
+const RUN_STRIDE_SPEED := 4.3
+## Desde esta velocidad (m/s) corre en vez de caminar.
+const RUN_FROM := 3.2
 
 ## Materiales copiados (para el destello al recibir daño).
 var materials: Array[StandardMaterial3D] = []
 var _anim: AnimationPlayer
 var _current: String = ""
+var _action_left: float = 0.0
+var _down: bool = false
 
 
 ## Devuelve false si no se pudo cargar (y entonces queda la cápsula).
@@ -36,31 +45,60 @@ func setup(path: String, height: float) -> bool:
 	var players: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer
-		for loop: String in ["Idle", "Walk"]:
+		for loop: String in ["Idle", "Walk", "Run"]:
 			if _anim.has_animation(loop):
 				_anim.get_animation(loop).loop_mode = Animation.LOOP_LINEAR
 		_play("Idle", 1.0)
 	return true
 
 
-## Cada frame: quieto o caminando según la velocidad. Caído: se queda quieto.
-func update(speed: float, downed: bool) -> void:
+func has_animation(animation: StringName) -> bool:
+	return _anim != null and _anim.has_animation(animation)
+
+
+## Acción de una vez (tirar, esquivar, el Llamado...). Dura `duration` segundos: si la
+## animación es más larga, se acelera para entrar.
+func play_action(animation: StringName, duration: float) -> void:
+	if not has_animation(animation) or _down:
+		return
+	var length: float = _anim.get_animation(animation).length
+	_action_left = maxf(duration, 0.05)
+	_current = ""
+	_play(animation, maxf(length / _action_left, 1.0), true)
+
+
+## Cada frame: quieto, caminando o corriendo según la velocidad. Caído: en el piso.
+func update(speed: float, downed: bool, delta: float) -> void:
 	if _anim == null:
 		return
-	if downed or speed < 0.4:
+	if downed:
+		if not _down:
+			_down = true
+			_action_left = 0.0
+			_play("Down", 1.0, true)
+		return
+	_down = false
+	if _action_left > 0.0:
+		_action_left -= delta
+		return
+	if speed < 0.4:
 		_play("Idle", 1.0)
+	elif speed < RUN_FROM or not has_animation(&"Run"):
+		_play("Walk", speed / (WALK_STRIDE_SPEED * scale.x))
 	else:
-		_play("Walk", clampf(speed / WALK_ANIM_SPEED, 0.8, MAX_ANIM_SPEED))
+		_play("Run", speed / (RUN_STRIDE_SPEED * scale.x))
 
 
-func _play(animation: String, speed: float) -> void:
+func _play(animation: String, speed: float, restart: bool = false) -> void:
 	if not _anim.has_animation(animation):
 		return
 	_anim.speed_scale = speed
-	if animation == _current:
+	if animation == _current and not restart:
 		return
 	_current = animation
 	_anim.play(animation, BLEND)
+	if restart:
+		_anim.seek(0.0, true)
 
 
 ## Copia los materiales y les pone el contorno, como los enemigos.

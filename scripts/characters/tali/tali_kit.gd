@@ -259,6 +259,8 @@ func _is_surrounded() -> bool:
 func _throw_rock() -> void:
 	Sound.play("swing", -12.0)
 	_attack_timer = kd.rock_interval / attack_speed()
+	# La piedra sale al toque: la animación tiene que soltarla rápido (~0,12 s).
+	player.play_model_action(&"Throw", minf(_attack_timer, 0.35))
 	player.start_action(0.18, 0.75)
 	basic_recovery = true
 	var spread: float = deg_to_rad(Combat.rng.randf_range(-kd.rock_spread_deg, kd.rock_spread_deg))
@@ -360,6 +362,7 @@ func _on_rock_hit(target: Node3D, info: DamageInfo) -> void:
 
 func _wild_call() -> void:
 	Sound.play("animal_call", -6.0)
+	player.play_model_action(&"Call", 0.6)
 	call_cooldown.use()
 	player.face_aim_now()
 	player.start_action(0.3, 0.2)

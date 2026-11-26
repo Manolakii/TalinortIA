@@ -48,6 +48,8 @@ extends Resource
 @export_group("Modelo")
 ## Modelo 3D (.glb desde Blender). Vacío = cápsula placeholder. Se escala a placeholder_height.
 @export_file("*.glb", "*.gltf") var model_path: String = ""
+## Alto del modelo en metros (0 = placeholder_height). Los enemigos se ven de ~2 m.
+@export var model_height: float = 0.0
 
 @export_group("Placeholder")
 ## Alto y radio de la cápsula mientras no hay modelo final.

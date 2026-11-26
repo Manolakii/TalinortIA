@@ -223,6 +223,7 @@ func start_dodge(direction: Vector3, distance: float, duration: float) -> void:
 	_dodge_speed = distance / maxf(duration, 0.01)
 	health.make_invulnerable(Balance.combat.dodge_invulnerability)
 	Sound.play("dodge", -6.0)
+	play_model_action(&"Dodge", duration)
 	Events.dodged.emit(self)
 	action_velocity = null
 	_action_time = 0.0
@@ -359,8 +360,7 @@ func _on_died(info: DamageInfo) -> void:
 	kit.on_owner_down()
 	end_action()
 	if not GameSettings.auto_revive_players:
-		var fall: Tween = create_tween()
-		fall.tween_property(visual, "rotation:x", -1.35, 0.3)
+		_fall_over()
 		Events.floating_text_requested.emit(global_position + Vector3.UP * 2.4, "¡Caíste!",
 				Color(1.0, 0.6, 0.6))
 		# Jugando solo no hay a quién esperar: si caés, se termina.
@@ -594,7 +594,8 @@ func _build_model() -> void:
 	var candidate := PlayerModel.new()
 	candidate.name = "Model"
 	visual.add_child(candidate)
-	if not candidate.setup(data.model_path, data.placeholder_height):
+	var height: float = data.model_height if data.model_height > 0.0 else data.placeholder_height
+	if not candidate.setup(data.model_path, height):
 		candidate.queue_free()
 		return
 	model = candidate
@@ -604,9 +605,23 @@ func _build_model() -> void:
 		register_flash_material(material)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if model != null:
-		model.update(Vector2(velocity.x, velocity.z).length(), health.is_dead)
+		model.update(Vector2(velocity.x, velocity.z).length(), health.is_dead, delta)
+
+
+## El kit pide una animación de una vez (tirar, el Llamado...). Sin modelo no hace nada.
+func play_model_action(animation: StringName, duration: float) -> void:
+	if model != null:
+		model.play_action(animation, duration)
+
+
+## Al caer: con modelo, la animación de caída; con cápsula, se acuesta.
+func _fall_over() -> void:
+	if model != null and model.has_animation(&"Down"):
+		return
+	var fall: Tween = create_tween()
+	fall.tween_property(visual, "rotation:x", -1.35, 0.3)
 
 
 func _build_body(height: float, radius: float) -> void:
@@ -665,8 +680,10 @@ func _try_crown() -> bool:
 	end_action()
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.6,
 			"¡La Corona del Líder Supremo!", Color(1.0, 0.82, 0.3))
+	# Con modelo, la animación de caída ya lo acuesta (sigue muerto hasta que se levanta).
+	var tilt: float = 0.0 if model != null and model.has_animation(&"Down") else -1.35
 	var fall: Tween = create_tween()
-	fall.tween_property(visual, "rotation:x", -1.35, 0.3)
+	fall.tween_property(visual, "rotation:x", tilt, 0.3)
 	fall.tween_interval(0.9)
 	fall.tween_callback(func() -> void:
 		health.restore_full()

@@ -15,6 +15,7 @@ move_speed = 5.6
 crit_chance = 0.05
 crit_multiplier = 1.5
 model_path = "res://assets/models/characters/tali/tali_prueba.glb"
+model_height = 2.0
 placeholder_height = 1.5
 placeholder_radius = 0.48
 ult_per_damage_dealt = 0.04

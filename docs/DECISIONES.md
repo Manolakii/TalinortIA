@@ -243,3 +243,10 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - Archivos: `assets/models/characters/tali/tali_prueba.glb` (el que usa el juego) y `art_src/tali_prueba.blend` (fuente; `art_src/` tiene `.gdignore` para que Godot no lo importe).
 - `CharacterData.model_path`: si un personaje tiene modelo, reemplaza a la cápsula (colisión, aro y contorno quedan igual). Se escala a `placeholder_height` (Tali: 1,5 m). El resto de los personajes sigue con cápsula.
 - Hecho por nosotros: no va en CREDITS.md.
+
+## 2026-11-26 — Tali: tamaño y animaciones nuevas
+
+- Pedido del grupo: Tali se veía muy chica al lado de los enemigos. `CharacterData.model_height` separa el alto del modelo del de la colisión: Tali se ve de 2,0 m (como los enemigos, ~1,7–1,85 × 1,15). La colisión y el aro siguen igual.
+- Animaciones nuevas: **Throw** (Piedrazo, suelta la piedra a los ~0,12 s), **Dodge** (Tropezón; la usa cualquier esquiva de un personaje con modelo), **Down** (se desploma de cara al piso; reemplaza a acostar la cápsula), **Call** (Llamado Salvaje: brazos arriba en V) y **Run**.
+- Pies que no patinan: la animación se acelera o frena según la velocidad real, usando cuánto avanza el pie por segundo (medido en Blender: caminar 2,0 m/s, correr 4,3 m/s a escala 1). Desde 3,2 m/s corre en vez de caminar.
+- En Furia (zarpazos y golpe al piso) todavía no hay animaciones propias.
