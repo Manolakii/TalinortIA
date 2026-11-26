@@ -235,3 +235,11 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 ## 2026-11-26 — Stewie más rápida
 
 - Pedido del grupo: Stewie se sentía muy lenta. Pasa de 5,8 a 6,6 m/s (igual que Croco, el más rápido), tanto manejada como con la IA. El rework completo del Dúo queda para después.
+
+## 2026-11-26 — Primer modelo 3D de prueba: Tali
+
+- Hecho en Blender a partir de los dibujos del grupo (frente, costados y espalda), con formas simples: cabeza con la protuberancia, saco largo sin mangas con piel, remera y pantalón verdes, muñequeras con pinchos, venda, rodillera y sandalias. Es de prueba: colores planos, sin texturas.
+- Esqueleto simple (cadera, columna, pecho, cuello, cabeza, brazos y piernas) con animaciones **Idle** y **Walk**. El saco sigue un poco a las piernas.
+- Archivos: `assets/models/characters/tali/tali_prueba.glb` (el que usa el juego) y `art_src/tali_prueba.blend` (fuente; `art_src/` tiene `.gdignore` para que Godot no lo importe).
+- `CharacterData.model_path`: si un personaje tiene modelo, reemplaza a la cápsula (colisión, aro y contorno quedan igual). Se escala a `placeholder_height` (Tali: 1,5 m). El resto de los personajes sigue con cápsula.
+- Hecho por nosotros: no va en CREDITS.md.

@@ -55,6 +55,8 @@ var _dodge_time: float = 0.0
 var _action_time: float = 0.0
 var _action_move_multiplier: float = 1.0
 var _body_material: StandardMaterial3D
+## Modelo 3D, si el personaje tiene (null = cápsula).
+var model: PlayerModel
 
 @onready var visual: Node3D = $Visual
 @onready var _body: MeshInstance3D = $Visual/Body
@@ -87,6 +89,7 @@ func _build() -> void:
 	setup_combatant(DamageInfo.Team.PLAYERS, data.max_health, data.placeholder_radius,
 			data.placeholder_height, visual)
 	register_flash_material(_body_material)
+	_build_model()
 	if not died.is_connected(_on_died):
 		died.connect(_on_died)
 		Events.hit_landed.connect(_on_any_hit_landed)
@@ -582,6 +585,28 @@ func rebuild_body(height: float, radius: float) -> void:
 
 func _build_placeholder() -> void:
 	_build_body(data.placeholder_height, data.placeholder_radius)
+
+
+## Si el personaje tiene modelo 3D, reemplaza a la cápsula (la colisión y el aro quedan igual).
+func _build_model() -> void:
+	if model != null or data.model_path == "":
+		return
+	var candidate := PlayerModel.new()
+	candidate.name = "Model"
+	visual.add_child(candidate)
+	if not candidate.setup(data.model_path, data.placeholder_height):
+		candidate.queue_free()
+		return
+	model = candidate
+	_body.visible = false
+	_nose.visible = false
+	for material: StandardMaterial3D in model.materials:
+		register_flash_material(material)
+
+
+func _process(_delta: float) -> void:
+	if model != null:
+		model.update(Vector2(velocity.x, velocity.z).length(), health.is_dead)
 
 
 func _build_body(height: float, radius: float) -> void:

@@ -45,6 +45,10 @@ extends Resource
 ## Velocidad de giro hacia donde apunta (radianes por segundo).
 @export var turn_speed: float = 22.0
 
+@export_group("Modelo")
+## Modelo 3D (.glb desde Blender). Vacío = cápsula placeholder. Se escala a placeholder_height.
+@export_file("*.glb", "*.gltf") var model_path: String = ""
+
 @export_group("Placeholder")
 ## Alto y radio de la cápsula mientras no hay modelo final.
 @export var placeholder_height: float = 1.8
