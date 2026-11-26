@@ -212,3 +212,20 @@ func test_ultimate_does_not_charge_itself() -> void:
 	_kit._rail_time = 0.0
 	_kit.add_ult(50.0)
 	assert_gt(_kit.ult_charge, 0.0)
+
+
+func test_falling_cancels_the_contract_charge() -> void:
+	# Bug del playtest (2026-11-26): caía cargando el Contrato y lo podía soltar desde el piso.
+	var enemy := enemy_at(Vector3(0, 0, -5), 1000.0)
+	_pump(1)
+	press(PlayerInput.Action.ABILITY)
+	_pump(1)
+	hold(PlayerInput.Action.ABILITY)
+	_pump(30)
+	var info := DamageInfo.new()
+	info.amount = 99999.0
+	_player.health.apply_damage(info)
+	release(PlayerInput.Action.ABILITY)
+	_pump(2)
+	assert_false(_kit._charging, "Al caer se corta la carga")
+	assert_eq(enemy.health.current, 1000.0, "No dispara desde el piso")

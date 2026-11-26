@@ -382,6 +382,14 @@ func _update_rail(delta: float) -> void:
 		say("¡Recalentada!", Color(0.85, 0.85, 0.9))
 
 
+## Al caer: se corta la carga del Contrato (sin disparar) y el Riel.
+func on_owner_down() -> void:
+	_cancel_charge()
+	if _rail_time > 0.0:
+		_rail_time = 0.0
+		_rail_beam.visible = false
+
+
 func _world() -> Node:
 	return player.get_parent()
 

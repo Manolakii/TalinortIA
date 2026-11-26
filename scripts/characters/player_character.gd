@@ -353,6 +353,7 @@ func _on_died(info: DamageInfo) -> void:
 	if _try_crown():
 		return
 	kit.cancel_scheduled()
+	kit.on_owner_down()
 	end_action()
 	if not GameSettings.auto_revive_players:
 		var fall: Tween = create_tween()

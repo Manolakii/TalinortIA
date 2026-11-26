@@ -424,6 +424,12 @@ func _refuge() -> void:
 	tween.tween_property(player.visual, "scale", Vector3.ONE * _controlled_scale(), 0.1)
 
 
+## Al caer: se corta la carga del Bastonazo sin soltarlo.
+func on_owner_down() -> void:
+	_charging = false
+	_hide_chi_charge()
+
+
 func do_dodge() -> void:
 	_charging = false
 	_hide_chi_charge()

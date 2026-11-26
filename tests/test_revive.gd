@@ -122,3 +122,12 @@ func test_downed_player_cannot_revive_others() -> void:
 	_slot.input._held[PlayerInput.Action.INTERACT] = true
 	assert_false(_player.revive.reviver_tick(1.0), "Un caído no levanta a otro")
 	assert_eq(other.revive.progress, 0.0)
+
+
+func test_a_sliver_of_health_counts_as_down() -> void:
+	# Bug del playtest (2026-11-26): quedaba con 0,3 de vida, la barra decía 0 y no caía.
+	var info := DamageInfo.new()
+	info.amount = _ally.health.current - 0.3
+	_ally.health.apply_damage(info)
+	assert_true(_ally.health.is_dead, "Menos de medio punto de vida = caído")
+	assert_true(_ally.revive.downed, "Y entra a la caída")

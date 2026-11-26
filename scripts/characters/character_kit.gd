@@ -210,6 +210,12 @@ func handle_owner_death(_info: DamageInfo) -> bool:
 	return false
 
 
+## El dueño cayó (o murió): cortar todo lo que esté cargando o en curso, para que no se
+## pueda soltar una habilidad desde el piso (bug, 2026-11-26).
+func on_owner_down() -> void:
+	pass
+
+
 ## Texto si el golpe se esquiva por algo propio del kit; "" si no.
 func try_avoid(_info: DamageInfo) -> String:
 	return ""
