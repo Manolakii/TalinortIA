@@ -54,3 +54,41 @@ func test_fury_swaps_to_the_beast_and_back() -> void:
 	assert_eq(tali.model._current, "Claw1", "Zarpazo")
 	kit._exit_fury()
 	assert_eq(tali.model, normal, "Al terminar la Furia vuelve el Tali normal")
+
+
+func test_pipo_uses_his_model() -> void:
+	RunState.start_run(1)
+	var pipo: PlayerCharacter = make_player(&"pipo")
+	assert_not_null(pipo.model, "Pipo carga su modelo de prueba")
+	assert_eq(pipo.data.model_height, 2.0, "Del alto de los enemigos")
+	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Shoot", &"Dodge", &"Deploy", &"Order", &"Down"]:
+		assert_true(pipo.model.has_animation(animation), "Tiene %s" % animation)
+
+
+func test_pipo_shoots_without_stopping_his_legs() -> void:
+	RunState.start_run(1)
+	var pipo: PlayerCharacter = make_player(&"pipo")
+	pipo.model.update(5.2, false, 0.016)
+	pipo.kit._fire()
+	pipo.model.update(5.2, false, 0.016)
+	assert_eq(pipo.model._current, "Run", "Las piernas siguen corriendo")
+	assert_true(pipo.model._overlay.is_playing(), "El brazo dispara encima")
+	var shoot: Animation = pipo.model._overlay.get_animation(&"Shoot")
+	for i: int in shoot.get_track_count():
+		var bone: String = String(shoot.track_get_path(i).get_concatenated_subnames())
+		assert_false(bone.begins_with("thigh") or bone.begins_with("hips"), "El disparo no toca %s" % bone)
+	pipo.model.update(0.0, true, 0.016)
+	assert_false(pipo.model._overlay.is_playing(), "Al caer se corta el disparo")
+	assert_eq(pipo.model._current, "Down")
+
+
+func test_pipo_deploys_and_calls_the_ship() -> void:
+	RunState.start_run(1)
+	var pipo: PlayerCharacter = make_player(&"pipo")
+	pipo.kit._deploy_turret()
+	pipo.model.update(0.0, false, 0.016)
+	assert_eq(pipo.model._current, "Deploy", "Planta la torreta")
+	pipo.model._action_left = 0.0
+	pipo.kit._use_ultimate()
+	pipo.model.update(0.0, false, 0.016)
+	assert_eq(pipo.model._current, "Order", "Pide el bombardeo por radio")

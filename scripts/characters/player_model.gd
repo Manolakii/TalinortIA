@@ -17,6 +17,8 @@ const WALK_STRIDE_SPEED := 2.0
 const RUN_STRIDE_SPEED := 4.3
 ## Desde esta velocidad (m/s) corre en vez de caminar.
 const RUN_FROM := 3.2
+## Huesos que la capa de arriba no toca (siguen con la caminata).
+const LOWER_BODY_BONES: Array[String] = ["hips", "thigh", "shin", "foot", "toe"]
 
 ## Materiales copiados (para el destello al recibir daño).
 var materials: Array[StandardMaterial3D] = []
@@ -24,6 +26,11 @@ var _anim: AnimationPlayer
 var _current: String = ""
 var _action_left: float = 0.0
 var _down: bool = false
+## Capa de arriba: otro AnimationPlayer sobre el mismo esqueleto que se procesa después del
+## principal. Sus animaciones solo tienen los huesos de la parte de arriba, así que pisan esos
+## y las piernas siguen con la caminata.
+var _overlay: AnimationPlayer
+var _overlay_left: float = 0.0
 
 
 ## Devuelve false si no se pudo cargar (y entonces queda la cápsula).
@@ -64,7 +71,47 @@ func play_action(animation: StringName, duration: float) -> void:
 	var length: float = _anim.get_animation(animation).length
 	_action_left = maxf(duration, 0.05)
 	_current = ""
+	_stop_overlay()
 	_play(animation, maxf(length / _action_left, 1.0), true)
+
+
+## Animación de la parte de arriba (disparar caminando). Dura `duration` segundos.
+func play_overlay(animation: StringName, duration: float) -> void:
+	if not has_animation(animation) or _down or _action_left > 0.0:
+		return
+	if _overlay == null:
+		_overlay = AnimationPlayer.new()
+		_overlay.name = "Overlay"
+		# Hermano del principal (mismo root_node ".."), agregado después: se procesa después.
+		_anim.get_parent().add_child(_overlay)
+		_overlay.add_animation_library(&"", AnimationLibrary.new())
+	var library: AnimationLibrary = _overlay.get_animation_library(&"")
+	if not library.has_animation(animation):
+		library.add_animation(animation, _upper_body_copy(_anim.get_animation(animation)))
+	_overlay_left = maxf(duration, 0.05)
+	_overlay.speed_scale = library.get_animation(animation).length / _overlay_left
+	_overlay.stop()
+	_overlay.play(animation)
+	_overlay.seek(0.0, true)
+
+
+## Copia de la animación sin la cadera ni las piernas (el exportador de Blender guarda todos
+## los huesos animados aunque la acción no los mueva).
+func _upper_body_copy(source: Animation) -> Animation:
+	var copy: Animation = source.duplicate(true)
+	for i: int in range(copy.get_track_count() - 1, -1, -1):
+		var bone: String = String(copy.track_get_path(i).get_concatenated_subnames())
+		for lower: String in LOWER_BODY_BONES:
+			if bone.begins_with(lower):
+				copy.remove_track(i)
+				break
+	return copy
+
+
+func _stop_overlay() -> void:
+	_overlay_left = 0.0
+	if _overlay != null and _overlay.is_playing():
+		_overlay.stop()
 
 
 ## Cada frame: quieto, caminando o corriendo según la velocidad. Caído: en el piso.
@@ -75,9 +122,14 @@ func update(speed: float, downed: bool, delta: float) -> void:
 		if not _down:
 			_down = true
 			_action_left = 0.0
+			_stop_overlay()
 			_play("Down", 1.0, true)
 		return
 	_down = false
+	if _overlay_left > 0.0:
+		_overlay_left -= delta
+		if _overlay_left <= 0.0:
+			_stop_overlay()
 	if _action_left > 0.0:
 		_action_left -= delta
 		return

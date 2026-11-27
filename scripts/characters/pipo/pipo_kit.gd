@@ -65,6 +65,8 @@ func _fire() -> void:
 	_attack_timer = kd.blaster_interval / attack_speed()
 	player.face_aim_now()
 	player.start_action(0.16, 0.7)
+	# Brazo arriba mientras siga tirando (dura casi lo mismo que el intervalo entre tiros).
+	player.play_model_overlay(&"Shoot", _attack_timer * 0.95)
 	basic_recovery = true
 	_shots += 1
 	var base: float = kd.blaster_damage * (1.0 + upgrade_value(&"pipo_blaster_reglamentado"))
@@ -154,6 +156,7 @@ func _deploy_turret() -> void:
 	turret.setup(self)
 	turrets.append(turret)
 	player.start_action(0.3, 0.3)
+	player.play_model_action(&"Deploy", 0.55)
 	say("¡Despliegue!", Color(0.85, 1.0, 0.75))
 
 
@@ -243,6 +246,7 @@ func _use_ultimate() -> bool:
 	_world().add_child(marker)
 	marker.global_position = center + Vector3.UP * 0.05
 	say("¡Fuego de la nave insignia!", Color(0.85, 1.0, 0.75), 1.3)
+	player.play_model_action(&"Order", 0.8)
 	# Con un timer (no con schedule): la esquiva no cancela el bombardeo.
 	var timer: SceneTreeTimer = player.get_tree().create_timer(kd.bomb_delay, false)
 	timer.timeout.connect(func() -> void:

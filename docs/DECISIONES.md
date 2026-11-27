@@ -259,3 +259,13 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - `CharacterData.model_variants`: otros modelos del mismo personaje. Se cargan al empezar (escondidos) para que transformarse no dé un tirón; el kit cambia con `set_model_variant(&"furia")` / `(&"")`.
 - La velocidad de la animación al caminar o correr usa la escala real en el mundo (con el ×1,3), así los pies tampoco patinan en Furia.
 - Archivos: `assets/models/characters/tali/tali_furia_prueba.glb`; el `.blend` de `art_src/` tiene los dos modelos.
+
+## 2026-11-26 — Modelo de prueba del General Pipo
+
+- Hecho en Blender desde los dibujos del grupo (frente, costados y espalda): gorila de pelo blanco con cara gris, ceño fruncido, ojo mecánico naranja (el derecho; "Un ojo basta"), barba y cigarro. Armadura blanca oxidada con fajas doradas, hombrera izquierda blanca con borde dorado y tela violeta, derecha de cuero, pinchos dorados en el cuello, mangas negras, antebrazos dorados con dos cañones, guantes de cuero, cinturón violeta, cartucheras y funda verde oliva, muslos y canilleras blindadas, botas de cuero con correas doradas, y la mochila con ventilador, luces roja y verde y cables.
+- **Asumido:** el Bláster Reglamentario sale de los cañones del antebrazo derecho (en los dibujos no tiene arma en la mano; los cañones ya están). Si el grupo prefiere una pistola en la mano, se cambia.
+- Alto: 2,0 m, como Tali y los enemigos (la colisión sigue en 1,75).
+- Animaciones: Idle, Walk, Run, **Shoot** (brazo derecho estirado con culatazo), **Deploy** (rodilla al piso y planta la torreta), **Dodge** (Repliegue: salto hacia atrás), **Order** (Fuego de la Nave Insignia: radio a la cara y señala la zona) y **Down**.
+- **Capa de arriba:** el disparo sale cada 0,7 s mientras camina, así que no puede frenar las piernas como el Piedrazo de Tali. `PlayerModel.play_overlay` lo pasa en un segundo AnimationPlayer que solo mueve la parte de arriba (sin cadera ni piernas), y las piernas siguen caminando. El brazo queda arriba mientras se mantenga el disparo.
+- Caminata estirada a 26 cuadros para que el pie avance a 2,0 m/s, como espera el juego.
+- Archivos: `assets/models/characters/pipo/pipo_prueba.glb`; el `.blend` de `art_src/` (`tali_prueba.blend`) tiene los tres modelos.
