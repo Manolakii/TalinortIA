@@ -20,6 +20,8 @@ extends Resource
 @export var blaster_interval: float = 0.7
 @export var blaster_speed: float = 34.0
 @export var blaster_range: float = 17.0
+## De dónde sale el tiro respecto de Pipo: x a su derecha, y altura, z hacia adelante (metros).
+@export var blaster_muzzle_offset: Vector3 = Vector3(0.3, 1.05, 0.6)
 
 @export_group("Despliegue de Chatarra")
 ## Pedido del grupo (2026-11-15): cada torreta dura más que dos recargas, así se llega a

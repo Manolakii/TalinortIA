@@ -279,3 +279,12 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - Animaciones: **Deploy** (aparece plegada y se abre de golpe), **Idle** (gira el engranaje), **Shoot** (culatazo y el cañón rota 60°; va en la capa de arriba, así dispara mientras camina), **Walk** (Torretas con patas: levanta una pata por turno) y **Down** (al romperse o terminar: se desarma y se hunde en el piso, en vez de aplastarse).
 - Reutiliza `PlayerModel` (carga, contorno, animaciones y capa de arriba). Ruta y alto en `PipoKitData` (`turret_model_path`, `turret_model_height`); si se vacía la ruta, vuelven las cajas.
 - Archivos: `assets/models/characters/pipo/torreta_prueba.glb`; fuente en `art_src/tali_prueba.blend` (colección `Torreta_prueba`).
+
+## 2026-11-27 — El arma de Pipo, guardia de combate y la carga con la Racha
+
+- **Arma** (de los dibujos del grupo): culata esqueletada, cajón oxidado, tambor con ranuras, collar dorado, manija arriba, carcasa con placas azules y agujeros, boca redonda y correa. Es la que dispara el Bláster Reglamentario: reemplaza lo asumido el 2026-11-26 (los cañones del antebrazo quedan de adorno). Un 20% más grande que en el dibujo a escala, para que se lea desde arriba.
+- **Las piezas del arma cargada están siempre** (bobina de Tesla arriba, otra al costado, cables de cobre, anillo de cuentas en la boca) y se prenden con la Racha de Cuartel: las bobinas, las cuentas y las ranuras del tambor pasan de gris azulado a azul brillante. Desde un cuarto de la racha saltan rayos que titilan, cada vez más seguido, y una luz azul en el arma alumbra el piso. El azul es bien azul para que sobre el pasto no parezca verde agua (curación). Código: `PipoGunGlow`.
+- **Guardia de combate:** Pipo ya no está clavado. Rodillas flexionadas, piernas abiertas, el torso girado y el arma en las dos manos, con respiración y balanceo. Camina y corre con el arma. Las manos siguen al arma con IK en Blender (al exportar quedan como claves comunes).
+- **Disparo:** levanta el arma a la altura de tiro y patea para atrás; sigue siendo la capa de arriba, así dispara caminando. El tiro sale del cañón (`blaster_muzzle_offset` en los datos del kit); arranca adentro del caño para no saltearse a los enemigos pegados.
+- Despliegue y Fuego de la Nave Insignia: la mano izquierda suelta el arma (planta la torreta, o agarra la radio y señala). Al caer suelta el arma.
+- La carrera se acortó a 15 cuadros para que el pie avance a ~4,2 m/s (no patina).

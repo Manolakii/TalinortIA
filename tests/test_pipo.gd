@@ -164,3 +164,22 @@ func test_turret_uses_its_model_and_aims_the_barrel() -> void:
 	assert_true(turret._model._overlay.is_playing(), "Dispara con la capa de arriba")
 	turret.dismantle()
 	assert_eq(turret._model._current, "Down", "Se desarma con su animación")
+
+
+func test_the_gun_charges_up_with_the_streak() -> void:
+	_kit._tick(DT)
+	var glow: PipoGunGlow = _kit.gun_glow
+	assert_not_null(glow, "El arma del modelo tiene la carga")
+	assert_false(glow._bolts.is_empty(), "Tiene rayos")
+	for i: int in 60:
+		_kit._tick(DT)
+	assert_eq(glow._energy[0].emission_energy_multiplier, 0.0, "Sin racha, apagada")
+	_kit.streak = 100
+	var bolts_seen: bool = false
+	for i: int in 90:
+		_kit._tick(DT)
+		for material: StandardMaterial3D in glow._bolts:
+			bolts_seen = bolts_seen or material.albedo_color.a > 0.5
+	assert_almost_eq(glow.level, 1.0, 0.01, "Con la racha llena, cargada del todo")
+	assert_gt(glow._energy[0].emission_energy_multiplier, 2.0, "Las bobinas brillan")
+	assert_true(bolts_seen, "Saltan rayos")

@@ -24,6 +24,8 @@ var streak: int = 0
 var last_target: Node3D
 var _attack_timer: float = 0.0
 var _bolts: ProjectilePool
+## El arma se energiza con la racha (solo si Pipo tiene modelo).
+var gun_glow: PipoGunGlow
 
 
 func _setup() -> void:
@@ -41,6 +43,7 @@ func _setup() -> void:
 
 func _tick(delta: float) -> void:
 	turret_cooldown.tick(cd_delta(delta))
+	_update_gun_glow(delta)
 	_attack_timer -= delta
 	# Saca las torretas que ya se desarmaron (sin filter(): devuelve un Array sin tipo).
 	for i: int in range(turrets.size() - 1, -1, -1):
@@ -77,7 +80,11 @@ func _fire() -> void:
 		info.amount *= player.crit_multiplier()
 	info.is_melee = false
 	info.knockback = 2.0
-	var from: Vector3 = player.global_position + Vector3.UP * 1.1 + player.aim_direction * 0.5
+	# Sale del cañón del arma (a su derecha); el tiro arranca adentro del caño para no saltearse
+	# a los enemigos pegados.
+	var muzzle: Vector3 = kd.blaster_muzzle_offset
+	var from: Vector3 = (player.global_position + Vector3.UP * muzzle.y + player.aim_direction * muzzle.z
+			+ player.aim_direction.cross(Vector3.UP) * muzzle.x)
 	_bolts.fire(from, player.aim_direction, kd.blaster_speed, kd.blaster_range, 0.25, info,
 			DamageInfo.Team.ENEMIES, _on_bolt_hit, _on_bolt_missed)
 
@@ -99,6 +106,17 @@ func _on_bolt_missed(_at: Vector3) -> void:
 	if streak > 0 and streak_bonus() >= streak_cap() * 0.5:
 		say("Se cortó la racha", Color(0.8, 0.8, 0.85), 0.7)
 	streak = int(streak * upgrade_value(&"pipo_racha_firme"))
+
+
+func _update_gun_glow(delta: float) -> void:
+	if gun_glow == null:
+		if player.model == null:
+			return
+		gun_glow = PipoGunGlow.new()
+		if not gun_glow.setup(player.model):
+			gun_glow = null
+			return
+	gun_glow.update(streak_bonus() / maxf(streak_cap(), 0.001), delta)
 
 
 ## Bonus de daño del Bláster por la racha (0,05 por tiro seguido, con tope).
