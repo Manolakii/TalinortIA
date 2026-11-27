@@ -300,3 +300,10 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - Animaciones: Idle, Walk, Run, **Clap** (Aplauso de Papá: abre los brazos y aplaude adelante), **Hug** (Abrazo de Oso: abre, envuelve y levanta; queda en esa pose mientras lo tiene, y también cuando calma a Tali), **HugSlam** (lo aplasta contra el piso; contra el Gronk Gigante, solo esto), **Dodge** (Panzazo: se tira de panza), **GetUp** (se levanta al terminar el Panzazo), **Bloom** (Floración: levanta el brazo de madera y lo clava en el piso) y **Down**.
 - Caminata de 20 cuadros y carrera de 15 para que el pie acompañe la velocidad (no patina).
 - Archivos: `assets/models/characters/champaka/champaka_prueba.glb`; fuente en `art_src/tali_prueba.blend` (colección `Champaka_prueba`).
+
+## 2026-11-27 — Champaka: Panzazo que aturde y Floración con flores
+
+- **Panzazo** (pedido del grupo; cambia lo escrito en KITS_MVP, ya actualizado): ya no cura al caer. Ahora aturde 0,6 s a los que embiste (`belly_stun` en los datos del kit), además del daño y el empuje de siempre. Se borraron `belly_heal` y `belly_heal_radius`.
+- **Animación del Panzazo:** en vez de tirarse de panza al piso, carga parado como una embestida de panza: echado para atrás, panza adelante, brazos atrás y zancadas. Al final, el panzazo de impacto (`BellyHit`), que reemplaza a `GetUp`.
+- **Floración con personalidad:** el hongo gigante ahora es un modelo (sombrero turquesa con lunares, pie con enredaderas floridas y flores al pie) que crece con rebote. Alrededor brota un jardín de flores (rosas, blancas, amarillas, campanitas celestes), hongitos turquesa y rosas y brotes, en ola del centro hacia afuera. Se mecen, suben esporas brillantes y al terminar se marchita todo. El disco de la zona queda más transparente, con un borde que marca dónde cura. Sin naranja (avisos) ni violeta (sombra).
+- Modelo: `assets/models/characters/champaka/floracion_prueba.glb` (`bloom_props_path` en los datos del kit; vacío = el hongo simple de antes).

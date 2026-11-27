@@ -209,7 +209,7 @@ Tanque y sanador. Lento y enorme: se come los golpes del equipo y los convierte 
 
 **2 · Habilidad fuerte — Abrazo de Oso (CD 12 s):** agarra a un enemigo, lo inmoviliza y lo aplasta contra el piso (80). A los élites los retiene 2 s. Si lo usa sobre Tali en Furia, le corta la Furia sin Resaca y le cura 20% de la vida.
 
-**3 · Esquiva — Panzazo (1 carga):** se tira de panza una distancia corta. No da invulnerabilidad (recibe 40% menos de daño durante el trayecto, GDD Choques), nada lo frena y empuja todo lo que toca. Al caer suelta esporas que curan un poco alrededor.
+**3 · Esquiva — Panzazo (1 carga):** se tira de panza una distancia corta. No da invulnerabilidad (recibe 40% menos de daño durante el trayecto, GDD Choques), nada lo frena y empuja todo lo que toca. *2026-11-27, pedido del grupo:* ya no cura al caer; aturde un poco (0,6 s) a los que embiste, como una embestida de panza.
 
 **4 · Definitiva — Floración del Hongo:** brota un hongo gigante a su alrededor durante 8 s. Dentro de la zona los aliados se curan todo el tiempo, un aliado caído revive y los enemigos quedan enredados en micelio (lentos) y confundidos por las esporas (pueden pegarse entre ellos).
 

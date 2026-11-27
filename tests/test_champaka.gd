@@ -137,6 +137,7 @@ func test_bloom_revives_and_confuses() -> void:
 	assert_false(ally.is_downed(), "Revive al caído")
 	assert_true(enemy.status.has(StatusEffects.CONFUSED), "Confunde")
 	assert_true(enemy.status.has(StatusEffects.SLOW), "Enreda")
+	assert_gt(zone._plants.size(), 20, "Brota un jardín de flores y hongitos")
 
 
 func test_upgrades_change_numbers() -> void:
@@ -154,3 +155,25 @@ func test_yole_seismic_clap_hits_all_around() -> void:
 	_kit._swipe()
 	assert_lt(behind.health.current, 1000.0, "Le pega también al de atrás")
 	assert_almost_eq(1000.0 - front.health.current, 45.0 * 0.8, 1.0, "Un poco menos fuerte (80%)")
+
+
+func test_belly_slam_stuns_and_does_not_heal() -> void:
+	var ally: PlayerCharacter = make_player(&"croco", 1)
+	ally.global_position = Vector3(1, 0, 0)
+	var hurt := DamageInfo.new()
+	hurt.amount = 30.0
+	ally.health.apply_damage(hurt)
+	var ally_health: float = ally.health.current
+	var enemy := enemy_at(Vector3(0, 0, -1.5), 1000.0)
+	press(PlayerInput.Action.DODGE)
+	step(1)
+	release(PlayerInput.Action.DODGE)
+	for i: int in 30:
+		if enemy.health.current < 1000.0:
+			break
+		step(1)
+	assert_lt(enemy.health.current, 1000.0, "Lo embiste")
+	assert_true(enemy.status.has(StatusEffects.STUN), "Lo aturde")
+	step(40)
+	assert_false(_kit.sliding, "Terminó el panzazo")
+	assert_eq(ally.health.current, ally_health, "Ya no cura al caer")

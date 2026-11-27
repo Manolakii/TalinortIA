@@ -99,7 +99,7 @@ func test_champaka_uses_his_model_and_animations() -> void:
 	var champaka: PlayerCharacter = make_player(&"champaka")
 	assert_not_null(champaka.model, "Champaka carga su modelo de prueba")
 	assert_eq(champaka.data.model_height, 2.4, "El más grandote")
-	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Clap", &"Hug", &"HugSlam", &"Dodge", &"GetUp", &"Bloom", &"Down"]:
+	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Clap", &"Hug", &"HugSlam", &"Dodge", &"BellyHit", &"Bloom", &"Down"]:
 		assert_true(champaka.model.has_animation(animation), "Tiene %s" % animation)
 	var kit := champaka.kit as ChampakaKit
 	kit._swipe()
@@ -111,7 +111,7 @@ func test_champaka_uses_his_model_and_animations() -> void:
 	assert_eq(champaka.model._current, "Dodge", "Panzazo")
 	kit._land()
 	champaka.model.update(0.0, false, 0.016)
-	assert_eq(champaka.model._current, "GetUp", "Se levanta")
+	assert_eq(champaka.model._current, "BellyHit", "Panzazo de impacto")
 	champaka.model._action_left = 0.0
 	kit._use_ultimate()
 	champaka.model.update(0.0, false, 0.016)

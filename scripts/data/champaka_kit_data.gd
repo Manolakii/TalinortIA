@@ -44,10 +44,12 @@ extends Resource
 @export var belly_damage_reduction: float = 0.4
 @export var belly_damage: float = 15.0
 @export var belly_knockback: float = 8.0
-@export var belly_heal: float = 8.0
-@export var belly_heal_radius: float = 3.0
+## Aturdimiento a los que embiste (segundos). Pedido del grupo: ya no cura al caer.
+@export var belly_stun: float = 0.6
 
 @export_group("Floración del Hongo")
 @export var bloom_duration: float = 8.0
 @export var bloom_radius: float = 6.0
 @export var bloom_heal_per_second: float = 8.0
+## Modelo con las flores, los hongitos y el hongo gigante de la Floración. Vacío = hongo simple.
+@export_file("*.glb") var bloom_props_path: String = ""

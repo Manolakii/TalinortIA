@@ -271,6 +271,8 @@ func _slide_tick(delta: float) -> void:
 		_slide_hit.append(hurtbox.receiver)
 		var info: DamageInfo = make_hit(kd.belly_damage)
 		info.knockback = kd.belly_knockback
+		# Pedido del grupo (2026-11-27): el panzazo aturde un poco en vez de curar al caer.
+		info.stun = kd.belly_stun
 		hurtbox.take_hit(info)
 	if _slide_time <= 0.0 or not player.is_in_action():
 		_land()
@@ -278,11 +280,9 @@ func _slide_tick(delta: float) -> void:
 
 func _land() -> void:
 	sliding = false
-	player.play_model_action(&"GetUp", 0.3)
+	player.play_model_action(&"BellyHit", 0.3)
 	var here: Vector3 = player.global_position
-	for ally: PlayerCharacter in _allies_in(here, kd.belly_heal_radius):
-		ally.health.heal(kd.belly_heal)
-	Fx.ring_burst(_world(), here, kd.belly_heal_radius, SPORE_COLOR, 0.35)
+	Fx.ring_burst(_world(), here + _slide_direction * 0.6, 1.4, player.slot.color, 0.25)
 	# Pedido del grupo: con la sala o el evento ya terminados no suelta hongos.
 	if has_upgrade(&"champaka_panzazo_hongo") and in_combat():
 		spawn_mushroom(here - _slide_direction * 0.8)
