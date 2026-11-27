@@ -1,6 +1,6 @@
 class_name PlayerModel
 extends Node3D
-## Modelo 3D de un personaje jugable, cuando tiene uno (primer modelo de prueba: Tali,
+## Modelo 3D de un personaje jugable (o de la torreta de Pipo), cuando tiene uno (primer modelo de prueba: Tali,
 ## 2026-11-26). Carga el .glb exportado desde Blender, lo escala a la altura del personaje,
 ## le pone el contorno de los personajes y maneja las animaciones:
 ##   - Idle / Walk / Run según la velocidad, con la animación al ritmo del paso (que los pies
@@ -17,8 +17,8 @@ const WALK_STRIDE_SPEED := 2.0
 const RUN_STRIDE_SPEED := 4.3
 ## Desde esta velocidad (m/s) corre en vez de caminar.
 const RUN_FROM := 3.2
-## Huesos que la capa de arriba no toca (siguen con la caminata).
-const LOWER_BODY_BONES: Array[String] = ["hips", "thigh", "shin", "foot", "toe"]
+## Huesos que la capa de arriba no toca (siguen con la caminata). leg/mast/root: la torreta.
+const LOWER_BODY_BONES: Array[String] = ["hips", "thigh", "shin", "foot", "toe", "leg", "mast", "root"]
 
 ## Materiales copiados (para el destello al recibir daño).
 var materials: Array[StandardMaterial3D] = []

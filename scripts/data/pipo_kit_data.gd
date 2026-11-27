@@ -34,6 +34,10 @@ extends Resource
 @export var turret_damage: float = 7.0
 @export var turret_shots_per_second: float = 2.0
 @export var turret_range: float = 12.0
+## Modelo 3D de la torreta (.glb). Vacío = cajas placeholder.
+@export_file("*.glb") var turret_model_path: String = ""
+## Alto del modelo en metros.
+@export var turret_model_height: float = 1.4
 
 @export_group("Repliegue Ordenado")
 @export var retreat_distance: float = 4.5

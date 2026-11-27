@@ -269,3 +269,13 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Capa de arriba:** el disparo sale cada 0,7 s mientras camina, así que no puede frenar las piernas como el Piedrazo de Tali. `PlayerModel.play_overlay` lo pasa en un segundo AnimationPlayer que solo mueve la parte de arriba (sin cadera ni piernas), y las piernas siguen caminando. El brazo queda arriba mientras se mantenga el disparo.
 - Caminata estirada a 26 cuadros para que el pie avance a 2,0 m/s, como espera el juego.
 - Archivos: `assets/models/characters/pipo/pipo_prueba.glb`; el `.blend` de `art_src/` (`tali_prueba.blend`) tiene los tres modelos.
+
+## 2026-11-27 — Modelo de prueba de la torreta de Pipo
+
+- Hecho en Blender desde los dibujos del grupo: trípode con rodillas y pies con bisagra, mástil con disco y puntales, batería de parches de colores y otra chica, engranaje abajo, cabeza de chatarra oxidada con el lente redondo, panel de atrás con ventilador, luces y ranuras, dos caños de escape, engranajes al costado, mangueras que cuelgan, cables rojos y azules, y el cañón rotativo de 6 tubos a su derecha.
+- Alto: 1,4 m (le llega al pecho a Pipo). La colisión y la vida no cambian.
+- El lente (y la lucecita del cañón) toman el **color del jugador**, como la luz que tenía la torreta de cajas: se sabe de quién es.
+- Esqueleto: patas (2 huesos cada una), mástil, `turn` (el giro hacia el blanco, lo maneja el código; no tiene animación), cabeza, cañón y engranaje.
+- Animaciones: **Deploy** (aparece plegada y se abre de golpe), **Idle** (gira el engranaje), **Shoot** (culatazo y el cañón rota 60°; va en la capa de arriba, así dispara mientras camina), **Walk** (Torretas con patas: levanta una pata por turno) y **Down** (al romperse o terminar: se desarma y se hunde en el piso, en vez de aplastarse).
+- Reutiliza `PlayerModel` (carga, contorno, animaciones y capa de arriba). Ruta y alto en `PipoKitData` (`turret_model_path`, `turret_model_height`); si se vacía la ruta, vuelven las cajas.
+- Archivos: `assets/models/characters/pipo/torreta_prueba.glb`; fuente en `art_src/tali_prueba.blend` (colección `Torreta_prueba`).

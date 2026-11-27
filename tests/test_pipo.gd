@@ -141,3 +141,26 @@ func test_upgrades_change_numbers() -> void:
 	assert_eq(_kit.max_turrets(), 2)
 	RunState.add_upgrade(0, &"pipo_torreta_extra")
 	assert_eq(_kit.max_turrets(), 3)
+
+
+func test_turret_uses_its_model_and_aims_the_barrel() -> void:
+	var enemy := enemy_at(Vector3(5, 0, 0), 1000.0)
+	press(PlayerInput.Action.ABILITY)
+	_pump(1)
+	var turret: PipoTurret = _kit.turrets[0]
+	assert_not_null(turret._model, "La torreta carga su modelo de prueba")
+	for animation: StringName in [&"Idle", &"Walk", &"Shoot", &"Deploy", &"Down"]:
+		assert_true(turret._model.has_animation(animation), "Tiene %s" % animation)
+	assert_eq(turret._model._current, "Deploy", "Se despliega al aparecer")
+	for i: int in 60:
+		turret._physics_process(DT)
+	var skeleton: Skeleton3D = turret._skeleton
+	var barrel: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("barrel"))
+	var pointing: Vector3 = barrel.basis.y
+	pointing.y = 0.0
+	var to_enemy: Vector3 = enemy.global_position - turret.global_position
+	to_enemy.y = 0.0
+	assert_gt(pointing.normalized().dot(to_enemy.normalized()), 0.9, "El cañón apunta al enemigo")
+	assert_true(turret._model._overlay.is_playing(), "Dispara con la capa de arriba")
+	turret.dismantle()
+	assert_eq(turret._model._current, "Down", "Se desarma con su animación")
