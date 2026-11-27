@@ -288,3 +288,7 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Disparo:** levanta el arma a la altura de tiro y patea para atrás; sigue siendo la capa de arriba, así dispara caminando. El tiro sale del cañón (`blaster_muzzle_offset` en los datos del kit); arranca adentro del caño para no saltearse a los enemigos pegados.
 - Despliegue y Fuego de la Nave Insignia: la mano izquierda suelta el arma (planta la torreta, o agarra la radio y señala). Al caer suelta el arma.
 - La carrera se acortó a 15 cuadros para que el pie avance a ~4,2 m/s (no patina).
+
+## 2026-11-27 — La bestia de la Furia, más roja
+
+- Pedido del grupo: que se note que está enojado. La piel pasa de ocre a rojo ocre profundo (no rojo puro) y la panza a un rojo anaranjado. Mismo modelo y animaciones.
