@@ -49,6 +49,7 @@ func _swipe() -> void:
 	_attack_timer = kd.clap_interval * (1.0 - upgrade_value(&"champaka_aplauso_rapido")) / attack_speed()
 	player.face_aim_now()
 	player.start_action(0.4 / attack_speed(), 0.3)
+	player.play_model_action(&"Clap", 0.4 / attack_speed())
 	basic_recovery = true
 	var direction: Vector3 = player.aim_direction
 	# Kit de Yole "Aplauso sísmico": pega a todo alrededor, un poco menos fuerte.
@@ -163,6 +164,7 @@ func _hug() -> bool:
 		hug_cooldown.use()
 		player.end_action()
 		player.start_action(0.4, 0.0)
+		player.play_model_action(&"Hug", 0.4)
 		(tali.kit as TaliKit).calm_fury()
 		tali.health.heal(tali.health.max_health * kd.hug_tali_heal)
 		Fx.ring_burst(_world(), tali.global_position, 1.6, SPORE_COLOR, 0.4)
@@ -187,10 +189,13 @@ func _hug() -> bool:
 	if enemy is GronkGigante:
 		# Al boss no lo puede levantar: solo el apretón.
 		player.start_action(0.4, 0.0)
+		player.play_model_action(&"HugSlam", 0.4)
 		_crush(enemy)
 		return true
 	var hold: float = (kd.hug_hold_elite if enemy.is_elite else kd.hug_hold) + 0.5 * hero(&"champaka_abrazo")
 	player.start_action(hold + 0.2, 0.0)
+	# Abre, envuelve y lo levanta; la pose de levantarlo queda mientras lo tiene.
+	player.play_model_action(&"Hug", hold + 0.2)
 	enemy.set_controlled(true)
 	var held_at: Vector3 = player.global_position + player.aim_direction * 1.1 + Vector3.UP * 0.6
 	var tween: Tween = player.create_tween()
@@ -200,6 +205,7 @@ func _hug() -> bool:
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(enemy):
 			enemy.set_controlled(false)
+			player.play_model_action(&"HugSlam", 0.35)
 			_crush(enemy))
 	return true
 
@@ -246,6 +252,7 @@ func do_dodge() -> void:
 	_slide_hit.clear()
 	sliding = true
 	player.start_action(kd.belly_duration, 0.0)
+	player.play_model_action(&"Dodge", kd.belly_duration)
 	player.action_velocity = _slide_direction * kd.belly_distance * (1.0 + upgrade_value(&"champaka_panzazo_largo")) 			/ kd.belly_duration
 	Sound.play("dodge", -6.0)
 	say("¡Panzazo!", player.slot.color.lightened(0.3), 0.8)
@@ -271,6 +278,7 @@ func _slide_tick(delta: float) -> void:
 
 func _land() -> void:
 	sliding = false
+	player.play_model_action(&"GetUp", 0.3)
 	var here: Vector3 = player.global_position
 	for ally: PlayerCharacter in _allies_in(here, kd.belly_heal_radius):
 		ally.health.heal(kd.belly_heal)
@@ -296,6 +304,7 @@ func _use_ultimate() -> bool:
 	zone.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
 	zone.setup(self, kd.bloom_duration + 1.0 * hero(&"champaka_floracion") + upgrade_value(&"champaka_floracion_larga"))
 	say("¡Floración!", SPORE_COLOR, 1.4)
+	player.play_model_action(&"Bloom", 0.9)
 	Events.camera_shake_requested.emit(Balance.combat.shake_light)
 	return true
 

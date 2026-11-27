@@ -92,3 +92,27 @@ func test_pipo_deploys_and_calls_the_ship() -> void:
 	pipo.kit._use_ultimate()
 	pipo.model.update(0.0, false, 0.016)
 	assert_eq(pipo.model._current, "Order", "Pide el bombardeo por radio")
+
+
+func test_champaka_uses_his_model_and_animations() -> void:
+	RunState.start_run(1)
+	var champaka: PlayerCharacter = make_player(&"champaka")
+	assert_not_null(champaka.model, "Champaka carga su modelo de prueba")
+	assert_eq(champaka.data.model_height, 2.4, "El más grandote")
+	for animation: StringName in [&"Idle", &"Walk", &"Run", &"Clap", &"Hug", &"HugSlam", &"Dodge", &"GetUp", &"Bloom", &"Down"]:
+		assert_true(champaka.model.has_animation(animation), "Tiene %s" % animation)
+	var kit := champaka.kit as ChampakaKit
+	kit._swipe()
+	champaka.model.update(0.0, false, 0.016)
+	assert_eq(champaka.model._current, "Clap", "Aplaude")
+	champaka.model._action_left = 0.0
+	kit.do_dodge()
+	champaka.model.update(0.0, false, 0.016)
+	assert_eq(champaka.model._current, "Dodge", "Panzazo")
+	kit._land()
+	champaka.model.update(0.0, false, 0.016)
+	assert_eq(champaka.model._current, "GetUp", "Se levanta")
+	champaka.model._action_left = 0.0
+	kit._use_ultimate()
+	champaka.model.update(0.0, false, 0.016)
+	assert_eq(champaka.model._current, "Bloom", "Clava el brazo para la Floración")

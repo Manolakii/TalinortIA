@@ -292,3 +292,11 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 ## 2026-11-27 — La bestia de la Furia, más roja
 
 - Pedido del grupo: que se note que está enojado. La piel pasa de ocre a rojo ocre profundo (no rojo puro) y la panza a un rojo anaranjado. Mismo modelo y animaciones.
+
+## 2026-11-27 — Modelo de prueba del Capitán Champaka
+
+- Hecho en Blender desde los dibujos del grupo: grandote con panza, piel oscura y barba, sombrero cónico de musgo con raíces y hongos de colores arriba, buzo gris de cuello alto, chaleco abierto con ribete rojizo y el escudo en la espalda, correa cruzada, collar dorado, cinturón con hebilla de metal, short verde con bolsillo y rodillera de metal en la rodilla derecha. Piernas de raíz retorcida de la rodilla para abajo, con pies de raíz y hongos repisa. Brazo derecho de madera y micelio con un racimo grande de repisas en el hombro, hongos de colores y una mano de dedos largos; el izquierdo normal, con manga corta del chaleco, repisitas en el hombro y venas claras en la mano.
+- Alto: 2,4 m con el sombrero (el más grandote). La colisión sigue en 2,2 m.
+- Animaciones: Idle, Walk, Run, **Clap** (Aplauso de Papá: abre los brazos y aplaude adelante), **Hug** (Abrazo de Oso: abre, envuelve y levanta; queda en esa pose mientras lo tiene, y también cuando calma a Tali), **HugSlam** (lo aplasta contra el piso; contra el Gronk Gigante, solo esto), **Dodge** (Panzazo: se tira de panza), **GetUp** (se levanta al terminar el Panzazo), **Bloom** (Floración: levanta el brazo de madera y lo clava en el piso) y **Down**.
+- Caminata de 20 cuadros y carrera de 15 para que el pie acompañe la velocidad (no patina).
+- Archivos: `assets/models/characters/champaka/champaka_prueba.glb`; fuente en `art_src/tali_prueba.blend` (colección `Champaka_prueba`).
