@@ -154,7 +154,7 @@ func test_turret_uses_its_model_and_aims_the_barrel() -> void:
 	assert_eq(turret._model._current, "Deploy", "Se despliega al aparecer")
 	for i: int in 60:
 		turret._physics_process(DT)
-	var skeleton: Skeleton3D = turret._skeleton
+	var skeleton: Skeleton3D = turret._model.skeleton
 	var barrel: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("barrel"))
 	var pointing: Vector3 = barrel.basis.y
 	pointing.y = 0.0

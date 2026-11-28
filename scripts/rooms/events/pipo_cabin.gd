@@ -40,6 +40,7 @@ var _door: MeshInstance3D
 var _cabin: Node3D
 var _leader: Node3D
 var _leader_speech: Label3D
+var _pipo_model: PlayerModel
 
 func _ready() -> void:
 	var cabin := Node3D.new()
@@ -73,18 +74,19 @@ func _ready() -> void:
 	_pipo = Node3D.new()
 	_pipo.position = Vector3(-2.2, 0, -3.8)
 	add_child(_pipo)
-	var pipo_body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.42
-	capsule.height = 1.75
-	pipo_body.mesh = capsule
-	pipo_body.position.y = 0.88
-	pipo_body.material_override = Fx.flat_material(UNIFORM)
-	_pipo.add_child(pipo_body)
-	var patch := _box(Vector3(0.18, 0.14, 0.06), Vector3(0.14, 1.45, 0.4), _pipo)
-	patch.material_override = Fx.flat_material(Color(0.05, 0.05, 0.05))
-	var cap := _box(Vector3(0.7, 0.14, 0.7), Vector3(0, 1.8, 0), _pipo)
-	cap.material_override = Fx.flat_material(UNIFORM.darkened(0.3))
+	if not _build_pipo_model():
+		var pipo_body := MeshInstance3D.new()
+		var capsule := CapsuleMesh.new()
+		capsule.radius = 0.42
+		capsule.height = 1.75
+		pipo_body.mesh = capsule
+		pipo_body.position.y = 0.88
+		pipo_body.material_override = Fx.flat_material(UNIFORM)
+		_pipo.add_child(pipo_body)
+		var patch := _box(Vector3(0.18, 0.14, 0.06), Vector3(0.14, 1.45, 0.4), _pipo)
+		patch.material_override = Fx.flat_material(Color(0.05, 0.05, 0.05))
+		var cap := _box(Vector3(0.7, 0.14, 0.7), Vector3(0, 1.8, 0), _pipo)
+		cap.material_override = Fx.flat_material(UNIFORM.darkened(0.3))
 	_speech = Label3D.new()
 	_speech.font_size = 48
 	_speech.pixel_size = 0.009
@@ -98,7 +100,27 @@ func _ready() -> void:
 	_speech.text = "¿Eh?"
 
 
-func _physics_process(_delta: float) -> void:
+## El mismo modelo que el personaje (pedido del grupo, 2026-11-28): sin el arma, relajado, con
+## las manos en la cintura y el pucho. Mira hacia la sala (al sur).
+func _build_pipo_model() -> bool:
+	var data: CharacterData = Balance.get_character(&"pipo")
+	if data == null or data.model_path == "":
+		return false
+	var model := PlayerModel.new()
+	_pipo.add_child(model)
+	if not model.setup(data.model_path, data.model_height):
+		model.queue_free()
+		return false
+	model.hide_part("Pipo_Arma")
+	model.set_idle("Relax")
+	_pipo.rotation.y = PI
+	_pipo_model = model
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	if _pipo_model != null and _pipo.visible:
+		_pipo_model.update(0.0, false, delta)
 	if not _checked_party:
 		_checked_party = true
 		_pipo_player = _find_pipo_player()

@@ -15,11 +15,7 @@ var _head: Node3D
 var _visual: Node3D
 var _done: bool = false
 ## Modelo 3D (si hay): la cabeza gira con el hueso "turn".
-var _model: PlayerModel
-var _skeleton: Skeleton3D
-var _turn_bone: int = -1
-var _turn_rest: Basis
-var _turn_axis: Vector3 = Vector3.UP
+var _model: TurretModel
 var _last_position: Vector3
 
 
@@ -73,7 +69,8 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0.0
 	if direction.length_squared() > 0.001:
 		_head.rotation.y = lerp_angle(_head.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 12.0, 1.0))
-		_aim_model()
+		if _model != null:
+			_model.aim(_head.rotation.y)
 	if _cooldown > 0.0:
 		return
 	_cooldown = 1.0 / kit.turret_fire_rate()
@@ -156,19 +153,11 @@ func dismantle() -> void:
 	tween.tween_callback(queue_free)
 
 
-## Gira el hueso de la cabeza del modelo igual que _head (alrededor del "arriba" del esqueleto).
-func _aim_model() -> void:
-	if _skeleton == null or _turn_bone < 0:
-		return
-	_skeleton.set_bone_pose_rotation(_turn_bone, (_turn_rest * Basis(_turn_axis, _head.rotation.y)).get_rotation_quaternion())
-
-
 ## De dónde sale el tiro: la boca del cañón rotativo (a la derecha de la cabeza).
 func _muzzle() -> Vector3:
 	if _model == null:
 		return _head.global_position
-	var forward: Vector3 = -_head.global_basis.z
-	return _head.global_position + forward * 0.75 + forward.cross(Vector3.UP) * 0.18
+	return TurretModel.muzzle(global_position, _head.rotation.y)
 
 
 func _build(color: Color) -> void:
@@ -218,24 +207,10 @@ func _build(color: Color) -> void:
 
 ## Modelo de Blender: se despliega al aparecer y el lente toma el color del jugador.
 func _build_model(color: Color) -> bool:
-	var model := PlayerModel.new()
+	var model := TurretModel.new()
 	_visual.add_child(model)
-	if not model.setup(kit.kd.turret_model_path, kit.kd.turret_model_height):
+	if not model.setup_turret(kit.kd.turret_model_path, kit.kd.turret_model_height, color):
 		model.queue_free()
 		return false
 	_model = model
-	for material: StandardMaterial3D in model.materials:
-		if material.resource_name.begins_with("Torreta_Lente"):
-			material.albedo_color = color
-			material.emission_enabled = true
-			material.emission = color
-	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
-	if not skeletons.is_empty():
-		_skeleton = skeletons[0] as Skeleton3D
-		_turn_bone = _skeleton.find_bone("turn")
-		if _turn_bone >= 0:
-			_turn_rest = _skeleton.get_bone_rest(_turn_bone).basis
-			_turn_axis = _skeleton.get_bone_global_rest(_turn_bone).basis.inverse() * Vector3.UP
-			_turn_axis = _turn_axis.normalized()
-	model.play_action(&"Deploy", 0.5)
 	return true

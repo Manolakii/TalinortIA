@@ -16,18 +16,22 @@ var _silhouettes: Dictionary = {}  # PlayerCharacter -> MeshInstance3D
 func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
+		_hide_all_silhouettes()
 		return
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var occluding_now: Array[GeometryInstance3D] = []
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.is_out():
+		if player == null:
+			continue
+		# Afuera o invisible: sin silueta (antes quedaba congelada como estaba).
+		if player.is_out() or not player.visual.is_visible_in_tree():
+			_set_silhouette(player, false)
 			continue
 		var hidden: bool = false
 		for height: float in [0.4, 1.2]:
-			var query := PhysicsRayQueryParameters3D.create(camera.global_position,
-					player.global_position + Vector3.UP * height, OCCLUDER_MASK)
-			var hit: Dictionary = space.intersect_ray(query)
+			var hit: Dictionary = _visible_hit(space, camera.global_position,
+					player.global_position + Vector3.UP * height)
 			if hit.is_empty():
 				continue
 			hidden = true
@@ -46,6 +50,55 @@ func _process(delta: float) -> void:
 		instance.transparency = move_toward(instance.transparency, target, FADE_SPEED * delta)
 		if target == 0.0 and instance.transparency <= 0.0:
 			_faded.erase(geometry)
+
+
+## Primer obstáculo que se VE entre la cámara y el punto. Las colisiones sin nada dibujado
+## (bug del grupo, 2026-11-28: jugadores trabados con un cilindro de su color después de los
+## desafíos) no cuentan: se saltean y se sigue buscando.
+func _visible_hit(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
+	var exclude: Array[RID] = []
+	for i: int in 4:
+		var query := PhysicsRayQueryParameters3D.create(from, to, OCCLUDER_MASK, exclude)
+		var hit: Dictionary = space.intersect_ray(query)
+		if hit.is_empty():
+			return hit
+		var collider := hit["collider"] as Node
+		if _is_visible_obstacle(collider):
+			return hit
+		exclude.append(hit["rid"])
+	return {}
+
+
+## ¿El obstáculo tiene algo dibujado y visible? (en sus hijos, como las paredes, o al lado,
+## como los árboles y rocas de la decoración, que cuelgan el cuerpo del modelo).
+func _is_visible_obstacle(collider: Node) -> bool:
+	if collider == null or not (collider is Node3D) or not (collider as Node3D).is_visible_in_tree():
+		return false
+	for geometry: GeometryInstance3D in _geometry_of(collider):
+		if geometry.is_visible_in_tree():
+			return true
+	var parent: Node = collider.get_parent()
+	if parent is GeometryInstance3D and (parent as GeometryInstance3D).is_visible_in_tree():
+		return true
+	if parent != null and parent.get_child_count() <= 16:
+		for sibling: Node in parent.get_children():
+			if sibling is GeometryInstance3D and (sibling as GeometryInstance3D).is_visible_in_tree():
+				return true
+			if sibling != collider and sibling is Node3D and sibling.get_child_count() <= 8:
+				for nested: Node in sibling.get_children():
+					if nested is GeometryInstance3D and (nested as GeometryInstance3D).is_visible_in_tree():
+						return true
+	return false
+
+
+func _hide_all_silhouettes() -> void:
+	for silhouette: Variant in _silhouettes.values():
+		if is_instance_valid(silhouette):
+			(silhouette as MeshInstance3D).visible = false
+
+
+func _exit_tree() -> void:
+	_hide_all_silhouettes()
 
 
 func _geometry_of(collider: Node) -> Array[GeometryInstance3D]:

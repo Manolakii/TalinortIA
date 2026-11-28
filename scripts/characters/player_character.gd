@@ -484,9 +484,12 @@ func _allies_alive() -> int:
 	var count: int = 0
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var other := node as PlayerCharacter
-		if other != null and other != self and not other.health.is_dead:
+		if other != null and other != self and (not other.health.is_dead or other.is_crown_reviving()):
 			count += 1
 	return count
+
+
+var _crown_reviving: bool = false
 
 
 func is_out() -> bool:
@@ -707,6 +710,7 @@ func _try_crown() -> bool:
 			or RunState.get_bonus(slot.index, &"corona_used") > 0:
 		return false
 	RunState.add_bonus(slot.index, &"corona_used", 1)
+	_crown_reviving = true
 	kit.cancel_scheduled()
 	end_action()
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.6,
@@ -720,6 +724,13 @@ func _try_crown() -> bool:
 		health.restore_full()
 		health.current = health.max_health * 0.4
 		health.changed.emit(health.current, health.max_health)
-		health.make_invulnerable(1.5))
+		health.make_invulnerable(1.5)
+		_crown_reviving = false)
 	fall.tween_property(visual, "rotation:x", 0.0, 0.25)
 	return true
+
+
+## La Corona lo está levantando: cuenta como en pie (bug del grupo, 2026-11-28: si era el último,
+## se terminaba la partida igual aunque después se levantaba).
+func is_crown_reviving() -> bool:
+	return _crown_reviving

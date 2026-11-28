@@ -11,6 +11,8 @@ var shots_per_second: float = 2.0
 var attack_range: float = 12.0
 var _head: Node3D
 var _cooldown: float = 0.5
+## El mismo modelo que la torreta de la habilidad de Pipo (pedido del grupo, 2026-11-28).
+var _model: TurretModel
 
 
 func setup(config: StageRoomsConfig) -> void:
@@ -20,6 +22,36 @@ func setup(config: StageRoomsConfig) -> void:
 
 
 func _ready() -> void:
+	_head = Node3D.new()
+	_head.position.y = 0.95
+	add_child(_head)
+	if not _build_model():
+		_build_boxes()
+	var label := Label3D.new()
+	label.text = "Torreta de Pipo"
+	label.font_size = 26
+	label.outline_size = 8
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position.y = 1.8
+	add_child(label)
+
+
+func _build_model() -> bool:
+	var pipo: CharacterData = Balance.get_character(&"pipo")
+	var kd := pipo.kit_data as PipoKitData if pipo != null else null
+	if kd == null or kd.turret_model_path == "":
+		return false
+	var model := TurretModel.new()
+	add_child(model)
+	if not model.setup_turret(kd.turret_model_path, kd.turret_model_height, SHOT_COLOR):
+		model.queue_free()
+		return false
+	_model = model
+	return true
+
+
+## Sin modelo: la torreta de cajas.
+func _build_boxes() -> void:
 	for i: int in 3:
 		var angle: float = TAU * i / 3.0
 		var leg := MeshInstance3D.new()
@@ -30,9 +62,6 @@ func _ready() -> void:
 		leg.rotation = Vector3(sin(angle) * 0.35, 0, -cos(angle) * 0.35)
 		leg.material_override = Fx.flat_material(METAL)
 		add_child(leg)
-	_head = Node3D.new()
-	_head.position.y = 0.95
-	add_child(_head)
 	var box := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
 	box_mesh.size = Vector3(0.5, 0.35, 0.6)
@@ -54,17 +83,12 @@ func _ready() -> void:
 	lamp.position = Vector3(0, 0.24, 0.1)
 	lamp.material_override = Fx.flat_material(SHOT_COLOR, 2.0)
 	_head.add_child(lamp)
-	var label := Label3D.new()
-	label.text = "Torreta de Pipo"
-	label.font_size = 26
-	label.outline_size = 8
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position.y = 1.8
-	add_child(label)
 
 
 func _physics_process(delta: float) -> void:
 	_cooldown -= delta
+	if _model != null:
+		_model.update(0.0, false, delta)
 	var target: Hurtbox = CombatQuery.nearest(get_tree(), DamageInfo.Team.ENEMIES, global_position,
 			attack_range)
 	if target == null:
@@ -73,6 +97,8 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0.0
 	if direction.length_squared() > 0.001:
 		_head.rotation.y = lerp_angle(_head.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 12.0, 1.0))
+		if _model != null:
+			_model.aim(_head.rotation.y)
 	if _cooldown > 0.0:
 		return
 	_cooldown = 1.0 / shots_per_second
@@ -84,5 +110,8 @@ func _physics_process(delta: float) -> void:
 	info.knockback = 0.5
 	target.take_hit(info)
 	var from: Vector3 = _head.global_position + Vector3.UP * 0.02
+	if _model != null:
+		from = TurretModel.muzzle(global_position, _head.rotation.y)
+		_model.play_overlay(&"Shoot", _cooldown * 0.9)
 	var to: Vector3 = target.global_position + Vector3.UP * 0.9
 	Fx.beam(get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.06, SHOT_COLOR, 0.08)

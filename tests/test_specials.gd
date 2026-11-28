@@ -116,8 +116,15 @@ func test_crown_gets_you_up_once() -> void:
 	kill.amount = 9999.0
 	kill.attacker_team = DamageInfo.Team.ENEMIES
 	_player.receive_hit(kill)
+	assert_true(_player.is_crown_reviving(), "La corona lo está levantando")
+	# Bug del grupo: si era el último en pie, se terminaba la partida igual.
+	var run: Node = load("res://scripts/run/stage_run.gd").new()
+	run.players.append(_player)
+	assert_false(run._all_players_down(), "Mientras la corona lo levanta, no cuenta como caído")
+	run.free()
 	await wait_seconds(1.4)
 	assert_false(_player.health.is_dead, "Se levanta solo")
+	assert_false(_player.is_crown_reviving())
 	assert_almost_eq(_player.health.ratio(), 0.4, 0.01, "Con el 40%")
 	assert_eq(RunState.get_bonus(0, &"corona_used"), 1, "Una sola vez")
 

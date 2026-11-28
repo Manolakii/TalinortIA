@@ -864,7 +864,7 @@ func _all_players_down() -> bool:
 	if players.is_empty():
 		return false
 	for player: PlayerCharacter in players:
-		if is_instance_valid(player) and not player.health.is_dead:
+		if is_instance_valid(player) and (not player.health.is_dead or player.is_crown_reviving()):
 			return false
 	return true
 

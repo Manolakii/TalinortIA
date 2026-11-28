@@ -31,6 +31,8 @@ var _down: bool = false
 ## y las piernas siguen con la caminata.
 var _overlay: AnimationPlayer
 var _overlay_left: float = 0.0
+## Animación de quieto (los personajes de las salas usan otra, como el Pipo relajado de la cabaña).
+var idle_animation: String = "Idle"
 
 
 ## Devuelve false si no se pudo cargar (y entonces queda la cápsula).
@@ -57,6 +59,22 @@ func setup(path: String, height: float) -> bool:
 				_anim.get_animation(loop).loop_mode = Animation.LOOP_LINEAR
 		_play("Idle", 1.0)
 	return true
+
+
+## Cambia la animación de quieto (en loop).
+func set_idle(animation: String) -> void:
+	if not has_animation(animation):
+		return
+	_anim.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	idle_animation = animation
+	_play(animation, 1.0, true)
+
+
+## Esconde una pieza del modelo por nombre (por ejemplo, el arma de Pipo).
+func hide_part(part_name: String) -> void:
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if mesh.name.begins_with(part_name):
+			mesh.visible = false
 
 
 func has_animation(animation: StringName) -> bool:
@@ -136,7 +154,7 @@ func update(speed: float, downed: bool, delta: float) -> void:
 	# Escala real en el mundo (incluye el agrandarse de la Furia): paso más largo, animación más lenta.
 	var size: float = global_transform.basis.get_scale().x if is_inside_tree() else scale.x
 	if speed < 0.4:
-		_play("Idle", 1.0)
+		_play(idle_animation, 1.0)
 	elif speed < RUN_FROM or not has_animation(&"Run"):
 		_play("Walk", speed / (WALK_STRIDE_SPEED * size))
 	else:
