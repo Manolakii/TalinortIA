@@ -8,7 +8,14 @@ const FONTS := {
 	"cantina": {"title": "Bungee-Regular.ttf", "number": "Bungee-Regular.ttf"},
 	"planetas": {"title": "Rye-Regular.ttf"},
 	"comic": {"title": "Bangers-Regular.ttf", "number": "Bangers-Regular.ttf", "body": "ComicNeue-Bold.ttf"},
+	# Lámina de fuentes: piel actual, otras letras.
+	"f_marcellus": {"title": "MarcellusSC-Regular.ttf", "body": "AlegreyaSans-Medium.ttf", "number": "AlegreyaSans-ExtraBold.ttf"},
+	"f_rye": {"title": "Rye-Regular.ttf"},
+	"f_lilita": {"title": "LilitaOne-Regular.ttf", "body": "Nunito.ttf", "number": "LilitaOne-Regular.ttf"},
+	"f_metamorphous": {"title": "Metamorphous-Regular.ttf", "body": "AlegreyaSans-Medium.ttf", "number": "AlegreyaSans-ExtraBold.ttf"},
 }
+## Pieles que usan las piezas de una carpeta de bocetos (el resto, las del juego).
+const SKIN_DIRS := ["cantina", "planetas", "comic", "mezcla", "mezcla2"]
 const LINES := {"cantina": Color(0.3, 0.33, 0.38), "planetas": Color(0.5, 0.36, 0.2), "comic": Color(0.02, 0.02, 0.03)}
 
 var out: String
@@ -26,13 +33,16 @@ func _initialize() -> void:
 	var hints = load("res://scripts/meta/hints.gd")
 	hints._ensure()
 	hints.save_enabled = false
-	if idea != "actual":
-		UiSkin.sketch_dir = ideas_dir.path_join(idea)
+	var skin: String = idea.get_slice("+", 0)
+	var font_set: String = idea.get_slice("+", 1) if idea.contains("+") else skin
+	if skin in SKIN_DIRS:
+		UiSkin.sketch_dir = ideas_dir.path_join(skin)
+	if FONTS.has(font_set):
 		var fonts: Dictionary = {}
-		for kind: String in FONTS.get(idea, {}):
-			fonts[kind] = ideas_dir.path_join("fonts").path_join(FONTS[idea][kind])
+		for kind: String in FONTS[font_set]:
+			fonts[kind] = ideas_dir.path_join("fonts").path_join(FONTS[font_set][kind])
 		UiSkin.sketch_fonts = fonts
-		UiSkin.card_line = LINES.get(idea, UiSkin.card_line)
+	UiSkin.card_line = LINES.get(skin, UiSkin.card_line)
 	UiSkin.clear()
 	root.theme = UiSkin.theme()
 	root.get_node("GameSettings").show_debug_overlay = false
