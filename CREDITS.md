@@ -13,3 +13,4 @@ Assets y herramientas de terceros usados en TalinortIA. Cada uno con su licencia
 | Cinzel (`assets/fonts/Cinzel.ttf`) | Natanael Gama | SIL Open Font License 1.1 (`assets/fonts/OFL_Cinzel.txt`) | Títulos de la interfaz |
 | Signika (`assets/fonts/Signika.ttf`) | Anna Giedryś | SIL Open Font License 1.1 (`assets/fonts/OFL_Signika.txt`) | Textos y números de la interfaz |
 | Piezas de la interfaz (`assets/ui/skin/`) | Hechas por nosotros en Blender (`tools/ui/ui_piezas.py`) | Propias | Marcos de bronce, aro del retrato, gema, barras, cartel de pergamino y placas |
+| Ilustración del menú de inicio (`assets/ui/menu/fondo_menu.jpg`) | El grupo (generada con Higgsfield) | Propia | Fondo del menú de inicio |
