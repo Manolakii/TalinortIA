@@ -8,8 +8,7 @@ signal finished
 
 enum Kind { UPGRADE, ITEM }
 
-## Igual que los paneles del HUD, así cada uno queda arriba del suyo.
-const PANEL_WIDTH := 450.0
+const PANEL_WIDTH := 390.0
 const BG := Color(0.07, 0.07, 0.09, 0.92)
 const CARD_BG := Color(0.13, 0.13, 0.16, 0.95)
 const GOLD := Color(1.0, 0.82, 0.3)
@@ -50,7 +49,7 @@ func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", o
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	row.offset_bottom = -UiSkin.HUD_CLEARANCE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
 	# Arriba: cartel de pergamino con el tipo y placa con la consigna (UiSkin).

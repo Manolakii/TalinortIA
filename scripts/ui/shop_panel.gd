@@ -8,8 +8,7 @@ extends CanvasLayer
 
 signal closed
 
-## Igual que los paneles del HUD, así queda justo arriba del panel de ese jugador.
-const PANEL_WIDTH := 450.0
+const PANEL_WIDTH := 390.0
 const BG := Color(0.08, 0.07, 0.1, 0.95)
 const GOLD := Color(1.0, 0.82, 0.3)
 const BOX_COLOR := Color(0.85, 0.6, 1.0)
@@ -37,7 +36,7 @@ func open(shopper: PlayerCharacter, column: int, columns: int) -> void:
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	row.offset_bottom = -UiSkin.HUD_CLEARANCE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 	for i: int in columns:
 		if i == column:
