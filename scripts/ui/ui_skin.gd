@@ -29,6 +29,13 @@ const PIECES: Dictionary = {
 	"placa": {"margins": [18, 14, 18, 14], "content": [22, 6, 22, 7]},
 }
 
+## Modo boceto (para probar pieles sin tocar el juego): carpeta de afuera con piezas del mismo
+## nombre, fuentes por tipo ("title", "body", "number") y el filete de las tarjetas. En el juego
+## queda vacío.
+static var sketch_dir: String = ""
+static var sketch_fonts: Dictionary = {}
+static var card_line: Color = Color(0.42, 0.29, 0.15)
+
 static var _fonts: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _theme: Theme
@@ -44,14 +51,24 @@ static func clear() -> void:
 static func texture(piece: String) -> Texture2D:
 	if not _textures.has(piece):
 		var path: String = DIR + piece + ".png"
-		_textures[piece] = load(path) if ResourceLoader.exists(path) else null
+		if sketch_dir != "":
+			var sketch: String = sketch_dir.path_join(piece + ".png")
+			_textures[piece] = ImageTexture.create_from_image(Image.load_from_file(sketch)) 					if FileAccess.file_exists(sketch) else null
+		else:
+			_textures[piece] = load(path) if ResourceLoader.exists(path) else null
 	return _textures[piece]
+
+
+## Pieza propia de un personaje si existe ("panel.tali"), si no la común.
+static func piece_for(base: String, character_id: String) -> String:
+	var own: String = "%s.%s" % [base, character_id]
+	return own if character_id != "" and texture(own) != null else base
 
 
 ## Caja estirable de una pieza. `tint` tiñe todo (por ejemplo, el metal de cada personaje).
 static func box(piece: String, tint: Color = Color.WHITE) -> StyleBox:
 	var tex: Texture2D = texture(piece)
-	var info: Dictionary = PIECES[piece]
+	var info: Dictionary = PIECES[piece.get_slice(".", 0)]
 	if tex == null:
 		var flat := StyleBoxFlat.new()
 		flat.bg_color = Color(0.06, 0.05, 0.05, 0.9)
@@ -90,7 +107,7 @@ static func frame(accent: Color = Color(0, 0, 0, 0), piece: String = "panel_chic
 static func card(selected: bool, accent: Color = BRONZE_LIGHT, base: Color = Color(0.075, 0.06, 0.05)) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(base.lightened(0.1), 0.97) if selected else Color(base, 0.94)
-	style.border_color = accent if selected else Color(0.42, 0.29, 0.15)
+	style.border_color = accent if selected else card_line
 	style.set_border_width_all(3 if selected else 1)
 	style.set_corner_radius_all(4)
 	style.set_content_margin_all(8)
@@ -104,6 +121,11 @@ static func card(selected: bool, accent: Color = BRONZE_LIGHT, base: Color = Col
 static func font(kind: String) -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind]
+	if sketch_fonts.has(kind):
+		var sketch := FontFile.new()
+		sketch.load_dynamic_font(sketch_fonts[kind])
+		_fonts[kind] = sketch
+		return sketch
 	var file: String = "res://assets/fonts/Cinzel.ttf" if kind == "title" else "res://assets/fonts/Signika.ttf"
 	var base: FontFile = load(file) if ResourceLoader.exists(file) else null
 	if base == null:

@@ -399,7 +399,9 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 	if has_art:
 		metal = Color.WHITE.lerp((theme["border"] as Color).lightened(0.35), 0.45)
 		glow = theme["glow"]
-	panel.root.add_theme_stylebox_override("panel", UiSkin.box("panel", metal))
+	# Si el personaje tiene marco propio (bocetos), va sin teñir.
+	var piece: String = UiSkin.piece_for("panel", String(panel.player.data.id))
+	panel.root.add_theme_stylebox_override("panel", UiSkin.box(piece, metal if piece == "panel" else Color.WHITE))
 	panel.name_label.add_theme_color_override("font_color", theme.get("title", UiSkin.TEXT))
 	var trough: Color = theme.get("trough", Color(0.05, 0.04, 0.04))
 	panel.health.trough = trough
