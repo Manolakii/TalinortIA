@@ -314,3 +314,9 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Torreta de regalo** (la que deja Pipo para la sala siguiente): el mismo modelo que la de la habilidad, con el lente celeste. Lo del modelo de la torreta (color del lente, giro de la cabeza, boca del cañón) quedó en `TurretModel`, que usan las dos.
 - **Bug de la Corona del Líder Supremo:** mientras la corona te levanta (0,9 s) seguías contando como muerto; si eras el último en pie, se terminaba la partida aunque después te levantabas. Ahora cuenta como en pie (`is_crown_reviving`), también para que un compañero que cae en ese momento pueda ser levantado.
 - **Bug de los cilindros de color después de los desafíos:** es la silueta que se ve cuando algo tapa a un jugador. No se pudo reproducir con la simulación del Stage entero; se hizo a prueba de trabas: solo cuenta lo que tapa si tiene algo dibujado (las colisiones invisibles se saltean), un jugador afuera o invisible no tiene silueta (antes quedaba congelada) y sin cámara o al salir de escena se apagan todas.
+
+## 2026-11-29 — Rehacer la interfaz
+
+- **Pedido del grupo:** rehacer todas las interfaces y elementos en pantalla (se veían genéricas). Referencias: Hades, Ravenswatch, Diablo III, Torchlight, V Rising y Gunfire Reborn, bajadas al lore. Estudio y plan en `docs/UI_ESTILO.md`.
+- **Higgsfield:** se usa para bocetar y generar piezas de interfaz. Lo generado cuenta como hecho por el grupo (decidido por el grupo) y se anota en `CREDITS.md`.
+- **Bocetos del HUD:** tres direcciones (madera tallada, bronce y pergamino pintado) en `docs/referencias/ui/`. Falta que el grupo elija.
