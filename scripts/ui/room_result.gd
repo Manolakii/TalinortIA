@@ -40,19 +40,36 @@ func _ready() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(center)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", -14)
+	center.add_child(outer)
+	var scroll := PanelContainer.new()
+	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.custom_minimum_size = Vector2(560, 0)
+	scroll.z_index = 1
+	outer.add_child(scroll)
+	_title = _make_label(44)
+	UiSkin.style_label(_title, 44, "title", UiSkin.INK, 0)
+	scroll.add_child(_title)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiSkin.box("panel"))
+	outer.add_child(frame)
 	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.add_theme_constant_override("separation", 22)
-	_panel.add_child(box)
-	_title = _make_label(64)
-	_line = _make_label(26)
-	_hint = _make_label(24)
-	_hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	box.add_theme_constant_override("separation", 18)
+	frame.add_child(box)
+	_line = _make_label(24)
+	_hint = _make_label(22)
+	UiSkin.style_label(_line, 24, "body", UiSkin.TEXT, 5)
+	UiSkin.style_label(_hint, 21, "body", UiSkin.TEXT_DIM, 4)
 	# Estadísticas de la partida (pedido del grupo).
 	_stats_holder = VBoxContainer.new()
-	for node: Control in [_title, _line, _stats_holder, _hint]:
+	box.add_child(Control.new())
+	for node: Control in [_line, _stats_holder, _hint]:
 		box.add_child(node)
 
 

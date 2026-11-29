@@ -51,14 +51,7 @@ func _awards() -> Dictionary:
 
 func _column(slot: PlayerSlot, awards: Array) -> Control:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.07, 0.09, 0.9)
-	style.border_color = slot.color
-	style.set_border_width_all(2)
-	style.border_width_top = 5
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(12)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(slot.color))
 	panel.custom_minimum_size = Vector2(330, 0)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -111,8 +104,4 @@ func _upgrade_icons(index: int) -> Array[ItemIcon]:
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return UiSkin.label(text, font_size, "title" if font_size >= 24 else "body", color, 4)

@@ -8,7 +8,8 @@ extends CanvasLayer
 
 signal closed
 
-const PANEL_WIDTH := 390.0
+## Igual que los paneles del HUD, así queda justo arriba del panel de ese jugador.
+const PANEL_WIDTH := 450.0
 const BG := Color(0.08, 0.07, 0.1, 0.95)
 const GOLD := Color(1.0, 0.82, 0.3)
 const BOX_COLOR := Color(0.85, 0.6, 1.0)
@@ -35,8 +36,8 @@ func open(shopper: PlayerCharacter, column: int, columns: int) -> void:
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	row.offset_bottom = -150.0
-	row.add_theme_constant_override("separation", 12)
+	row.offset_bottom = -UiSkin.HUD_CLEARANCE
+	row.add_theme_constant_override("separation", 8)
 	add_child(row)
 	for i: int in columns:
 		if i == column:
@@ -250,30 +251,21 @@ func _build_panel() -> Control:
 	var color: Color = player.slot.color
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = color
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(color))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 	var title := Label.new()
 	title.text = "Yole Sajor · mercado (negro)"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", GOLD)
+	UiSkin.style_label(title, 20, "title", GOLD)
 	box.add_child(title)
 	_quote = Label.new()
 	_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_quote.custom_minimum_size = Vector2(PANEL_WIDTH - 24.0, 0)
-	_quote.add_theme_font_size_override("font_size", 15)
-	_quote.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	_quote.custom_minimum_size = Vector2(PANEL_WIDTH - 48.0, 0)
+	UiSkin.style_label(_quote, 15, "body", UiSkin.TEXT_DIM, 3)
 	box.add_child(_quote)
 	_gold_label = Label.new()
-	_gold_label.add_theme_font_size_override("font_size", 17)
-	_gold_label.add_theme_color_override("font_color", GOLD)
+	UiSkin.style_label(_gold_label, 17, "number", GOLD, 4)
 	box.add_child(_gold_label)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
@@ -291,13 +283,8 @@ func _refresh() -> void:
 	for i: int in _rows.size():
 		var row: Dictionary = _rows[i]
 		var card := PanelContainer.new()
-		var style := StyleBoxFlat.new()
 		var selected: bool = i == _selected
-		style.bg_color = Color(0.16, 0.15, 0.2) if selected else Color(0.11, 0.1, 0.14)
-		style.border_color = player.slot.color if selected else Color(0.25, 0.25, 0.3)
-		style.set_border_width_all(2 if selected else 1)
-		style.set_corner_radius_all(6)
-		style.set_content_margin_all(6)
+		var style: StyleBoxFlat = UiSkin.card(selected, player.slot.color)
 		card.add_theme_stylebox_override("panel", style)
 		var inner := VBoxContainer.new()
 		card.add_child(inner)
@@ -307,19 +294,17 @@ func _refresh() -> void:
 		name_label.text = row["label"]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_label.add_theme_font_size_override("font_size", 16)
-		name_label.add_theme_color_override("font_color", row["color"])
+		UiSkin.style_label(name_label, 16, "body", row["color"], 3)
 		top.add_child(name_label)
 		var price := Label.new()
 		price.text = "VENDIDO" if row["sold"] else ("%d de oro" % row["price"] if row["price"] > 0 else "")
-		price.add_theme_font_size_override("font_size", 15)
-		price.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65) if row["sold"] else GOLD)
+		UiSkin.style_label(price, 15, "number", Color(0.6, 0.6, 0.65) if row["sold"] else GOLD, 3)
 		top.add_child(price)
 		if selected and row["desc"] != "":
 			var desc := Label.new()
 			desc.text = row["desc"]
 			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			desc.custom_minimum_size = Vector2(PANEL_WIDTH - 40.0, 0)
+			desc.custom_minimum_size = Vector2(PANEL_WIDTH - 66.0, 0)
 			desc.add_theme_font_size_override("font_size", 14)
 			inner.add_child(desc)
 		card.modulate.a = 0.45 if row["sold"] else 1.0

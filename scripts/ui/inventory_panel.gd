@@ -150,15 +150,8 @@ func _build() -> void:
 	root.add_child(center)
 
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = slot.color
-	style.set_border_width_all(3)
-	style.border_width_top = 6
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", style)
-	panel.custom_minimum_size = Vector2(COLUMNS * (ICON_SIZE + 6) + 36, 0)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(slot.color, "panel"))
+	panel.custom_minimum_size = Vector2(COLUMNS * (ICON_SIZE + 6) + 60, 0)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
@@ -171,11 +164,7 @@ func _build() -> void:
 		box.add_child(_section_node(section))
 
 	var detail := PanelContainer.new()
-	var detail_style := StyleBoxFlat.new()
-	detail_style.bg_color = Color(0.12, 0.12, 0.15)
-	detail_style.set_corner_radius_all(8)
-	detail_style.set_content_margin_all(12)
-	detail.add_theme_stylebox_override("panel", detail_style)
+	detail.add_theme_stylebox_override("panel", UiSkin.card(false))
 	detail.custom_minimum_size = Vector2(0, 120)
 	box.add_child(detail)
 	var detail_box := VBoxContainer.new()
@@ -212,8 +201,4 @@ func _section_node(section: int) -> Control:
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return UiSkin.label(text, font_size, "title" if font_size >= 24 else "body", color, 4)

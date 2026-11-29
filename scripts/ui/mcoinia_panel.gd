@@ -30,24 +30,17 @@ func open(by: PlayerCharacter) -> void:
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.custom_minimum_size = Vector2(980, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = GOLD
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(GOLD, "panel"))
 	add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
 	var title := Label.new()
 	title.text = "McoinIA · la moneda intergaláctica (es del grupo)"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", GOLD)
+	UiSkin.style_label(title, 26, "title", GOLD)
 	box.add_child(title)
 	_balance_label = Label.new()
-	_balance_label.add_theme_font_size_override("font_size", 20)
+	UiSkin.style_label(_balance_label, 20, "number", UiSkin.TEXT, 4)
 	box.add_child(_balance_label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -58,8 +51,7 @@ func open(by: PlayerCharacter) -> void:
 		column.add_theme_constant_override("separation", 6)
 		var head := Label.new()
 		head.text = "General (para todos)" if i == 0 else "Héroe: %s" % player.data.display_name
-		head.add_theme_font_size_override("font_size", 20)
-		head.add_theme_color_override("font_color", Color(0.85, 0.87, 0.95) if i == 0 else player.slot.color.lightened(0.3))
+		UiSkin.style_label(head, 20, "title", UiSkin.TEXT if i == 0 else player.slot.color.lightened(0.3))
 		column.add_child(head)
 		var list := VBoxContainer.new()
 		list.add_theme_constant_override("separation", 4)
@@ -142,13 +134,7 @@ func _refresh() -> void:
 			var level: int = MetaProgress.level(upgrade.id)
 			var selected: bool = i == _column and r == _row
 			var card := PanelContainer.new()
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color(0.16, 0.15, 0.2) if selected else Color(0.11, 0.1, 0.14)
-			style.border_color = player.slot.color if selected else Color(0.25, 0.25, 0.3)
-			style.set_border_width_all(2 if selected else 1)
-			style.set_corner_radius_all(6)
-			style.set_content_margin_all(6)
-			card.add_theme_stylebox_override("panel", style)
+			card.add_theme_stylebox_override("panel", UiSkin.card(selected, player.slot.color))
 			var inner := VBoxContainer.new()
 			card.add_child(inner)
 			var top := HBoxContainer.new()
@@ -160,14 +146,12 @@ func _refresh() -> void:
 			top.add_child(name_label)
 			var price := Label.new()
 			price.text = "MÁXIMO" if level >= upgrade.max_level() else "%d McoinIA" % upgrade.costs[level]
-			price.add_theme_font_size_override("font_size", 15)
-			price.add_theme_color_override("font_color", GOLD)
+			UiSkin.style_label(price, 15, "number", GOLD, 3)
 			top.add_child(price)
 			var desc := Label.new()
 			desc.text = upgrade.description
 			desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			desc.custom_minimum_size = Vector2(430, 0)
-			desc.add_theme_font_size_override("font_size", 13)
-			desc.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+			UiSkin.style_label(desc, 13, "body", UiSkin.TEXT_DIM, 3)
 			inner.add_child(desc)
 			list.add_child(card)

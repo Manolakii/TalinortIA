@@ -28,13 +28,7 @@ static func get_or_create(root: Node) -> HintBanner:
 func _init() -> void:
 	layer = 30
 	_panel = PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.07, 0.09, 0.9)
-	style.border_color = GOLD
-	style.border_width_left = 4
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(12)
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel.add_theme_stylebox_override("panel", UiSkin.frame())
 	_panel.custom_minimum_size = Vector2(440, 0)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.modulate.a = 0.0
@@ -47,19 +41,17 @@ func _init() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -24.0
-	_panel.offset_top = 70.0
+	_panel.offset_top = 24.0
 	var box := VBoxContainer.new()
 	_panel.add_child(box)
 	var title := Label.new()
 	title.text = "Consejo"
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", GOLD)
+	UiSkin.style_label(title, 17, "title", GOLD)
 	box.add_child(title)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(440, 0)
-	_text.add_theme_font_size_override("font_size", 20)
-	_text.add_theme_color_override("font_color", Color(0.92, 0.92, 0.95))
+	UiSkin.style_label(_text, 19, "body", UiSkin.TEXT, 4)
 	box.add_child(_text)
 
 

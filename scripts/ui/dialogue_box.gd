@@ -6,8 +6,6 @@ extends CanvasLayer
 
 signal finished
 
-const BG := Color(0.07, 0.06, 0.1, 0.94)
-
 ## Cuántas veces le habló cada personaje a cada NPC (para rotar las charlas).
 static var _times_talked: Dictionary = {}
 
@@ -51,50 +49,54 @@ func start(talker: PlayerCharacter, talk: Dictionary) -> void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	panel.offset_bottom = -150.0
+	panel.offset_bottom = -UiSkin.HUD_CLEARANCE
 	panel.custom_minimum_size = Vector2(820, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = talk.get("color", Color.GRAY)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(12)
-	style.set_content_margin_all(14)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(talk.get("color", Color.GRAY), "panel"))
 	add_child(panel)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	panel.add_child(row)
-	# Retrato placeholder: círculo del color del NPC con sus iniciales.
-	var portrait := PanelContainer.new()
-	portrait.custom_minimum_size = Vector2(96, 96)
+	# Retrato placeholder: círculo del color del NPC con sus iniciales, dentro del aro de bronce.
+	var portrait := Control.new()
+	portrait.custom_minimum_size = Vector2(112, 112)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var disc := Panel.new()
+	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	disc.offset_left = 15.0
+	disc.offset_top = 15.0
+	disc.offset_right = -15.0
+	disc.offset_bottom = -15.0
 	var circle := StyleBoxFlat.new()
-	circle.bg_color = talk.get("color", Color.GRAY)
-	circle.set_corner_radius_all(48)
-	portrait.add_theme_stylebox_override("panel", circle)
-	var initials := Label.new()
-	initials.text = talk.get("iniciales", "?")
+	circle.bg_color = (talk.get("color", Color.GRAY) as Color).darkened(0.25)
+	circle.set_corner_radius_all(64)
+	disc.add_theme_stylebox_override("panel", circle)
+	portrait.add_child(disc)
+	var initials := UiSkin.label(talk.get("iniciales", "?"), 32, "title", UiSkin.TEXT)
+	initials.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	initials.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	initials.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	initials.add_theme_font_size_override("font_size", 34)
 	portrait.add_child(initials)
+	var ring := TextureRect.new()
+	ring.texture = UiSkin.texture("aro_retrato")
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.add_child(ring)
 	row.add_child(portrait)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(column)
 	var name_label := Label.new()
 	name_label.text = "%s  ·  le habla a %s" % [talk.get("nombre", "?"), player.data.display_name]
-	name_label.add_theme_font_size_override("font_size", 20)
-	name_label.add_theme_color_override("font_color", (talk.get("color", Color.WHITE) as Color).lightened(0.35))
+	UiSkin.style_label(name_label, 21, "title", (talk.get("color", Color.WHITE) as Color).lightened(0.35))
 	column.add_child(name_label)
 	_text = Label.new()
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(660, 70)
-	_text.add_theme_font_size_override("font_size", 22)
+	UiSkin.style_label(_text, 22, "body", UiSkin.TEXT, 4)
 	column.add_child(_text)
 	var hint := Label.new()
 	hint.text = "E / X para seguir"
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
+	UiSkin.style_label(hint, 14, "body", UiSkin.TEXT_DIM, 3)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	column.add_child(hint)
 	_show_line()

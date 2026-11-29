@@ -1,6 +1,8 @@
 # Estilo de la interfaz
 
-*2026-11-29.* Rehacer todas las interfaces y elementos en pantalla, porque las actuales (cajas planas con borde de color) se ven genéricas. Este documento junta el estudio de los juegos de referencia, cómo bajarlo al lore y el plan para integrarlo. **Todavía no hay dirección elegida.**
+*2026-11-29.* Rehacer todas las interfaces y elementos en pantalla, porque las actuales (cajas planas con borde de color) se ven genéricas. Este documento junta el estudio de los juegos de referencia, cómo bajarlo al lore y el plan para integrarlo.
+
+**Dirección elegida por el grupo:** el cartel de arriba de la C (pergamino con placa de pizarra) y los paneles de la B (bronce grabado con gemas). Lo que muestra cada panel sale del kit de cada personaje y del arte del grupo, nunca de los bocetos.
 
 ## Qué hacen los juegos de referencia
 
@@ -48,3 +50,16 @@ Los bocetos inventan textos y nombres: solo valen por el estilo.
 5. Orden: HUD de partida, elegir objeto, pausa y opciones, tienda, pantalla de unión, resultados y el resto.
 
 Lo generado con Higgsfield cuenta como hecho por el grupo (decidido 2026-11-29), anotado en `CREDITS.md`.
+
+## Estado (2026-11-29)
+
+| Pieza | Dónde |
+| --- | --- |
+| Piel: piezas de Blender, fuentes y tema global | `scripts/ui/ui_skin.gd`, `assets/ui/skin/`, `tools/ui/ui_piezas.py` |
+| HUD de partida y cartel de la sala | `scripts/ui/hud.gd` |
+| Menú de inicio (nuevo, primera pantalla) | `scenes/ui/main_menu.tscn` |
+| Pantalla de unión, pausa, opciones, fin de sala y estadísticas | `join_screen.gd`, `pause_menu.gd`, `options_menu.gd`, `room_result.gd`, `run_stats_panel.gd` |
+| Elegir mejora u objeto, tienda de Yole, McoinIA, logros, inventario | `reward_picker.gd`, `shop_panel.gd`, `mcoinia_panel.gd`, `achievements_panel.gd`, `inventory_panel.gd` |
+| Diálogos, consejos, barra del boss e intro | `dialogue_box.gd`, `hint_banner.gd`, `boss_bar.gd`, `intro.gd` |
+
+**Pendiente:** versión chapa y neón para Birig Bamba (hoy usa el mismo bronce), íconos con arte para Croco y el Maestro, y los carteles del mundo 3D (nombres de puertas y de lugares del hub).

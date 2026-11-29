@@ -24,6 +24,11 @@ const PANELS: Array[Dictionary] = [
 	{"title": "Primera parada: Birig Bamba", "text": "Territorio neutral: ahí no se pelea, se compra.\nTalinorthland, donde la supervivencia es un éxito.", "face": "BB", "color": Color(0.9, 0.3, 0.65)},
 ]
 
+## Viñetas que ya tienen el retrato del grupo (HudThemes) en vez del círculo con iniciales.
+const ART_FOR_TITLE: Dictionary = {"Tali": "tali", "Agucci": "agucci", "Capitán Champaka": "champaka",
+		"General Pipo": "pipo"}
+const CIRCLE_SHADER: Shader = preload("res://assets/shaders/circle_mask.gdshader")
+
 var _index: int = -1
 var _timer: float = 0.0
 var _panel: Control
@@ -146,11 +151,22 @@ func _build_panel(info: Dictionary) -> Control:
 	face.text = info["face"]
 	face.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	face.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	face.add_theme_font_override("font", UiSkin.font("title"))
 	face.add_theme_font_size_override("font_size", 120)
 	face.add_theme_color_override("font_color", Color.WHITE)
 	face.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.08))
 	face.add_theme_constant_override("outline_size", 14)
 	art.add_child(face)
+	var portrait: Texture2D = HudThemes.portrait(ART_FOR_TITLE.get(info["title"], "")) 			if ART_FOR_TITLE.has(info["title"]) else null
+	if portrait != null:
+		var picture := TextureRect.new()
+		picture.texture = portrait
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var mask := ShaderMaterial.new()
+		mask.shader = CIRCLE_SHADER
+		picture.material = mask
+		art.add_child(picture)
 	row.add_child(art)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -160,15 +176,13 @@ func _build_panel(info: Dictionary) -> Control:
 	var title := Label.new()
 	title.text = info["title"]
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", 46)
-	title.add_theme_color_override("font_color", Color(0.12, 0.1, 0.1))
+	UiSkin.style_label(title, 46, "title", Color(0.12, 0.1, 0.1), 0)
 	column.add_child(title)
 	var text := Label.new()
 	text.text = info["text"]
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(560, 0)
-	text.add_theme_font_size_override("font_size", 30)
-	text.add_theme_color_override("font_color", Color(0.18, 0.15, 0.14))
+	UiSkin.style_label(text, 30, "body", Color(0.18, 0.15, 0.14), 0)
 	column.add_child(text)
 	var counter := Label.new()
 	counter.text = "%d / %d" % [_index + 1, PANELS.size()]

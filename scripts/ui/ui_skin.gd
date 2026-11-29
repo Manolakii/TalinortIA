@@ -15,11 +15,14 @@ const TEXT_DIM := Color(0.72, 0.67, 0.58)
 const INK := Color(0.2, 0.12, 0.06)
 const GOLD := Color(1.0, 0.8, 0.25)
 const BRONZE_LIGHT := Color(0.95, 0.75, 0.45)
+## Alto que ocupan los paneles del HUD abajo (más un respiro): lo que se abre arriba de ellos
+## (elegir mejora, tienda, diálogos) se apoya acá.
+const HUD_CLEARANCE := 234.0
 
 ## Márgenes de cada pieza (izquierda, arriba, derecha, abajo) y los del contenido.
 const PIECES: Dictionary = {
-	"panel": {"margins": [40, 40, 40, 40], "content": [30, 25, 30, 22]},
-	"panel_chico": {"margins": [30, 30, 30, 30], "content": [18, 16, 18, 16]},
+	"panel": {"margins": [40, 40, 40, 40], "content": [34, 30, 34, 28]},
+	"panel_chico": {"margins": [30, 30, 30, 30], "content": [28, 26, 28, 24]},
 	"slot": {"margins": [18, 18, 18, 18], "content": [0, 0, 0, 0]},
 	"barra": {"margins": [16, 9, 16, 9], "content": [0, 0, 0, 0]},
 	"cartel": {"margins": [62, 10, 62, 10], "content": [64, 6, 64, 8]},
@@ -29,6 +32,13 @@ const PIECES: Dictionary = {
 static var _fonts: Dictionary = {}
 static var _textures: Dictionary = {}
 static var _theme: Theme
+
+
+## Suelta lo guardado (al cerrar el juego, para que no queden recursos colgados).
+static func clear() -> void:
+	_fonts.clear()
+	_textures.clear()
+	_theme = null
 
 
 static func texture(piece: String) -> Texture2D:
@@ -63,6 +73,30 @@ static func box(piece: String, tint: Color = Color.WHITE) -> StyleBox:
 	style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
 	style.modulate_color = tint
+	return style
+
+
+## Marco de bronce para un panel. Con `accent` (por ejemplo, el color del jugador), el metal
+## toma un poco de ese tono, así se sabe de quién es.
+static func frame(accent: Color = Color(0, 0, 0, 0), piece: String = "panel_chico") -> StyleBox:
+	var tint: Color = Color.WHITE
+	if accent.a > 0.0:
+		tint = Color.WHITE.lerp(accent.lightened(0.35), 0.4)
+	return box(piece, tint)
+
+
+## Tarjeta de una lista (objetos de la tienda, mejoras para elegir...): pizarra con filete de
+## bronce; la elegida, más clara y con el borde del color del jugador.
+static func card(selected: bool, accent: Color = BRONZE_LIGHT, base: Color = Color(0.075, 0.06, 0.05)) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(base.lightened(0.1), 0.97) if selected else Color(base, 0.94)
+	style.border_color = accent if selected else Color(0.42, 0.29, 0.15)
+	style.set_border_width_all(3 if selected else 1)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(8)
+	if selected:
+		style.shadow_color = Color(accent, 0.35)
+		style.shadow_size = 6
 	return style
 
 

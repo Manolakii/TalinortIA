@@ -17,6 +17,8 @@ var _background: TextureRect
 var _buttons: Array[Button] = []
 var _options: OptionsMenu
 var _leaving: bool = false
+## La primera selección (automática) no hace ruido.
+var _quiet: bool = true
 
 
 func _ready() -> void:
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_build_background()
 	_build_menu()
 	_buttons[0].grab_focus.call_deferred()
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: _quiet = false)
 	# Entrada suave.
 	modulate = Color.BLACK
 	create_tween().tween_property(self, "modulate", Color.WHITE, 0.8)
@@ -144,7 +147,9 @@ func _add_button(parent: Control, text: String, action: Callable) -> void:
 	button.add_theme_font_override("font", UiSkin.font("title"))
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(action)
-	button.focus_entered.connect(func() -> void: Sound.play("ui_move", -6.0, 0.0))
+	button.focus_entered.connect(func() -> void:
+		if not _quiet:
+			Sound.play("ui_move", -6.0, 0.0))
 	button.mouse_entered.connect(button.grab_focus)
 	parent.add_child(button)
 	_buttons.append(button)

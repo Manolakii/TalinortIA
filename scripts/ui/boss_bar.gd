@@ -19,14 +19,11 @@ func setup(target: GronkGigante) -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.offset_top = 132.0
+	box.offset_top = 112.0
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
-	_label = Label.new()
+	_label = UiSkin.label("", 22, "title", UiSkin.TEXT, 8)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 24)
-	_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_label.add_theme_constant_override("outline_size", 8)
 	box.add_child(_label)
 	var back := ColorRect.new()
 	back.color = BG
@@ -47,6 +44,15 @@ func setup(target: GronkGigante) -> void:
 		mark.size = Vector2(3, 22)
 		mark.position = Vector2(WIDTH * at - 1.5, 0)
 		back.add_child(mark)
+	# Riel de bronce encima (UiSkin).
+	var rail := Panel.new()
+	rail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rail.offset_left = -5.0
+	rail.offset_top = -5.0
+	rail.offset_right = 5.0
+	rail.offset_bottom = 5.0
+	rail.add_theme_stylebox_override("panel", UiSkin.box("barra"))
+	back.add_child(rail)
 	boss.health.changed.connect(func(_current: float, _maximum: float) -> void: _refresh())
 	boss.phase_changed.connect(func(_phase: int) -> void: _refresh())
 	_refresh()

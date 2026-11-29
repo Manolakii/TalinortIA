@@ -169,9 +169,11 @@ func _refresh_text() -> void:
 	if missing.is_empty():
 		_title.text = "Pausa"
 		_message.text = ""
+		_message.visible = false
 		_hint.text = "Start o Esc para seguir\nX o E: Opciones\nB o Retroceso para volver a la pantalla de unión"
 	else:
 		_title.text = "¡Se desconectó un joystick!"
+		_message.visible = true
 		_message.text = "Falta el de %s. Reconectalo para seguir." % ", ".join(missing)
 		_hint.text = "B o Retroceso para volver a la pantalla de unión"
 
@@ -187,18 +189,35 @@ func _build_ui() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_panel.add_child(dim)
 
+	# Cartel de pergamino con el título y panel de bronce con el resto (UiSkin).
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.add_child(center)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", -14)
+	center.add_child(outer)
+	var scroll := PanelContainer.new()
+	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.custom_minimum_size = Vector2(420, 0)
+	scroll.z_index = 1
+	outer.add_child(scroll)
+	_title = _make_label(40)
+	UiSkin.style_label(_title, 40, "title", UiSkin.INK, 0)
+	scroll.add_child(_title)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiSkin.box("panel"))
+	frame.custom_minimum_size = Vector2(620, 0)
+	outer.add_child(frame)
 	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.grow_vertical = Control.GROW_DIRECTION_BOTH
-	box.add_theme_constant_override("separation", 24)
-	_panel.add_child(box)
-
-	_title = _make_label(64)
-	_message = _make_label(30)
-	_hint = _make_label(24)
-	_hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
-	for label: Label in [_title, _message, _hint]:
+	box.add_theme_constant_override("separation", 16)
+	frame.add_child(box)
+	_message = _make_label(28)
+	_hint = _make_label(22)
+	UiSkin.style_label(_message, 26, "body", UiSkin.TEXT, 5)
+	UiSkin.style_label(_hint, 22, "body", UiSkin.TEXT_DIM, 4)
+	box.add_child(Control.new())
+	for label: Label in [_message, _hint]:
 		box.add_child(label)
 	_options = OptionsMenu.new()
 	_options.visible = false

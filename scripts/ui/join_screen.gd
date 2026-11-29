@@ -10,6 +10,10 @@ extends Control
 ##   E o X (cualquiera): cambiar la dificultad
 
 const GAME_SCENE := "res://scenes/hub/birig_bamba.tscn"
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const BACKGROUND := "res://assets/ui/menu/fondo_menu.jpg"
+## Máscara redonda para los retratos.
+const CIRCLE_SHADER: Shader = preload("res://assets/shaders/circle_mask.gdshader")
 const INTRO_SCENE := "res://scenes/ui/intro.tscn"
 const Intro := preload("res://scripts/ui/intro.gd")
 
@@ -21,8 +25,10 @@ const MUTED_TEXT := Color(0.62, 0.62, 0.68)
 ## Una columna por lugar de jugador.
 class SlotColumn:
 	var panel: PanelContainer
-	var style: StyleBoxFlat
 	var header: Label
+	var portrait: TextureRect
+	var initials: Label
+	var portrait_holder: Control
 	var device: Label
 	var character: Label
 	var blurb: Label
@@ -47,6 +53,10 @@ func _input(event: InputEvent) -> void:
 	if _starting:
 		return
 	var joy := event as InputEventJoypadButton
+	if PlayerManager.player_count() == 0 and _is_back(event):
+		_starting = true
+		get_tree().change_scene_to_file(MENU_SCENE)
+		return
 	if joy != null and joy.pressed and joy.button_index == JOY_BUTTON_A:
 		if PlayerManager.slot_for_joypad(joy.device) == null:
 			_join(false, joy.device)
@@ -132,11 +142,29 @@ func _start_game() -> void:
 
 # --- UI ---
 
+## Esc o B (nadie unido todavía): volver al menú de inicio.
+func _is_back(event: InputEvent) -> bool:
+	var joy := event as InputEventJoypadButton
+	if joy != null:
+		return joy.pressed and joy.button_index == JOY_BUTTON_B
+	var key := event as InputEventKey
+	return key != null and key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE
+
+
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.color = BG_COLOR
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	# La misma ilustración del menú de inicio, bien oscurecida (UiSkin).
+	if ResourceLoader.exists(BACKGROUND):
+		var art := TextureRect.new()
+		art.texture = load(BACKGROUND)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.modulate = Color(0.32, 0.3, 0.28)
+		add_child(art)
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -148,12 +176,14 @@ func _build_ui() -> void:
 	add_child(margin)
 	margin.add_child(root)
 
-	var title := _label("TalinortIA", 72, Color.WHITE)
+	var scroll := PanelContainer.new()
+	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.custom_minimum_size = Vector2(560, 0)
+	root.add_child(scroll)
+	var title := UiSkin.label("¿Quiénes juegan?", 44, "title", UiSkin.INK, 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(title)
-	var subtitle := _label("Talinorthland, donde la supervivencia es un éxito.", 24, MUTED_TEXT)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(subtitle)
+	scroll.add_child(title)
 
 	_difficulty_label = _label("", 28, Color.WHITE)
 	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -182,29 +212,60 @@ func _build_column() -> SlotColumn:
 	var column := SlotColumn.new()
 	column.panel = PanelContainer.new()
 	column.panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.style = StyleBoxFlat.new()
-	column.style.set_corner_radius_all(14)
-	column.style.set_border_width_all(4)
-	column.style.content_margin_left = 24
-	column.style.content_margin_right = 24
-	column.style.content_margin_top = 24
-	column.style.content_margin_bottom = 24
-	column.panel.add_theme_stylebox_override("panel", column.style)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	column.panel.add_child(box)
-	column.header = _label("", 56, Color.WHITE)
+	column.header = _label("", 52, Color.WHITE)
 	column.device = _label("", 20, MUTED_TEXT)
+	# Retrato: el arte del grupo dentro del aro de bronce (o las iniciales).
+	column.portrait_holder = Control.new()
+	column.portrait_holder.custom_minimum_size = Vector2(170, 170)
+	column.portrait_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var disc := Panel.new()
+	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "top"]:
+		disc.set("offset_" + side, 22.0)
+	for side: String in ["right", "bottom"]:
+		disc.set("offset_" + side, -22.0)
+	var disc_style := StyleBoxFlat.new()
+	disc_style.bg_color = Color(0.08, 0.06, 0.05)
+	disc_style.set_corner_radius_all(90)
+	disc.add_theme_stylebox_override("panel", disc_style)
+	column.portrait_holder.add_child(disc)
+	column.initials = UiSkin.label("", 52, "title", UiSkin.TEXT)
+	column.initials.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.initials.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.initials.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	column.portrait_holder.add_child(column.initials)
+	column.portrait = TextureRect.new()
+	column.portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "top"]:
+		column.portrait.set("offset_" + side, 22.0)
+	for side: String in ["right", "bottom"]:
+		column.portrait.set("offset_" + side, -22.0)
+	column.portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	column.portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var mask := ShaderMaterial.new()
+	mask.shader = CIRCLE_SHADER
+	column.portrait.material = mask
+	column.portrait_holder.add_child(column.portrait)
+	var ring := TextureRect.new()
+	ring.texture = UiSkin.texture("aro_retrato")
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	column.portrait_holder.add_child(ring)
 	column.character = _label("", 36, Color.WHITE)
 	column.blurb = _label("", 20, MUTED_TEXT)
 	column.blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.status = _label("", 24, Color.WHITE)
 	column.status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for label: Label in [column.header, column.device, column.character, column.blurb, column.status]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(label)
+	for node: Control in [column.header, column.device, column.portrait_holder, column.character, column.blurb,
+			column.status]:
+		if node is Label:
+			(node as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(node)
 	return column
 
 
@@ -215,8 +276,9 @@ func _refresh() -> void:
 		var slot_color: Color = Balance.player_slots.colors[i]
 		column.header.text = Balance.player_slots.labels[i]
 		if slot == null:
-			column.style.bg_color = EMPTY_PANEL_COLOR
-			column.style.border_color = slot_color.darkened(0.6)
+			column.panel.add_theme_stylebox_override("panel", UiSkin.frame(Color(0, 0, 0, 0), "panel"))
+			column.panel.self_modulate = Color(0.6, 0.6, 0.6)
+			column.portrait_holder.visible = false
 			column.header.add_theme_color_override("font_color", slot_color.darkened(0.4))
 			column.device.text = ""
 			column.character.text = ""
@@ -224,9 +286,17 @@ func _refresh() -> void:
 			column.status.text = "Apretá Enter o A\npara unirte"
 			column.status.add_theme_color_override("font_color", MUTED_TEXT)
 			continue
-		column.style.bg_color = JOINED_PANEL_COLOR
-		column.style.border_color = slot_color
+		column.panel.add_theme_stylebox_override("panel", UiSkin.frame(slot_color, "panel"))
+		column.panel.self_modulate = Color.WHITE
 		column.header.add_theme_color_override("font_color", slot_color)
+		column.portrait_holder.visible = true
+		var art: Texture2D = HudThemes.portrait(String(slot.character.id))
+		column.portrait.texture = art
+		column.portrait.visible = art != null
+		column.initials.visible = art == null
+		column.initials.text = slot.character.initials if slot.character.initials != "" \
+				else slot.character.display_name.left(1)
+		column.initials.add_theme_color_override("font_color", slot_color.lightened(0.4))
 		column.device.text = slot.device_name()
 		column.character.text = slot.character.display_name if slot.is_ready \
 				else "<  %s  >" % slot.character.display_name
@@ -250,8 +320,4 @@ func _refresh() -> void:
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return UiSkin.label(text, font_size, "title" if font_size >= 34 else "body", color, 5)

@@ -259,9 +259,9 @@ func _make_panel(player: PlayerCharacter) -> PlayerPanel:
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 4)
-	var tag := UiSkin.label("%s " % player.slot.label, 17, "title", color.lightened(0.3))
+	var tag := UiSkin.label("%s " % player.slot.label, 16, "title", color.lightened(0.3))
 	top.add_child(tag)
-	panel.name_label = UiSkin.label(player.data.display_name, 17, "title", UiSkin.TEXT)
+	panel.name_label = UiSkin.label(player.data.display_name, 15, "title", UiSkin.TEXT)
 	panel.name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.name_label.clip_text = true
 	panel.name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -275,7 +275,7 @@ func _make_panel(player: PlayerCharacter) -> PlayerPanel:
 	var coin := Coin.new()
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(coin)
-	panel.gold_label = UiSkin.label("", 19, "number", UiSkin.GOLD)
+	panel.gold_label = UiSkin.label("", 17, "number", UiSkin.GOLD)
 	top.add_child(panel.gold_label)
 	column.add_child(top)
 
@@ -565,7 +565,7 @@ func _show_achievement(title: String, how: String) -> void:
 		_toast_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		_toast_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_toast_box.offset_right = -20.0
-		_toast_box.offset_top = 20.0
+		_toast_box.offset_top = 190.0
 		_toast_box.add_theme_constant_override("separation", 8)
 		add_child(_toast_box)
 	var column := VBoxContainer.new()

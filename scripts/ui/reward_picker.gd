@@ -8,7 +8,8 @@ signal finished
 
 enum Kind { UPGRADE, ITEM }
 
-const PANEL_WIDTH := 390.0
+## Igual que los paneles del HUD, así cada uno queda arriba del suyo.
+const PANEL_WIDTH := 450.0
 const BG := Color(0.07, 0.07, 0.09, 0.92)
 const CARD_BG := Color(0.13, 0.13, 0.16, 0.95)
 const GOLD := Color(1.0, 0.82, 0.3)
@@ -48,24 +49,34 @@ func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", o
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	row.offset_bottom = -150.0
-	row.add_theme_constant_override("separation", 12)
+	row.offset_bottom = -UiSkin.HUD_CLEARANCE
+	row.add_theme_constant_override("separation", 8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
-	var top := Label.new()
-	var kind_title: String = "MEJORA DE PERSONAJE" if kind == Kind.UPGRADE else "OBJETO"
-	top.text = "%s
-%s" % [kind_title, heading if heading != "" else
-			("Elegí una: es solo para tu personaje" if kind == Kind.UPGRADE else "Elegí uno: suma estadísticas y se apila")]
-	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Arriba: cartel de pergamino con el tipo y placa con la consigna (UiSkin).
+	var kind_title: String = "Mejora de personaje" if kind == Kind.UPGRADE else "Objeto"
+	var heading_text: String = heading if heading != "" else 			("Elegí una: es solo para tu personaje" if kind == Kind.UPGRADE else "Elegí uno: suma estadísticas y se apila")
+	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	top.offset_top = 60.0
-	top.add_theme_font_size_override("font_size", 40)
-	top.add_theme_color_override("font_color", _accent())
-	top.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	top.add_theme_constant_override("outline_size", 10)
+	top.offset_top = 96.0
+	top.add_theme_constant_override("separation", -6)
 	add_child(top)
+	var scroll := PanelContainer.new()
+	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	scroll.custom_minimum_size = Vector2(460, 0)
+	top.add_child(scroll)
+	var title_label := UiSkin.label(kind_title, 34, "title", UiSkin.INK, 0)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scroll.add_child(title_label)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UiSkin.box("placa"))
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top.add_child(plate)
+	var heading_label := UiSkin.label(heading_text, 20, "body", _accent(), 4)
+	heading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	plate.add_child(heading_label)
 	for player: PlayerCharacter in players:
 		var choice := Choice.new()
 		choice.player = player
@@ -202,26 +213,18 @@ func _build_panel(choice: Choice) -> Control:
 	var color: Color = choice.player.slot.color
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = BG
-	style.border_color = color
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiSkin.frame(color))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
 	choice.title = Label.new()
 	choice.title.text = "%s · %s" % [choice.player.slot.label, choice.player.data.display_name]
-	choice.title.add_theme_font_size_override("font_size", 20)
-	choice.title.add_theme_color_override("font_color", color.lightened(0.3))
+	UiSkin.style_label(choice.title, 19, "title", color.lightened(0.3))
 	choice.title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(choice.title)
 	choice.box = box
 	choice.reroll_hint = Label.new()
-	choice.reroll_hint.add_theme_font_size_override("font_size", 13)
-	choice.reroll_hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	UiSkin.style_label(choice.reroll_hint, 13, "body", UiSkin.TEXT_DIM, 3)
 	box.add_child(choice.reroll_hint)
 	_build_cards(choice)
 	return panel
@@ -245,15 +248,14 @@ func _build_cards(choice: Choice) -> void:
 		inner.add_child(tag)
 		var name_label := Label.new()
 		name_label.text = option["name"]
-		name_label.add_theme_font_size_override("font_size", 19)
-		name_label.add_theme_color_override("font_color", option.get("color", _accent()))
+		UiSkin.style_label(name_label, 18, "title", option.get("color", _accent()), 4)
 		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		inner.add_child(name_label)
 		var description := Label.new()
 		description.text = option["description"]
 		description.add_theme_font_size_override("font_size", 15)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.custom_minimum_size = Vector2(PANEL_WIDTH - 44.0, 0)
+		description.custom_minimum_size = Vector2(PANEL_WIDTH - 66.0, 0)
 		inner.add_child(description)
 		choice.box.add_child(card)
 		choice.cards.append(card)
@@ -262,13 +264,8 @@ func _build_cards(choice: Choice) -> void:
 func _refresh(choice: Choice) -> void:
 	for i: int in choice.cards.size():
 		var selected: bool = i == choice.selected
-		var style := StyleBoxFlat.new()
 		var base: Color = UPGRADE_BG if kind == Kind.UPGRADE else ITEM_BG
-		style.bg_color = base.lightened(0.12) if selected else base
-		style.border_color = choice.player.slot.color if selected else Color(0.3, 0.3, 0.34)
-		style.set_border_width_all(3 if selected else 1)
-		style.set_corner_radius_all(8)
-		style.set_content_margin_all(8)
+		var style: StyleBoxFlat = UiSkin.card(selected, choice.player.slot.color, base)
 		choice.cards[i].add_theme_stylebox_override("panel", style)
 
 

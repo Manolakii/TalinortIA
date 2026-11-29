@@ -50,6 +50,12 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
+func _exit_tree() -> void:
+	if is_inside_tree():
+		get_tree().root.theme = null
+	UiSkin.clear()
+
+
 ## Buses de audio para poder bajar música y efectos por separado.
 func _ensure_buses() -> void:
 	for bus_name: String in ["Music", "SFX"]:
