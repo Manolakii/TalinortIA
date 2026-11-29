@@ -17,3 +17,8 @@ desktop.ini
 
 # Copias de respaldo de Blender
 *.blend1
+
+# Herramientas locales de Claude Code (complementos de Higgsfield)
+.agents/
+.claude/
+skills-lock.json
