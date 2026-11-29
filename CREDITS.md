@@ -10,3 +10,6 @@ Assets y herramientas de terceros usados en TalinortIA. Cada uno con su licencia
 | KayKit · Medieval Hexagon Pack 1.0 (`assets/models/kaykit/nature/` y `props/`) | Kay Lousberg (www.kaylousberg.com) | CC0 | Árboles, rocas, plantas, cajas, barriles y demás decoración de las salas. Licencia en `assets/models/kaykit/LICENSE_medieval_hexagon.txt` |
 | Diseños de HUD de Champaka, Pipo, Agucci y Tali (`assets/ui/hud/`) | El grupo | Propios | Retratos e íconos de habilidades recortados de los diseños de HUD del grupo (prueba, 2026-11-17) |
 | Bocetos e imágenes de interfaz generados con Higgsfield (`docs/referencias/ui/`) | El grupo (generados con Higgsfield) | Propios | Bocetos de estilo de la interfaz (2026-11-29). Las piezas que se integren al juego se anotan acá |
+| Cinzel (`assets/fonts/Cinzel.ttf`) | Natanael Gama | SIL Open Font License 1.1 (`assets/fonts/OFL_Cinzel.txt`) | Títulos de la interfaz |
+| Signika (`assets/fonts/Signika.ttf`) | Anna Giedryś | SIL Open Font License 1.1 (`assets/fonts/OFL_Signika.txt`) | Textos y números de la interfaz |
+| Piezas de la interfaz (`assets/ui/skin/`) | Hechas por nosotros en Blender (`tools/ui/ui_piezas.py`) | Propias | Marcos de bronce, aro del retrato, gema, barras, cartel de pergamino y placas |

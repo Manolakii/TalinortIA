@@ -1,0 +1,127 @@
+class_name UiSkin
+## Piel de la interfaz (2026-11-29, docs/UI_ESTILO.md): bronce grabado y pizarra para los paneles
+## (estilo B), pergamino para los carteles (estilo C). Las piezas salen de Blender
+## (tools/ui/ui_piezas.py) y se estiran como 9-slice: las esquinas quedan iguales y los bordes
+## se repiten.
+##
+## Fuentes (libres, OFL): Cinzel para títulos, Signika para textos y números.
+## El tema global se pone en la ventana raíz al arrancar (GameSettings), así todos los menús lo
+## heredan; lo que se dibuja a mano (HUD) usa estas mismas piezas.
+
+const DIR := "res://assets/ui/skin/"
+## Texto claro cálido (sobre pizarra) y tinta oscura (sobre pergamino).
+const TEXT := Color(0.96, 0.91, 0.8)
+const TEXT_DIM := Color(0.72, 0.67, 0.58)
+const INK := Color(0.2, 0.12, 0.06)
+const GOLD := Color(1.0, 0.8, 0.25)
+const BRONZE_LIGHT := Color(0.95, 0.75, 0.45)
+
+## Márgenes de cada pieza (izquierda, arriba, derecha, abajo) y los del contenido.
+const PIECES: Dictionary = {
+	"panel": {"margins": [40, 40, 40, 40], "content": [30, 25, 30, 22]},
+	"panel_chico": {"margins": [30, 30, 30, 30], "content": [18, 16, 18, 16]},
+	"slot": {"margins": [18, 18, 18, 18], "content": [0, 0, 0, 0]},
+	"barra": {"margins": [16, 9, 16, 9], "content": [0, 0, 0, 0]},
+	"cartel": {"margins": [62, 10, 62, 10], "content": [64, 6, 64, 8]},
+	"placa": {"margins": [18, 14, 18, 14], "content": [22, 6, 22, 7]},
+}
+
+static var _fonts: Dictionary = {}
+static var _textures: Dictionary = {}
+static var _theme: Theme
+
+
+static func texture(piece: String) -> Texture2D:
+	if not _textures.has(piece):
+		var path: String = DIR + piece + ".png"
+		_textures[piece] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[piece]
+
+
+## Caja estirable de una pieza. `tint` tiñe todo (por ejemplo, el metal de cada personaje).
+static func box(piece: String, tint: Color = Color.WHITE) -> StyleBox:
+	var tex: Texture2D = texture(piece)
+	var info: Dictionary = PIECES[piece]
+	if tex == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0.06, 0.05, 0.05, 0.9)
+		flat.border_color = Color(0.6, 0.42, 0.22)
+		flat.set_border_width_all(3)
+		return flat
+	var style := StyleBoxTexture.new()
+	style.texture = tex
+	var m: Array = info["margins"]
+	var c: Array = info["content"]
+	style.texture_margin_left = m[0]
+	style.texture_margin_top = m[1]
+	style.texture_margin_right = m[2]
+	style.texture_margin_bottom = m[3]
+	style.content_margin_left = c[0]
+	style.content_margin_top = c[1]
+	style.content_margin_right = c[2]
+	style.content_margin_bottom = c[3]
+	style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	style.modulate_color = tint
+	return style
+
+
+## Fuentes: "title" (Cinzel), "body" (Signika) y "number" (Signika gruesa).
+static func font(kind: String) -> Font:
+	if _fonts.has(kind):
+		return _fonts[kind]
+	var file: String = "res://assets/fonts/Cinzel.ttf" if kind == "title" else "res://assets/fonts/Signika.ttf"
+	var base: FontFile = load(file) if ResourceLoader.exists(file) else null
+	if base == null:
+		return ThemeDB.fallback_font
+	var variation := FontVariation.new()
+	variation.base_font = base
+	var weight: int = {"title": 700, "body": 500, "number": 700}.get(kind, 500)
+	variation.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	_fonts[kind] = variation
+	return variation
+
+
+## Label con la fuente y el contorno de la piel.
+static func label(text: String, size: int, kind: String = "body", color: Color = TEXT, outline: int = 5) -> Label:
+	var l := Label.new()
+	l.text = text
+	style_label(l, size, kind, color, outline)
+	return l
+
+
+static func style_label(l: Label, size: int, kind: String = "body", color: Color = TEXT, outline: int = 5) -> void:
+	l.add_theme_font_override("font", font(kind))
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if outline > 0:
+		l.add_theme_color_override("font_outline_color", Color(0.04, 0.025, 0.01, 0.92))
+		l.add_theme_constant_override("outline_size", outline)
+
+
+## Tema de todo el juego: fuente, paneles de bronce y botones de pizarra.
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	var t := Theme.new()
+	t.default_font = font("body")
+	t.default_font_size = 18
+	t.set_stylebox("panel", "PanelContainer", box("panel_chico"))
+	t.set_stylebox("panel", "Panel", box("panel_chico"))
+	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_outline_color", "Label", Color(0.04, 0.025, 0.01, 0.85))
+	# Botones: placa de pizarra; al pasar por encima, más clara; apretado, más oscura.
+	t.set_stylebox("normal", "Button", box("placa"))
+	t.set_stylebox("hover", "Button", box("placa", Color(1.25, 1.15, 1.0)))
+	t.set_stylebox("pressed", "Button", box("placa", Color(0.75, 0.7, 0.65)))
+	t.set_stylebox("focus", "Button", box("placa", Color(1.35, 1.2, 0.95)))
+	t.set_stylebox("disabled", "Button", box("placa", Color(0.6, 0.6, 0.6, 0.7)))
+	t.set_color("font_color", "Button", TEXT)
+	t.set_color("font_hover_color", "Button", Color(1, 0.95, 0.82))
+	t.set_color("font_focus_color", "Button", Color(1, 0.92, 0.7))
+	t.set_color("font_pressed_color", "Button", BRONZE_LIGHT)
+	t.set_color("font_disabled_color", "Button", TEXT_DIM)
+	t.set_color("font_outline_color", "Button", Color(0.04, 0.025, 0.01, 0.85))
+	t.set_constant("outline_size", "Button", 4)
+	_theme = t
+	return t

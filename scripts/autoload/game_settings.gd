@@ -40,6 +40,8 @@ var auto_revive_players: bool = true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Piel de la interfaz (bronce, pizarra y pergamino) para todos los menús.
+	get_tree().root.theme = UiSkin.theme()
 	_ensure_buses()
 	_load_options()
 	set_quality(_load_saved_preset_id())

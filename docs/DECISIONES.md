@@ -320,3 +320,7 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Pedido del grupo:** rehacer todas las interfaces y elementos en pantalla (se veían genéricas). Referencias: Hades, Ravenswatch, Diablo III, Torchlight, V Rising y Gunfire Reborn, bajadas al lore. Estudio y plan en `docs/UI_ESTILO.md`.
 - **Higgsfield:** se usa para bocetar y generar piezas de interfaz. Lo generado cuenta como hecho por el grupo (decidido por el grupo) y se anota en `CREDITS.md`.
 - **Bocetos del HUD:** tres direcciones (madera tallada, bronce y pergamino pintado) en `docs/referencias/ui/`. Falta que el grupo elija.
+- **Dirección elegida por el grupo:** el cartel de arriba de la C (pergamino con placa de pizarra) y los paneles de la B (bronce grabado con gemas). Lo que muestra cada panel sale del kit y del arte del grupo, no de los bocetos.
+- **Piezas:** se renderizan en Blender con un script (`tools/ui/ui_piezas.py`), gratis y con fondo transparente, y se estiran como 9-slice (`UiSkin`). Higgsfield queda para ilustraciones (los créditos son pocos y el plan gratis no permite fondo transparente).
+- **Fuentes:** Cinzel (títulos) y Signika (textos y números), las dos OFL.
+- **HUD:** el metal del marco toma el tono del diseño de cada personaje (HudThemes), la gema del aro va en el color del jugador y la vida deja un rastro claro al bajar. Croco y el Maestro, sin arte todavía, muestran la inicial de cada habilidad en el hueco.
