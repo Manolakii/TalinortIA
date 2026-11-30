@@ -62,4 +62,4 @@ Lo generado con Higgsfield cuenta como hecho por el grupo (decidido 2026-11-29),
 | Elegir mejora u objeto, tienda de Yole, McoinIA, logros, inventario | `reward_picker.gd`, `shop_panel.gd`, `mcoinia_panel.gd`, `achievements_panel.gd`, `inventory_panel.gd` |
 | Diálogos, consejos, barra del boss e intro | `dialogue_box.gd`, `hint_banner.gd`, `boss_bar.gd`, `intro.gd` |
 
-**Pendiente:** versión chapa y neón para Birig Bamba (hoy usa el mismo bronce), íconos con arte para Croco y el Maestro, y los carteles del mundo 3D (nombres de puertas y de lugares del hub).
+**En pausa (2026-11-29):** el grupo se queda con la piel actual y las fuentes Cinzel + Signika; la interfaz se retoma cuando contraten el plan de Higgsfield. **Pendiente para entonces:** versión chapa y neón para Birig Bamba (hoy usa el mismo bronce), íconos con arte para Croco y el Maestro, y los carteles del mundo 3D (nombres de puertas y de lugares del hub).
