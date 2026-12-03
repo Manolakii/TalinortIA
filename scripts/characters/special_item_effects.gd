@@ -14,8 +14,6 @@ var player: PlayerCharacter
 ## Barra de Statik (0 a 100).
 var statik: float = 0.0
 
-var _last_attack_input: float = -10.0
-var _last_skill_input: float = -10.0
 var _was_dodging: bool = false
 var _last_position: Vector3
 var _ability_charges: Dictionary = {}  # AbilityCooldown -> cargas del frame anterior
@@ -44,14 +42,6 @@ func has(item_id: StringName) -> bool:
 func _physics_process(delta: float) -> void:
 	if player == null or player.slot == null:
 		return
-	var now: float = Time.get_ticks_msec() / 1000.0
-	var input: PlayerInput = player.slot.input
-	if input.is_held(PlayerInput.Action.ATTACK):
-		_last_attack_input = now
-	for action: PlayerInput.Action in [PlayerInput.Action.ABILITY, PlayerInput.Action.ULTIMATE,
-			PlayerInput.Action.DODGE]:
-		if input.is_held(action):
-			_last_skill_input = now
 	# Statik: se carga caminando.
 	if has(&"statik") and statik < 100.0:
 		var moved: float = Vector2(player.global_position.x - _last_position.x,
@@ -78,10 +68,23 @@ func _physics_process(delta: float) -> void:
 		_tick_poison(delta)
 
 
-## ¿Este golpe es del golpe común? (atacando hace poco y sin habilidades recientes)
-func is_basic_hit() -> bool:
-	var now: float = Time.get_ticks_msec() / 1000.0
-	return now - _last_attack_input < 0.6 and now - _last_skill_input > 0.8
+## Multiplicador de daño de las reliquias para este golpe (además de las estadísticas).
+func damage_multiplier_for(_info: DamageInfo) -> float:
+	return 1.0
+
+
+## Daño fijo que suman las reliquias a la base de cada golpe de ese tipo.
+func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
+	var bonus: float = 0.0
+	# Espada sedienta: las habilidades pegan 10 más (30 después de 50 muertes).
+	if kind == DamageInfo.Kind.ABILITY and has(&"espada_sedienta"):
+		bonus += 30.0 if RunState.get_bonus(player.slot.index, &"espada_kills") >= SWORD_KILLS else 10.0
+	return bonus
+
+
+## Mira encantada: las habilidades pueden hacer crítico (sin la reliquia, no).
+func abilities_can_crit() -> bool:
+	return has(&"mira_encantada")
 
 
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
@@ -90,8 +93,8 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 	var victim := target as Combatant
 	if victim == null or victim.team == DamageInfo.Team.PLAYERS:
 		return
-	var basic: bool = is_basic_hit() and not info.has_tag(&"tick") and not info.has_tag(&"echo") \
-			and not info.has_tag(&"proc")
+	var basic: bool = info.kind == DamageInfo.Kind.BASIC and not info.has_tag(&"tick") \
+			and not info.has_tag(&"echo") and not info.has_tag(&"proc")
 	if victim.health.is_dead:
 		_on_kill(victim)
 		return
@@ -126,13 +129,6 @@ func _on_kill(_victim: Combatant) -> void:
 			Events.floating_text_requested.emit(player.global_position + Vector3.UP * 3.0,
 					"¡Espada sedienta saciada! Las habilidades pegan +30", Color(1.0, 0.82, 0.3))
 			Sound.play("chest", -4.0, 0.0)
-
-
-## Espada sedienta: daño extra (plano) de las habilidades. Lo pide Enemy al recibir el golpe.
-func ability_flat_bonus() -> float:
-	if not has(&"espada_sedienta") or is_basic_hit():
-		return 0.0
-	return 30.0 if RunState.get_bonus(player.slot.index, &"espada_kills") >= SWORD_KILLS else 10.0
 
 
 func _execute(victim: Combatant) -> void:
@@ -226,7 +222,7 @@ func _on_hit_taken(info: DamageInfo) -> void:
 	var attacker := info.attacker as Combatant
 	if attacker == null or not is_instance_valid(attacker) or not attacker.is_targetable():
 		return
-	var reflected: DamageInfo = player.kit.make_hit(20.0)
+	var reflected: DamageInfo = player.kit.make_hit(20.0, DamageInfo.Kind.PROC)
 	reflected.is_crit = false
 	reflected.tags.append(&"reflect")
 	reflected.source = &"reliquia:escama_gronk"
@@ -250,7 +246,7 @@ func _chain_lightning(first: Node3D) -> void:
 		if next == null:
 			break
 		hit.append(next.receiver)
-		var info: DamageInfo = player.kit.make_hit(STATIK_CHAIN_DAMAGE)
+		var info: DamageInfo = player.kit.make_hit(STATIK_CHAIN_DAMAGE, DamageInfo.Kind.PROC)
 		info.is_melee = false
 		info.tags.append(&"tick")
 		info.source = &"reliquia:statik"
@@ -296,7 +292,7 @@ func _drop_kunai(at: Vector3) -> void:
 			mark.queue_free()
 		if not is_instance_valid(player):
 			return
-		var info: DamageInfo = player.kit.make_hit(35.0)
+		var info: DamageInfo = player.kit.make_hit(35.0, DamageInfo.Kind.PROC)
 		info.source = &"reliquia:kunai_repuesto"
 		info.origin = spot
 		info.is_melee = false

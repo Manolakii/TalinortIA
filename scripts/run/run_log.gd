@@ -124,7 +124,7 @@ static func source_of(info: DamageInfo) -> String:
 	var player := info.attacker as PlayerCharacter
 	if player != null and player.kit != null and player.kit.ult_active():
 		return ULTIMATE
-	if player != null and player.specials != null and player.specials.is_basic_hit():
+	if info.kind == DamageInfo.Kind.BASIC:
 		return BASIC
 	return ABILITIES
 

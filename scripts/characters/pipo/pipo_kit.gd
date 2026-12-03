@@ -73,7 +73,7 @@ func _fire() -> void:
 	basic_recovery = true
 	_shots += 1
 	var base: float = kd.blaster_damage * (1.0 + upgrade_value(&"pipo_blaster_reglamentado"))
-	var info: DamageInfo = make_hit(base * (1.0 + streak_bonus()))
+	var info: DamageInfo = make_hit(base * (1.0 + streak_bonus()), DamageInfo.Kind.BASIC)
 	# Precisión: en el cono angosto de la mira, más chance de crítico.
 	if not info.is_crit and _enemy_in_cone() and Combat.roll(cone_crit_chance() - player.crit_chance()):
 		info.is_crit = true

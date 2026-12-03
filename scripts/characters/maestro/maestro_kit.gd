@@ -237,7 +237,7 @@ func _update_bond() -> void:
 # --- Golpes compartidos por los dos cuerpos ---
 
 func _hit(source: Node3D, base: float) -> DamageInfo:
-	var info: DamageInfo = make_hit(base * _source_bonus(source), source)
+	var info: DamageInfo = make_hit(base * _source_bonus(source), DamageInfo.Kind.ABILITY, source)
 	return info
 
 

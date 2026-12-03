@@ -281,13 +281,14 @@ func _throw_rock() -> void:
 	if lucky_charges > 0:
 		lucky = true
 		lucky_charges -= 1
-	var info: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS, kd.rock_damage,
-			1.0 if lucky else player.crit_chance(), player.crit_multiplier())
+	var info: DamageInfo = make_hit(kd.rock_damage, DamageInfo.Kind.BASIC)
+	# El tiro de suerte siempre es crítico.
+	if lucky and not info.is_crit:
+		info.is_crit = true
+		info.amount *= player.crit_multiplier()
+		info.hitstop += Balance.combat.hitstop_crit_bonus
 	info.is_melee = false
 	info.knockback = 1.5
-	info.hitstop = Balance.combat.hitstop_light
-	if info.is_crit:
-		info.hitstop += Balance.combat.hitstop_crit_bonus
 	if lucky:
 		info.stun = kd.lucky_shot_stun
 		info.shake = Balance.combat.shake_light
@@ -406,8 +407,7 @@ func _claw_hit(index: int) -> void:
 	basic_recovery = true
 	var heavy: bool = index == 2
 	var direction: Vector3 = player.aim_direction
-	var info: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS,
-			kd.claw_damage[index], player.crit_chance(), player.crit_multiplier())
+	var info: DamageInfo = make_hit(kd.claw_damage[index], DamageInfo.Kind.BASIC)
 	var combat: CombatConfig = Balance.combat
 	info.knockback = 6.0 if heavy else 2.5
 	info.hitstop = combat.hitstop_heavy if heavy else combat.hitstop_light
@@ -451,8 +451,7 @@ func _slam() -> void:
 
 func _slam_land() -> void:
 	var center: Vector3 = player.global_position
-	var info: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS, kd.slam_damage,
-			player.crit_chance(), player.crit_multiplier())
+	var info: DamageInfo = make_hit(kd.slam_damage)
 	info.stun = kd.slam_stun
 	info.knockback = 7.0
 	info.hitstop = Balance.combat.hitstop_heavy
@@ -576,14 +575,12 @@ func _toss_land(victim: Enemy, landing: Vector3) -> void:
 	if is_instance_valid(victim):
 		victim.global_position = landing
 		victim.set_controlled(false)
-		var thrown: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS,
-				kd.toss_thrown_damage, player.crit_chance(), player.crit_multiplier())
+		var thrown: DamageInfo = make_hit(kd.toss_thrown_damage)
 		thrown.stun = kd.toss_knockdown
 		thrown.hitstop = combat.hitstop_heavy
 		thrown.tags.append(&"thrown")
 		victim.receive_hit(thrown)
-	var splash: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS,
-			kd.toss_splash_damage, player.crit_chance(), player.crit_multiplier())
+	var splash: DamageInfo = make_hit(kd.toss_splash_damage)
 	splash.origin = landing
 	splash.stun = kd.toss_knockdown
 	splash.knockback = 7.0

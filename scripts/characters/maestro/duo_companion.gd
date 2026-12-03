@@ -141,8 +141,8 @@ func stop(delta: float) -> void:
 
 
 ## Pega con los objetos del jugador.
-func outgoing_damage_multiplier() -> float:
-	return kit.player.outgoing_damage_multiplier() if kit != null else 1.0
+func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
+	return kit.player.outgoing_damage_multiplier(info) if kit != null else 1.0
 
 
 func can_be_targeted_by_enemies() -> bool:

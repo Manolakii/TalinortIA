@@ -81,6 +81,14 @@ func _physics_process(delta: float) -> void:
 			player.health.heal(player.health.max_health * _v(&"still_heal") * 0.5)
 
 
+## Daño fijo que se suma a la base de cada golpe. Catalizador de alma: a cada golpe de una
+## habilidad (no a los daños en el tiempo, ni a las torretas, ni a objetos y reliquias).
+func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
+	if kind == DamageInfo.Kind.ABILITY and stacks(&"ability_flat") > 0:
+		return _v(&"ability_flat")
+	return 0.0
+
+
 ## Daño extra contra este enemigo (lo pide Enemy al recibir un golpe del jugador).
 func damage_bonus_against(enemy: Combatant) -> float:
 	var bonus: float = 1.0
@@ -118,7 +126,7 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 
 
 func _proc_hit(amount: float, origin: Vector3, effect: StringName) -> DamageInfo:
-	var info: DamageInfo = player.kit.make_hit(amount)
+	var info: DamageInfo = player.kit.make_hit(amount, DamageInfo.Kind.PROC)
 	var item: GenericItem = item_for(effect)
 	info.source = StringName("objeto:%s" % (item.id if item != null else effect))
 	info.is_crit = false

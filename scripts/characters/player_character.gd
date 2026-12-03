@@ -446,13 +446,40 @@ func crit_multiplier() -> float:
 	return data.crit_multiplier + modifiers.crit_damage_bonus()
 
 
-## Lo usa Combatant al pegar: daño extra de objetos y mejoras.
-func outgoing_damage_multiplier() -> float:
-	# Daño de habilidades: todo lo que no es el golpe común.
-	var basic: bool = specials == null or specials.is_basic_hit()
-	if basic:
-		return modifiers.damage_multiplier() * (1.0 + modifiers.get_total(&"basic_damage"))
-	return modifiers.damage_multiplier() * (1.0 + modifiers.ability_damage())
+## Lo usa Combatant al pegar: daño extra de objetos y mejoras según el tipo de golpe. El "+% de
+## daño" sube todo; el del golpe común y el de habilidades, solo lo suyo.
+func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
+	var kind: DamageInfo.Kind = info.kind if info != null else DamageInfo.Kind.ABILITY
+	var mult: float = modifiers.damage_multiplier()
+	if specials != null:
+		mult *= specials.damage_multiplier_for(info)
+	match kind:
+		DamageInfo.Kind.BASIC:
+			return mult * (1.0 + modifiers.get_total(&"basic_damage"))
+		DamageInfo.Kind.ABILITY:
+			return mult * (1.0 + modifiers.ability_damage())
+	return mult
+
+
+## Daño fijo que se suma a la base de cada golpe de ese tipo (reliquias y objetos).
+func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
+	var bonus: float = 0.0
+	if specials != null:
+		bonus += specials.flat_damage_bonus(kind)
+	if item_effects != null:
+		bonus += item_effects.flat_damage_bonus(kind)
+	return bonus
+
+
+## Chance de crítico de un golpe de ese tipo: las habilidades no hacen crítico salvo con Mira
+## encantada; lo invocado y lo de objetos, nunca.
+func crit_chance_for(kind: DamageInfo.Kind) -> float:
+	match kind:
+		DamageInfo.Kind.BASIC:
+			return crit_chance()
+		DamageInfo.Kind.ABILITY:
+			return crit_chance() if specials != null and specials.abilities_can_crit() else 0.0
+	return 0.0
 
 
 ## Daño recibido con objetos (Escama), con tope.

@@ -196,7 +196,7 @@ func _fire() -> void:
 				var t: float = float(i) / maxf(pellets - 1, 1) - 0.5
 				var spread: float = deg_to_rad(t * kd.shotgun_spread_deg
 						+ Combat.rng.randf_range(-3.0, 3.0))
-				var info: DamageInfo = make_hit(kd.shotgun_damage * bonus)
+				var info: DamageInfo = make_hit(kd.shotgun_damage * bonus, DamageInfo.Kind.BASIC)
 				info.knockback = kd.shotgun_knockback * (1.0 + upgrade_value(&"croco_escopetazo"))
 				_shoot(info, player.aim_direction.rotated(Vector3.UP, spread), kd.shotgun_speed,
 						kd.shotgun_range)
@@ -205,7 +205,7 @@ func _fire() -> void:
 			Sound.play("gun_pistol", -6.0)
 			_attack_timer = kd.pistol_interval / attack_speed()
 			player.start_action(0.14, 0.8)
-			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")))
+			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")), DamageInfo.Kind.BASIC)
 			shot.knockback = kd.pistol_knockback
 			_shoot(shot, player.aim_direction, kd.pistol_speed, kd.pistol_range)
 			Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.6)
@@ -219,7 +219,7 @@ func _fire() -> void:
 
 func _rifle_bullet(bonus: float) -> void:
 	Sound.play("gun_rifle", -9.0)
-	var info: DamageInfo = make_hit(kd.rifle_damage * bonus)
+	var info: DamageInfo = make_hit(kd.rifle_damage * bonus, DamageInfo.Kind.BASIC)
 	# Puntería de rifle: más chance de crítico (se vuelve a tirar con la chance nueva).
 	var extra_crit: float = upgrade_value(&"croco_punteria_rifle")
 	if extra_crit > 0.0 and not info.is_crit and Combat.roll(extra_crit):
@@ -327,7 +327,7 @@ func do_dodge() -> void:
 func _decoy_shot(decoy: Node3D, target: Hurtbox) -> void:
 	if not is_instance_valid(player):
 		return
-	var info: DamageInfo = make_hit(kd.pistol_damage * kd.gunslinger_damage_ratio)
+	var info: DamageInfo = make_hit(kd.pistol_damage * kd.gunslinger_damage_ratio, DamageInfo.Kind.SUMMON)
 	info.is_melee = false
 	info.knockback = kd.pistol_knockback * 0.5
 	var direction: Vector3 = target.global_position - decoy.global_position
@@ -368,7 +368,7 @@ func _update_rail(delta: float) -> void:
 	_rail_tick -= delta
 	if _rail_tick <= 0.0:
 		_rail_tick += kd.rail_tick
-		var info: DamageInfo = make_hit(kd.rail_dps * kd.rail_tick)
+		var info: DamageInfo = make_tick(kd.rail_dps * kd.rail_tick)
 		info.is_melee = false
 		info.hitstop = 0.0
 		info.tags.append(&"tick")

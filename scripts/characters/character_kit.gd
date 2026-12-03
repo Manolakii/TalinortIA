@@ -259,14 +259,31 @@ func outgoing_multiplier() -> float:
 
 
 ## Arma un golpe de este jugador: crítico de sus datos, multiplicador del kit y hitstop liviano.
-## `source` es quien pega (por defecto el jugador; el compañero del dúo pega con su cuerpo).
-func make_hit(base_damage: float, source: Node3D = null) -> DamageInfo:
+## `kind` dice qué es (pedido del grupo, 2026-12-03): solo el golpe común puede ser crítico (las
+## habilidades, únicamente con la reliquia Mira encantada) y cada tipo suma su daño fijo extra
+## (Catalizador de alma en habilidades; KingSlayer y Tótem cerámico en el golpe común).
+## `source` es quien pega (por defecto el jugador).
+func make_hit(base_damage: float, kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY,
+		source: Node3D = null) -> DamageInfo:
+	var flat: float = player.flat_damage_bonus(kind) if base_damage > 0.0 else 0.0
 	var info: DamageInfo = Combat.make_hit(source if source != null else player,
-			DamageInfo.Team.PLAYERS, base_damage * outgoing_multiplier(), player.crit_chance(),
-			player.crit_multiplier())
+			DamageInfo.Team.PLAYERS, (base_damage + flat) * outgoing_multiplier(),
+			player.crit_chance_for(kind), player.crit_multiplier())
+	info.kind = kind
 	info.hitstop = Balance.combat.hitstop_light
 	if info.is_crit:
 		info.hitstop += Balance.combat.hitstop_crit_bonus
+	return info
+
+
+## Golpe de daño en el tiempo (zonas, quemaduras, venenos, el Riel): cuenta como habilidad para los
+## bonus en porcentaje, pero no suma daño fijo por golpe ni hace crítico.
+func make_tick(amount: float, kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY) -> DamageInfo:
+	var info: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS,
+			amount * outgoing_multiplier(), 0.0, 1.0)
+	info.kind = kind
+	info.hitstop = 0.0
+	info.tags.append(&"tick")
 	return info
 
 

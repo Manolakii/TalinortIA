@@ -172,12 +172,13 @@ func _hit_each(targets: Array[Hurtbox], base: float, setup: Callable = Callable(
 	var origin: Vector3 = from as Vector3 if from != null else player.global_position
 	var landed: int = 0
 	for hurtbox: Hurtbox in targets:
-		var info: DamageInfo = make_hit(base)
+		var info: DamageInfo = make_hit(base, DamageInfo.Kind.BASIC if is_basic else DamageInfo.Kind.ABILITY)
 		info.origin = origin
 		var from_behind: bool = _is_behind(hurtbox, origin)
 		if from_behind and has_upgrade(&"agucci_espalda_letal"):
 			info.amount *= 1.0 + upgrade_value(&"agucci_espalda_letal")
-		if is_lucid() and from_behind and not info.is_crit:
+		# Las habilidades no hacen crítico (pedido del grupo, 2026-12-03): solo el golpe común.
+		if is_basic and is_lucid() and from_behind and not info.is_crit:
 			info.is_crit = true
 			info.amount *= player.crit_multiplier()
 			info.hitstop += Balance.combat.hitstop_crit_bonus
@@ -290,7 +291,7 @@ func _uzi_bullet(i: int) -> void:
 	basic_recovery = true
 	var t: float = float(i) / maxf(_uzi_bullets() - 1, 1) - 0.5
 	var direction: Vector3 = player.aim_direction.rotated(Vector3.UP, deg_to_rad(t * kd.uzi_spread_deg))
-	var info: DamageInfo = make_hit(kd.uzi_damage)
+	var info: DamageInfo = make_hit(kd.uzi_damage, DamageInfo.Kind.BASIC)
 	info.is_melee = false
 	_projectiles.fire(player.global_position + Vector3.UP * 1.1 + direction * 0.5, direction,
 			kd.uzi_speed, kd.uzi_range, 0.2, info, DamageInfo.Team.ENEMIES, _on_uzi_hit)
@@ -621,7 +622,7 @@ func _auto_attack() -> void:
 	if targets.is_empty():
 		return
 	Fx.ring_burst(_world(), player.global_position, kd.possession_auto_radius, SHADOW_COLOR, 0.2)
-	var dealt: float = _deal_and_sum(targets, kd.possession_auto_damage)
+	var dealt: float = _deal_and_sum(targets, kd.possession_auto_damage, &"", DamageInfo.Kind.BASIC)
 	player.health.heal(dealt * (kd.possession_lifesteal + upgrade_value(&"agucci_banquete")))
 
 
@@ -688,10 +689,11 @@ func _update_embrace(delta: float) -> void:
 		player.health.heal(dealt * kd.possession_skill_heal)
 
 
-func _deal_and_sum(targets: Array[Hurtbox], base: float, tag: StringName = &"") -> float:
+func _deal_and_sum(targets: Array[Hurtbox], base: float, tag: StringName = &"",
+		kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY) -> float:
 	var total: float = 0.0
 	for hurtbox: Hurtbox in targets:
-		var info: DamageInfo = make_hit(base)
+		var info: DamageInfo = make_hit(base, kind) if tag != &"tick" else make_tick(base)
 		info.hitstop = 0.03
 		if tag != &"":
 			info.tags.append(tag)
@@ -842,7 +844,7 @@ func _poison_tick(target: Node3D) -> void:
 	var victim := target as Combatant
 	if not is_instance_valid(victim) or not victim.is_targetable():
 		return
-	var info: DamageInfo = make_hit(upgrade_value(&"agucci_kunai_veneno", 10.0))
+	var info: DamageInfo = make_tick(upgrade_value(&"agucci_kunai_veneno", 10.0))
 	info.hitstop = 0.0
 	info.is_melee = false
 	info.tags.append(&"tick")

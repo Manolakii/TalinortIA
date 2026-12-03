@@ -3,9 +3,14 @@ extends RefCounted
 ## Un golpe: cuánto pega, de dónde viene y qué efectos tiene.
 
 enum Team { PLAYERS, ENEMIES }
+## Qué tipo de golpe es (pedido del grupo, 2026-12-03). Decide qué bonus de daño lo suben y si
+## puede ser crítico: el golpe común sí; las habilidades no (salvo con Mira encantada); lo que
+## invoca una habilidad (torretas) y lo que sale de objetos y reliquias, tampoco.
+enum Kind { BASIC, ABILITY, SUMMON, PROC }
 
 var amount: float = 0.0
 var is_crit: bool = false
+var kind: Kind = Kind.ABILITY
 var attacker: Node3D
 var attacker_team: Team = Team.PLAYERS
 ## Desde dónde viene el golpe (para saber si fue por la espalda y hacia dónde empuja).
@@ -30,6 +35,7 @@ func clone() -> DamageInfo:
 	var copy := DamageInfo.new()
 	copy.amount = amount
 	copy.is_crit = is_crit
+	copy.kind = kind
 	# Si el que tiró el golpe ya murió (una bala en el aire de un enemigo muerto), sin atacante:
 	# asignar uno borrado rompía el clon (lo encontró el benchmark, 2026-11-26).
 	copy.attacker = attacker if is_instance_valid(attacker) else null
@@ -49,6 +55,10 @@ func clone() -> DamageInfo:
 func push_direction(target: Vector3) -> Vector3:
 	var flat := Vector3(target.x - origin.x, 0.0, target.z - origin.z)
 	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+func is_basic() -> bool:
+	return kind == Kind.BASIC
 
 
 func has_tag(tag: StringName) -> bool:

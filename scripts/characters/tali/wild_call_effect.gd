@@ -152,7 +152,7 @@ func _poison(enemy: Combatant) -> void:
 		timer.timeout.connect(func() -> void:
 			if not is_instance_valid(enemy) or not enemy.is_targetable() or not is_instance_valid(kit):
 				return
-			var tick: DamageInfo = Combat.make_hit(kit.player, DamageInfo.Team.PLAYERS, 5.0, 0.0, 1.0)
+			var tick: DamageInfo = kit.make_tick(5.0)
 			tick.hitstop = 0.0
 			tick.tags.append(&"tick")
 			tick.origin = enemy.global_position
@@ -177,9 +177,7 @@ func _place_line_pieces(front_point: Vector3) -> void:
 
 func _make_hit(amount: float) -> DamageInfo:
 	var player: PlayerCharacter = kit.player
-	var info: DamageInfo = Combat.make_hit(player, DamageInfo.Team.PLAYERS, amount,
-			player.crit_chance(), player.crit_multiplier())
-	info.hitstop = Balance.combat.hitstop_light
+	var info: DamageInfo = kit.make_hit(amount)
 	info.is_melee = false
 	info.tags.append(&"wild_call")
 	# Marca para el Gronk Gigante: solo el Gronk del Llamado lo hace dudar (pedido del grupo).

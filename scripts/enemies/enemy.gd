@@ -373,9 +373,6 @@ func _modify_incoming(info: DamageInfo) -> void:
 		info.amount *= 1.2
 	if hitter != null and hitter.item_effects != null and not info.has_tag(&"proc"):
 		info.amount *= hitter.item_effects.damage_bonus_against(self)
-	# Espada sedienta (reliquia): las habilidades pegan un poco más (plano).
-	if hitter != null and hitter.specials != null and not info.has_tag(&"proc") and not info.has_tag(&"tick"):
-		info.amount += hitter.specials.ability_flat_bonus()
 	# Ojo de cazador (mejora del Croco): más daño al élite con Recompensa.
 	if has_bounty and hitter != null and hitter.kit is CrocoKit:
 		info.amount *= 1.0 + hitter.kit.upgrade_value(&"croco_ojo_cazador")

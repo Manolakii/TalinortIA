@@ -54,7 +54,7 @@ func _swipe() -> void:
 	var direction: Vector3 = player.aim_direction
 	# Kit de Yole "Aplauso sísmico": pega a todo alrededor, un poco menos fuerte.
 	var seismic: bool = has_upgrade(&"champaka_aplauso_sismico")
-	var info: DamageInfo = make_hit(kd.clap_damage * (kd.seismic_damage_ratio if seismic else 1.0))
+	var info: DamageInfo = make_hit(kd.clap_damage * (kd.seismic_damage_ratio if seismic else 1.0), DamageInfo.Kind.BASIC)
 	info.knockback = kd.swipe_knockback
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.4
@@ -90,7 +90,7 @@ func swipe_range() -> float:
 
 func _ground_wave(center: Vector3) -> void:
 	if has_upgrade(&"champaka_onda_fuerte"):
-		var info: DamageInfo = make_hit(upgrade_value(&"champaka_onda_fuerte"))
+		var info: DamageInfo = make_hit(upgrade_value(&"champaka_onda_fuerte"), DamageInfo.Kind.BASIC)
 		info.origin = center
 		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, kd.wave_radius))
 	for hurtbox: Hurtbox in CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, kd.wave_radius):

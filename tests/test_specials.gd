@@ -73,8 +73,7 @@ func test_statik_charges_walking_and_chains() -> void:
 	assert_eq(_player.specials.statik, 100.0, "Caminando se llena")
 	var first := enemy_at(Vector3(30, 0, -1.5), 1000.0)
 	var second := enemy_at(Vector3(32, 0, -1.5), 1000.0)
-	_player.specials._last_attack_input = Time.get_ticks_msec() / 1000.0
-	_player.specials._on_hit_landed(_player.kit.make_hit(10.0), first)
+	_player.specials._on_hit_landed(_player.kit.make_hit(10.0, DamageInfo.Kind.BASIC), first)
 	assert_lt(second.health.current, 1000.0, "El rayo salta a otro")
 	assert_eq(_player.specials.statik, 0.0)
 
