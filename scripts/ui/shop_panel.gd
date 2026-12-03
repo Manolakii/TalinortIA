@@ -72,6 +72,13 @@ func _physics_process(delta: float) -> void:
 func choose(index: int) -> void:
 	var row: Dictionary = _rows[index]
 	match row["kind"]:
+		&"mimic":
+			RunState.mimic[player.slot.index] = String(row["id"])
+			Events.loadout_changed.emit(player.slot.index)
+			Sound.play("ui_confirm", 0.0, 0.0)
+			_say("¡Listo! Ahora tenés dos. Bueno, uno y medio. Bueno, dos.")
+			_build_rows()
+			_refresh()
 		&"leave":
 			close()
 		&"reroll":
@@ -122,6 +129,13 @@ func _roll() -> void:
 	_build_rows()
 
 
+## Tiene el Mímico y todavía no eligió qué copia (y hay algo para copiar).
+func _picking_mimic() -> bool:
+	var index: int = player.slot.index
+	return RunState.has_special(index, &"mimico") and RunState.mimic.get(index, "") == "" \
+			and not player.mimic_options().is_empty()
+
+
 func reroll_price() -> int:
 	return Balance.shop.reroll_base + Balance.shop.reroll_step * int(_state().get("rerolls", 0))
 
@@ -130,6 +144,15 @@ func _build_rows() -> void:
 	var state: Dictionary = _state()
 	var sold: Array = state.get("sold", [])
 	_rows.clear()
+	# Mímico recién conseguido: primero elegís qué copia.
+	if _picking_mimic():
+		for option: Dictionary in player.mimic_options():
+			_rows.append({"kind": &"mimic", "id": option["key"], "price": 0,
+					"label": "Copiar: %s" % option["title"], "desc": option["description"],
+					"color": option["color"], "sold": false})
+		if not _rows.is_empty():
+			_selected = mini(_selected, _rows.size() - 1)
+			return
 	for id: Variant in state.get("items", []):
 		var item: SpecialItem = Balance.shop.get_item(id)
 		if item == null:

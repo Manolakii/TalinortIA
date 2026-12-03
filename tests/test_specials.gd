@@ -333,3 +333,23 @@ func test_bamba_drink_shields_at_room_start() -> void:
 	_give(&"trago_bamba")
 	_player.specials.start_room()
 	assert_almost_eq(_player.health.shield, 6.0, 0.01)
+
+
+func test_mimic_copies_a_stat_item_with_its_level() -> void:
+	RunState.add_item(0, &"cuerno_de_gronk")
+	RunState.add_item(0, &"cuerno_de_gronk")
+	_give(&"mimico")
+	var keys: Array = _player.mimic_options().map(func(o: Dictionary) -> String: return o["key"])
+	assert_true(keys.has("objeto:cuerno_de_gronk"))
+	RunState.mimic[0] = "objeto:cuerno_de_gronk"
+	_player.rebuild_modifiers()
+	assert_almost_eq(_player.modifiers.get_total(&"damage"), 0.15, 0.0001, "Lv 2 (7,5%) dos veces")
+
+
+func test_giant_armor_hits_harder_and_reaches_farther() -> void:
+	_give(&"armadura_gigante")
+	_player.rebuild_modifiers()
+	assert_almost_eq(_player.outgoing_damage_multiplier(), 1.6, 0.0001)
+	assert_eq(_player.reach_multiplier(), 1.5)
+	assert_almost_eq(_player.visual.scale.x, 2.0, 0.001, "El doble de grande")
+	assert_almost_eq(_player.modifiers.move_speed_multiplier(), 0.8, 0.0001)

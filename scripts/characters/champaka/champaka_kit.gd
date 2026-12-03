@@ -85,7 +85,7 @@ func _swipe() -> void:
 
 
 func swipe_range() -> float:
-	return kd.swipe_range * (1.0 + upgrade_value(&"champaka_manos_oso"))
+	return kd.swipe_range * (1.0 + upgrade_value(&"champaka_manos_oso")) * player.reach_multiplier()
 
 
 func _ground_wave(center: Vector3) -> void:

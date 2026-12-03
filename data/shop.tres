@@ -476,9 +476,31 @@ amount = 0.0
 stat2 = &""
 amount2 = 0.0
 
+[sub_resource type="Resource" id="s_43"]
+script = ExtResource("2")
+id = &"mimico"
+display_name = "Mímico"
+description = "Copia un objeto o una reliquia que ya tengas (vos elegís cuál), con su nivel"
+rarity = 2
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_44"]
+script = ExtResource("2")
+id = &"armadura_gigante"
+display_name = "Armadura del gigante"
+description = "Sos el doble de grande y tus golpes llegan más lejos. Pegás 60% más con todo, pero te movés 20% más lento"
+rarity = 3
+stat = &"move_speed"
+amount = -0.2
+stat2 = &""
+amount2 = 0.0
+
 [resource]
 script = ExtResource("1")
-items = Array[ExtResource("2")]([SubResource("s_0"), SubResource("s_1"), SubResource("s_2"), SubResource("s_3"), SubResource("s_4"), SubResource("s_5"), SubResource("s_6"), SubResource("s_7"), SubResource("s_8"), SubResource("s_9"), SubResource("s_10"), SubResource("s_11"), SubResource("s_12"), SubResource("s_13"), SubResource("s_14"), SubResource("s_15"), SubResource("s_16"), SubResource("s_17"), SubResource("s_18"), SubResource("s_19"), SubResource("s_20"), SubResource("s_21"), SubResource("s_22"), SubResource("s_23"), SubResource("s_24"), SubResource("s_25"), SubResource("s_26"), SubResource("s_27"), SubResource("s_28"), SubResource("s_29"), SubResource("s_30"), SubResource("s_31"), SubResource("s_32"), SubResource("s_33"), SubResource("s_34"), SubResource("s_35"), SubResource("s_36"), SubResource("s_37"), SubResource("s_38"), SubResource("s_39"), SubResource("s_40"), SubResource("s_41"), SubResource("s_42")])
+items = Array[ExtResource("2")]([SubResource("s_0"), SubResource("s_1"), SubResource("s_2"), SubResource("s_3"), SubResource("s_4"), SubResource("s_5"), SubResource("s_6"), SubResource("s_7"), SubResource("s_8"), SubResource("s_9"), SubResource("s_10"), SubResource("s_11"), SubResource("s_12"), SubResource("s_13"), SubResource("s_14"), SubResource("s_15"), SubResource("s_16"), SubResource("s_17"), SubResource("s_18"), SubResource("s_19"), SubResource("s_20"), SubResource("s_21"), SubResource("s_22"), SubResource("s_23"), SubResource("s_24"), SubResource("s_25"), SubResource("s_26"), SubResource("s_27"), SubResource("s_28"), SubResource("s_29"), SubResource("s_30"), SubResource("s_31"), SubResource("s_32"), SubResource("s_33"), SubResource("s_34"), SubResource("s_35"), SubResource("s_36"), SubResource("s_37"), SubResource("s_38"), SubResource("s_39"), SubResource("s_40"), SubResource("s_41"), SubResource("s_42"), SubResource("s_43"), SubResource("s_44")])
 rarity_prices = Array[int]([62, 150, 400, 600])
 visit_chances = Array[PackedFloat32Array]([PackedFloat32Array(0.6, 0.27, 0.08, 0.05), PackedFloat32Array(0.45, 0.35, 0.1, 0.1), PackedFloat32Array(0.35, 0.38, 0.12, 0.15)])
 stock_size = 4

@@ -407,6 +407,7 @@ func rebuild_modifiers() -> void:
 			modifiers.add(relic.stat, relic.amount)
 		if relic.stat2 != &"":
 			modifiers.add(relic.stat2, relic.amount2)
+	_add_mimic_copy(owned)
 	for upgrade_id: Variant in RunState.get_upgrades(slot.index):
 		var upgrade: CharacterUpgrade = Balance.upgrades.get_upgrade(upgrade_id)
 		if upgrade != null and upgrade.stat != &"":
@@ -429,11 +430,74 @@ func rebuild_modifiers() -> void:
 	var feather: GenericItem = ItemEffects.item_for(&"extra_dodge")
 	if feather != null and item_stacks(&"extra_dodge") > 0:
 		kit.dodge_cooldown.max_charges += int(feather.value_at(item_stacks(&"extra_dodge")))
+	_apply_giant()
 	var ratio: float = health.ratio() if health.max_health > 0.0 else 1.0
 	health.max_health = kit.base_max_health() + modifiers.max_health_bonus()
 	health.current = clampf(health.max_health * ratio, 0.0, health.max_health) \
 			if not health.is_dead else 0.0
 	health.changed.emit(health.current, health.max_health)
+
+
+## Mímico (reliquia): suma otra vez lo que da el objeto o la reliquia copiados (con su nivel).
+func _add_mimic_copy(owned: Array) -> void:
+	if not RunState.has_special(slot.index, &"mimico"):
+		return
+	var copy: String = RunState.mimic.get(slot.index, "")
+	if copy.begins_with("objeto:"):
+		var item: GenericItem = Balance.generic_items.get_item(StringName(copy.trim_prefix("objeto:")))
+		if item != null and item.effect == &"" and owned.has(item.id):
+			modifiers.add(item.stat, item.value_at(mini(owned.count(item.id), item.max_level())))
+	elif copy.begins_with("reliquia:"):
+		var relic: SpecialItem = Balance.shop.get_item(StringName(copy.trim_prefix("reliquia:")))
+		if relic != null and RunState.has_special(slot.index, relic.id):
+			if relic.stat != &"":
+				modifiers.add(relic.stat, relic.amount)
+			if relic.stat2 != &"":
+				modifiers.add(relic.stat2, relic.amount2)
+
+
+## Lo que se puede copiar con el Mímico: objetos y reliquias que suman estadísticas (no las
+## malditas, ni el Mímico). Devuelve [{key, title, description}].
+func mimic_options() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var owned: Array = RunState.get_items(slot.index)
+	var seen: Array = []
+	for item_id: Variant in owned:
+		if seen.has(item_id):
+			continue
+		seen.append(item_id)
+		var item: GenericItem = Balance.generic_items.get_item(item_id)
+		if item == null or item.effect != &"":
+			continue
+		var level: int = mini(owned.count(item_id), item.max_level())
+		result.append({"key": "objeto:%s" % item.id, "title": item.title_at(level),
+				"description": item.describe(level), "color": GenericItem.RARITY_COLORS[item.rarity]})
+	for relic_id: Variant in RunState.get_specials(slot.index):
+		var relic: SpecialItem = Balance.shop.get_item(relic_id)
+		if relic == null or relic.stat == &"" or relic.rarity == SpecialItem.Rarity.CURSED:
+			continue
+		result.append({"key": "reliquia:%s" % relic.id, "title": relic.display_name,
+				"description": relic.description, "color": SpecialItem.RARITY_COLORS[relic.rarity]})
+	return result
+
+
+## Armadura del gigante (reliquia): el doble de grande y los golpes cuerpo a cuerpo llegan más lejos.
+const GIANT_SCALE := 2.0
+const GIANT_REACH := 1.5
+
+
+func is_giant() -> bool:
+	return slot != null and RunState.has_special(slot.index, &"armadura_gigante")
+
+
+## Alcance de los golpes cuerpo a cuerpo (lo usan los kits).
+func reach_multiplier() -> float:
+	return GIANT_REACH if is_giant() else 1.0
+
+
+func _apply_giant() -> void:
+	if visual != null:
+		visual.scale = Vector3.ONE * (GIANT_SCALE if is_giant() else 1.0)
 
 
 ## Copias de un objeto con efecto (por su `effect`).
@@ -454,6 +518,9 @@ func crit_multiplier() -> float:
 func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
 	var kind: DamageInfo.Kind = info.kind if info != null else DamageInfo.Kind.ABILITY
 	var mult: float = modifiers.damage_multiplier()
+	# Armadura del gigante (reliquia): +60% con todo.
+	if is_giant():
+		mult *= 1.6
 	# Bombito de Birig Bamba (reliquia de un aliado): +10% de daño un rato.
 	if status.has(StatusEffects.BOMBITO):
 		mult *= 1.1

@@ -705,7 +705,7 @@ func _fury_duration() -> float:
 
 
 func _claw_range() -> float:
-	return kd.claw_range * (1.0 + upgrade_value(&"tali_zarpazo_largo"))
+	return kd.claw_range * (1.0 + upgrade_value(&"tali_zarpazo_largo")) * player.reach_multiplier()
 
 
 func _nearest_other_enemy(exclude: Node3D, max_distance: float) -> Hurtbox:

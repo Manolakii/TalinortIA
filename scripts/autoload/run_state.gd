@@ -60,6 +60,8 @@ var party: Dictionary[int, Dictionary] = {}
 var shop_state: Dictionary[int, Dictionary] = {}
 ## Mazo de boletos de la Mystery Box de cada jugador (ver ShopConfig.draw_box).
 var box_bags: Dictionary[int, Array] = {}
+## Mímico (reliquia): qué copia cada jugador ("objeto:<id>" o "reliquia:<id>").
+var mimic: Dictionary[int, String] = {}
 ## Fuente: quién ya se curó en esta visita.
 var fountain_used: Array[int] = []
 ## Para la McoinIA al terminar (GDD): escenarios superados, élites y bosses derrotados.
@@ -106,6 +108,7 @@ func start_run(new_seed: int = 0) -> void:
 	party.clear()
 	shop_state.clear()
 	box_bags.clear()
+	mimic.clear()
 	fountain_used.clear()
 	scenarios_cleared = 0
 	elites_killed = 0

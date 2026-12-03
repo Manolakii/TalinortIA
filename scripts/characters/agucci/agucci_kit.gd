@@ -227,7 +227,7 @@ func _cut(index: int) -> void:
 	Sound.play("swing", -8.0)
 	basic_recovery = true
 	var direction: Vector3 = player.aim_direction
-	var reach: float = kd.cut_range * (1.0 + upgrade_value(&"agucci_corte_largo"))
+	var reach: float = kd.cut_range * (1.0 + upgrade_value(&"agucci_corte_largo")) * player.reach_multiplier()
 	Fx.slash(_world(), player.global_position, direction, reach, kd.cut_angle_deg,
 			player.slot.color, 0.1)
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
@@ -244,7 +244,7 @@ func _kick() -> void:
 	Sound.play("swing_heavy", -7.0)
 	basic_recovery = true
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
-			player.global_position, player.aim_direction, kd.kick_range, kd.kick_angle_deg)
+			player.global_position, player.aim_direction, kd.kick_range * player.reach_multiplier(), kd.kick_angle_deg)
 	if _hit_each(targets, kd.kick_damage * (1.0 + upgrade_value(&"agucci_patada_fuerte")), _setup_kick) > 0:
 		player.freeze(Balance.combat.hitstop_light)
 
