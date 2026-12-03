@@ -310,3 +310,21 @@ func test_roar_gives_shield_with_upgrade() -> void:
 	RunState.add_upgrade(0, &"tali_revoleo_escudo")
 	kit._roar()
 	assert_almost_eq(_player.health.shield, 20.0, 0.01, "Rugido blindado Lv 1: 20")
+
+
+func test_spirit_accelerator_spins_then_throws_where_you_aim() -> void:
+	var kit := _player.kit as TaliKit
+	RunState.add_special(0, &"acelerador_espiritual")
+	kit._enter_fury()
+	var victim: TalinorteanoCegado = _enemy_at(Vector3(0, 0, -1.5))
+	victim.health.setup(1000.0)
+	var bystander: TalinorteanoCegado = _enemy_at(Vector3(1.5, 0, 0.5))
+	bystander.health.setup(1000.0)
+	_slot.input._held[PlayerInput.Action.ULTIMATE] = true
+	assert_true(kit._toss())
+	for i: int in 40:
+		kit._tick(1.0 / 60.0)
+	assert_lt(bystander.health.current, 1000.0, "Gira pegando a los de alrededor")
+	_slot.input._held[PlayerInput.Action.ULTIMATE] = false
+	kit._tick(1.0 / 60.0)
+	assert_null(kit._spin_victim, "Al soltar, lo revolea")

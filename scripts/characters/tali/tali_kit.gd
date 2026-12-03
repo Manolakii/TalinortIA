@@ -13,6 +13,11 @@ const CALL_TEXTS: Array[String] = ["¡Pájaros!", "¡Bichos!", "¡UN GRONK!"]
 const AURA_SHADER: Shader = preload("res://assets/shaders/fury_aura.gdshader")
 
 ## Duración total de la Furia actual (para la barra del HUD).
+## Acelerador Espiritual (reliquia): Revoleo con giro.
+const SPIN_MAX_TIME := 3.0
+const SPIN_DPS := 60.0
+const SPIN_TICK := 0.5
+const SPIN_RADIUS := 2.6
 ## Impacto sucesivo: cuánto avanza el enemigo en cada rebote.
 const TOSS_BOUNCE_DISTANCE := 2.5
 
@@ -71,6 +76,8 @@ func _tick(delta: float) -> void:
 			_combo_index = 0
 	if _charging:
 		_update_charge()
+	if is_instance_valid(_spin_victim):
+		_update_spin(delta)
 	if not player.is_dodging():
 		_stumbling = false
 		_charging = false
@@ -563,6 +570,10 @@ func _toss() -> bool:
 		player.face_aim_now()
 	_fury_time += kd.toss_fury_extension
 	_say("¡Revoleo!", FURY_COLOR.lightened(0.3), 1.3)
+	# Acelerador Espiritual (reliquia): mientras mantenés la definitiva, gira pegando y elegís dónde cae.
+	if RunState.has_special(player.slot.index, &"acelerador_espiritual"):
+		_start_spin(victim)
+		return true
 
 	var above_head: Vector3 = player.global_position + Vector3.UP * 2.3
 	var landing: Vector3 = _toss_landing()
@@ -588,6 +599,97 @@ func _biggest_enemy_near() -> Enemy:
 				and enemy.health.max_health > best.health.max_health):
 			best = enemy
 	return best
+
+
+# --- Acelerador Espiritual: Revoleo con giro ---
+
+var _spin_victim: Enemy
+var _spin_time: float = 0.0
+var _spin_tick: float = 0.0
+var _spin_marker: MeshInstance3D
+
+
+func _start_spin(victim: Enemy) -> void:
+	_spin_victim = victim
+	_spin_time = 0.0
+	_spin_tick = 0.0
+	player.start_action(SPIN_MAX_TIME + 0.2, 0.0)
+	var lift: Tween = player.create_tween()
+	lift.tween_property(victim, "global_position", player.global_position + Vector3.UP * 2.3, 0.18)
+	if _spin_marker == null:
+		_spin_marker = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = kd.toss_splash_radius - 0.1
+		torus.outer_radius = kd.toss_splash_radius
+		_spin_marker.mesh = torus
+		_spin_marker.material_override = Fx.flat_material(FURY_COLOR, 1.0)
+		_spin_marker.top_level = true
+		_spin_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		player.add_child(_spin_marker)
+	_spin_marker.visible = true
+
+
+func _update_spin(delta: float) -> void:
+	_spin_time += delta
+	player.start_action(0.2, 0.0)
+	player.visual.rotation.y += delta * 18.0
+	var victim: Enemy = _spin_victim
+	var orbit: float = _spin_time * 18.0
+	victim.global_position = player.global_position + Vector3(cos(orbit) * 1.3, 1.6, sin(orbit) * 1.3)
+	var landing: Vector3 = _spin_landing()
+	_spin_marker.global_position = landing + Vector3.UP * 0.06
+	# Pega a los de alrededor mientras gira.
+	_spin_tick -= delta
+	if _spin_tick <= 0.0:
+		_spin_tick = SPIN_TICK
+		var info: DamageInfo = make_hit(SPIN_DPS * SPIN_TICK)
+		info.knockback = 3.0
+		info.hitstop = 0.0
+		var targets: Array[Hurtbox] = []
+		for hurtbox: Hurtbox in CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
+				player.global_position, SPIN_RADIUS):
+			if hurtbox.receiver != victim:
+				targets.append(hurtbox)
+		Combat.deliver(info, targets)
+		Fx.ring_burst(_world(), player.global_position, SPIN_RADIUS, FURY_COLOR, 0.2)
+	var released: bool = not player.slot.input.is_held(PlayerInput.Action.ULTIMATE)
+	if _spin_time >= SPIN_MAX_TIME:
+		# Se pasó: no lo revolea, lo suelta mareado al lado.
+		_end_spin()
+		victim.global_position = Vector3(player.global_position.x + 1.0, 0.0, player.global_position.z)
+		victim.set_controlled(false)
+		_say("¡Uy, se me resbaló!", Color(0.85, 0.85, 0.9))
+	elif released and _spin_time > 0.2:
+		_end_spin()
+		var throw: Tween = player.create_tween()
+		throw.tween_property(victim, "global_position", landing, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		throw.tween_callback(func() -> void:
+			if is_instance_valid(victim):
+				_toss_land(victim, landing, int(upgrade_value(&"tali_rugido_profundo"))))
+
+
+func _end_spin() -> void:
+	_spin_victim = null
+	player.visual.rotation.y = 0.0
+	player.end_action()
+	if _spin_marker != null:
+		_spin_marker.visible = false
+
+
+## Dónde va a caer: donde apunta (mouse o stick derecho), hasta el alcance del Revoleo y sin
+## atravesar paredes.
+func _spin_landing() -> Vector3:
+	var from: Vector3 = player.global_position
+	var offset: Vector3 = player.aim_point - from
+	offset.y = 0.0
+	offset = offset.limit_length(kd.toss_distance)
+	var low := Vector3(from.x, 1.0, from.z)
+	var query := PhysicsRayQueryParameters3D.create(low, low + offset, 1 | 512)
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
+	var landing: Vector3 = from + offset
+	if not hit.is_empty():
+		landing = (hit["position"] as Vector3) - offset.normalized() * 0.8
+	return Vector3(landing.x, 0.0, landing.z)
 
 
 ## Hacia donde apunta, sin atravesar paredes.
