@@ -1,8 +1,9 @@
 class_name StampedeEvent
 extends Node3D
 ## Evento "La estampida" (reemplaza al barranco, pedido del grupo). Durante un rato pasan manadas
-## de Gronks por carriles que cruzan la sala, cada vez más seguidas. Pedido del grupo: sin aviso
-## naranja (aparecen corriendo desde afuera, con temblor), carriles en toda la sala (también por
+## de Gronks por carriles que cruzan la sala, cada vez más seguidas. 2026-12-03, pedido del grupo:
+## cada carril se avisa en el piso (naranja, como los ataques) antes de que entre la manada,
+## porque sin aviso no se llegaba a esquivar. Carriles en toda la sala (también por
 ## las esquinas y a veces justo por donde está alguien), de costado y de arriba a abajo desde el
 ## principio, y muchas veces de a dos. Se gana aguantando sin que caiga nadie (LORE: la
 ## invasión de los Pipos se ganó con una estampida pedida por error).
@@ -85,8 +86,15 @@ func _launch_herd(any_direction: bool = true) -> void:
 		from = to
 		to = temp
 	var direction: Vector3 = (to - from).normalized()
+	# Aviso a lo largo de todo el carril: se ve desde cualquier lado de la sala.
+	var warning := Telegraph.new()
+	add_child(warning)
+	warning.global_position = Vector3(from.x, 0.0, from.z)
+	warning.rotation.y = atan2(-direction.x, -direction.z)
+	warning.show_rect(from.distance_to(to), _config.stampede_width, _config.stampede_warning)
 	_herds.append({"from": from, "to": to, "dir": direction, "bodies": _build_gronks(direction),
-			"pos": from - direction * _config.stampede_lead, "hit": []})
+			"pos": from - direction * _config.stampede_lead, "hit": [], "wait": _config.stampede_warning,
+			"warning": warning})
 	Events.camera_shake_requested.emit(0.15)
 	Sound.play("roar", -10.0)
 
@@ -103,6 +111,15 @@ func _random_player() -> Node3D:
 func _move_herds(delta: float) -> void:
 	for i: int in range(_herds.size() - 1, -1, -1):
 		var herd: Dictionary = _herds[i]
+		if herd["wait"] > 0.0:
+			# Esperan afuera de la sala mientras dura el aviso.
+			var waiting_bodies: Array = herd["bodies"]
+			for j: int in waiting_bodies.size():
+				(waiting_bodies[j] as Node3D).global_position = herd["pos"] - herd["dir"] * (j * 2.2)
+			herd["wait"] -= delta
+			if herd["wait"] <= 0.0:
+				(herd["warning"] as Node).queue_free()
+			continue
 		var before: Vector3 = herd["pos"]
 		herd["pos"] = before + herd["dir"] * _config.stampede_speed * delta
 		var bodies: Array = herd["bodies"]

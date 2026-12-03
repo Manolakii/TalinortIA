@@ -64,6 +64,18 @@ extends Resource
 ## Aturdido si choca contra una pared.
 @export var wall_stun: float = 0.0
 
+@export_group("Golpes de cerca del Gronk (2026-12-03, pedido del grupo)")
+## Si estás cerca, alterna un garrotazo en abanico y un pisotón alrededor (0 = no tiene).
+@export var melee_range: float = 0.0
+@export var swipe_radius: float = 3.4
+@export var swipe_angle_deg: float = 130.0
+@export var swipe_damage_ratio: float = 0.8
+@export var stomp_radius: float = 3.6
+@export var stomp_damage_ratio: float = 1.0
+@export var stomp_stun: float = 0.4
+@export var melee_windup: float = 0.6
+@export var melee_cooldown: float = 1.4
+
 @export_group("Zonas y auras")
 @export var zone_radius: float = 0.0
 @export var zone_dps: float = 0.0

@@ -126,16 +126,14 @@ func test_maze_lost_when_too_many_gronks_wake() -> void:
 
 # --- Estampida ---
 
-func test_stampede_comes_without_warning_and_tramples() -> void:
+func test_stampede_warns_the_lane_then_tramples() -> void:
 	var event := StampedeEvent.new()
 	_holder.add_child(event)
 	event.setup(_config, _rng())
 	event._launch_herd(false)
 	var herd: Dictionary = event._herds[0]
-	assert_false(herd.has("warning"), "Sin aviso naranja")
-	assert_eq((herd["bodies"] as Array).size(), _config.stampede_herd_size, "Ya vienen corriendo")
-	for child: Node in event.get_children():
-		assert_false(child is Telegraph, "Nada de avisos naranjas")
+	assert_true(herd["warning"] is Telegraph, "Aviso naranja en el carril (2026-12-03)")
+	assert_eq((herd["bodies"] as Array).size(), _config.stampede_herd_size, "La manada espera afuera")
 	# Ponemos al jugador en el carril.
 	_player.global_position = (herd["from"] + herd["to"]) * 0.5
 	var before: float = _player.health.current

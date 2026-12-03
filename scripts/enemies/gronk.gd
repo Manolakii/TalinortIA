@@ -2,8 +2,10 @@ class_name Gronk
 extends Enemy
 ## Gronk (GDD, Stage 1): carga en línea recta con aviso. Si choca contra una pared queda
 ## aturdido 2 s. Atropella también a otros enemigos.
+## 2026-12-03, pedido del grupo: si lo tenés encima, pega de cerca alternando un garrotazo en
+## abanico y un pisotón alrededor (antes se le podía dar vueltas pegándole sin que hiciera nada).
 
-enum Mode { APPROACH, WINDUP, CHARGE, RECOVER }
+enum Mode { APPROACH, WINDUP, CHARGE, RECOVER, MELEE }
 
 var mode: Mode = Mode.APPROACH
 var _time: float = 0.0
@@ -11,6 +13,9 @@ var _charge_direction: Vector3 = Vector3.FORWARD
 var _charge_length: float = 0.0
 var _traveled: float = 0.0
 var _hit: Array[Node] = []
+var _melee_cooldown: float = 0.0
+## El próximo golpe de cerca: garrotazo (false) o pisotón (true). Se van alternando.
+var _stomp_next: bool = false
 
 
 func _ready() -> void:
@@ -26,6 +31,7 @@ func _think(delta: float) -> void:
 		steer(-flat_direction_to(fear_origin), data.move_speed * 1.2, delta)
 		return
 	_time += delta
+	_melee_cooldown -= delta
 	match mode:
 		Mode.APPROACH:
 			var target: Node3D = nearest_target()
@@ -36,6 +42,10 @@ func _think(delta: float) -> void:
 				return
 			var direction: Vector3 = flat_direction_to(target.global_position)
 			var distance: float = flat_distance_to(target.global_position)
+			# De cerca: garrotazo o pisotón en vez de cargar.
+			if data.melee_range > 0.0 and distance <= data.melee_range and _melee_cooldown <= 0.0:
+				_start_melee(direction)
+				return
 			if distance <= data.attack_range and _time > 0.8 and not _line_is_clear(target):
 				# Hay una roca en el medio (pedido del grupo: te escondías atrás y se chocaba
 				# siempre): en vez de cargar, la rodea buscando un camino libre.
@@ -68,6 +78,44 @@ func _think(delta: float) -> void:
 			stop(delta)
 			if _time >= recovery_time():
 				_set_mode(Mode.APPROACH)
+		Mode.MELEE:
+			stop(delta)
+			if _time >= data.melee_windup * Scaling.current_windup():
+				telegraph.hide_telegraph()
+				_melee_hit()
+				_melee_cooldown = data.melee_cooldown
+				_set_mode(Mode.RECOVER)
+
+
+func _start_melee(direction: Vector3) -> void:
+	facing = direction
+	_set_mode(Mode.MELEE)
+	var duration: float = data.melee_windup * Scaling.current_windup()
+	if _stomp_next:
+		telegraph.show_circle(data.stomp_radius, duration)
+	else:
+		telegraph.rotation.y = facing_angle()
+		telegraph.show_sector(data.swipe_radius, data.swipe_angle_deg, duration)
+
+
+func _melee_hit() -> void:
+	var stomp: bool = _stomp_next
+	_stomp_next = not _stomp_next
+	var info: DamageInfo = make_attack(data.stomp_damage_ratio if stomp else data.swipe_damage_ratio)
+	info.hitstop = Balance.combat.hitstop_heavy
+	info.shake = Balance.combat.shake_heavy * 0.3
+	var targets: Array[Hurtbox]
+	if stomp:
+		info.stun = data.stomp_stun
+		targets = CombatQuery.in_circle(get_tree(), DamageInfo.Team.PLAYERS, global_position, data.stomp_radius)
+		Fx.ring_burst(get_parent(), global_position, data.stomp_radius, Color(0.75, 0.6, 0.4), 0.3)
+		Events.floating_text_requested.emit(global_position + Vector3.UP * 3.0, "¡PISOTÓN!", Color(1, 1, 1))
+	else:
+		targets = CombatQuery.in_sector(get_tree(), DamageInfo.Team.PLAYERS, global_position, facing,
+				data.swipe_radius, data.swipe_angle_deg)
+		Fx.slash(get_parent(), global_position, facing, data.swipe_radius, data.swipe_angle_deg, Color(0.75, 0.6, 0.4))
+	Sound.play("hit_heavy", -4.0)
+	Combat.deliver(info, targets)
 
 
 func _start_windup() -> void:
@@ -151,7 +199,7 @@ func _set_mode(new_mode: Mode) -> void:
 
 
 func _on_interrupted() -> void:
-	if mode == Mode.WINDUP or mode == Mode.CHARGE:
+	if mode == Mode.WINDUP or mode == Mode.CHARGE or mode == Mode.MELEE:
 		telegraph.hide_telegraph()
 		_set_mode(Mode.RECOVER)
 

@@ -130,6 +130,7 @@ stampede_herd_size = 5
 stampede_double_chance = 0.45
 stampede_aim_chance = 0.45
 stampede_lead = 8.0
+stampede_warning = 1.2
 cart_focus_chance = 0.3
 riddle_scenario = 2
 turret_damage = 10.0

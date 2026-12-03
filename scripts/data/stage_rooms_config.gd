@@ -140,6 +140,9 @@ extends Resource
 @export var stampede_aim_chance: float = 0.45
 ## Cuánto antes de entrar a la sala arranca la manada (se escucha y tiembla antes de verla).
 @export var stampede_lead: float = 8.0
+## Aviso del carril antes de que entre la manada (2026-12-03, pedido del grupo: sin aviso era muy
+## difícil de esquivar y la cámara no llega a mostrarla).
+@export var stampede_warning: float = 1.2
 ## En qué escenario puede aparecer el acertijo de Pipo (2 = X-3, el Bosque Tuerto).
 @export var riddle_scenario: int = 2
 

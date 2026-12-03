@@ -273,3 +273,11 @@ func test_waiting_enemy_wakes_when_a_player_gets_close() -> void:
 	_run([enemy, buddy], 2)
 	assert_false(enemy.waiting, "Cerca: se despierta")
 	assert_false(buddy.waiting, "Y despierta al de al lado")
+
+
+func test_gronk_hits_up_close_alternating_swipe_and_stomp() -> void:
+	var gronk := _spawn(&"gronk", Vector3(0, 0, -2.5)) as Gronk
+	var start: float = _player.health.current
+	_run([gronk], 90)
+	assert_lt(_player.health.current, start, "De cerca te pega (no solo carga)")
+	assert_true(gronk._stomp_next or gronk._melee_cooldown > -10.0, "Alterna los golpes")

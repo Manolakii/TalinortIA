@@ -408,3 +408,7 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 - Esperan quietos hasta que un jugador se acerca a 8 m, les pegan o se despierta un compañero a 9 m. Cuando se despierta el primero, el resto de la sala se suma a los 4 s.
 - Las tandas siguientes entran caminando desde arriba o los costados de la sala, con el aviso "¡Refuerzos!".
 - Todos los números están en `RoomWaves` (datos de cada sala). Aguante y Desafíos siguen como antes.
+
+**Gronks (pedido del grupo, 2026-12-03)**
+- Estampida: cada carril se avisa 1,2 s antes en el piso, en naranja y a todo lo largo del carril, para que se vea aunque la manada arranque fuera de cámara. Cambia el "sin aviso" de antes.
+- Gronk de cerca: si estás a 3,4 m o menos, alterna un garrotazo en abanico (80% del daño) y un pisotón alrededor (100% y aturde 0,4 s). Avisa 0,6 s antes y espera 1,4 s entre golpes. Los números son míos; están en `data/enemies/gronk.tres`.
