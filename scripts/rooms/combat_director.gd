@@ -164,6 +164,11 @@ func _start_wave(index: int) -> void:
 		if not fighters.is_empty():
 			_pending.append({"id": fighters[rng.randi_range(0, fighters.size() - 1)], "elite": true,
 					"extra": true})
+	# KingSlayer (reliquia): siempre hay un élite en la sala (paga como un común).
+	if index == 0 and _kingslayer_in_team() and not _pending.any(func(p: Dictionary) -> bool: return p["elite"]):
+		if not _pending.is_empty():
+			_pending[0]["elite"] = true
+			_pending[0]["extra"] = true
 	_pending.shuffle()
 	_timer = 0.0
 	wave_started.emit(index, waves.waves.size())
@@ -186,6 +191,14 @@ func _spawn(spec: Dictionary) -> void:
 	enemy.elite_gold = not spec.get("extra", false)
 	get_parent().add_child(enemy)
 	Fx.ring_burst(get_parent(), enemy.position, 1.2, Color(0.6, 0.55, 0.65), 0.3)
+
+
+func _kingslayer_in_team() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"players"):
+		var player := node as PlayerCharacter
+		if player != null and player.slot != null and RunState.has_special(player.slot.index, &"kingslayer"):
+			return true
+	return false
 
 
 func _croco_in_team() -> bool:

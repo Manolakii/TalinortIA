@@ -18,7 +18,7 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"bombito"
 display_name = "Bombito de Birig Bamba"
-description = "Al usar la definitiva, los aliados cercanos van 15% más rápido por 4 s"
+description = "Al usar la definitiva, los aliados cercanos pegan 10% más por 4 s"
 rarity = 0
 stat = &""
 amount = 0.0
@@ -40,7 +40,7 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"iman_cobrador"
 display_name = "Imán de Cobrador"
-description = "+10% de chance de que aparezca un Cobrador Agucci en cada sala"
+description = "+15% de chance de que aparezca un Cobrador Agucci en cada sala"
 rarity = 0
 stat = &""
 amount = 0.0
@@ -62,10 +62,10 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"guantes_livianos"
 display_name = "Guantes livianos"
-description = "+10% de velocidad de ataque"
+description = "+12% de velocidad de ataque"
 rarity = 0
 stat = &"attack_speed"
-amount = 0.1
+amount = 0.12
 stat2 = &""
 amount2 = 0.0
 
@@ -73,10 +73,10 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"mano_firme"
 display_name = "Mano firme"
-description = "+10% de daño del golpe común"
+description = "+12% de daño del golpe común"
 rarity = 0
 stat = &"basic_damage"
-amount = 0.1
+amount = 0.12
 stat2 = &""
 amount2 = 0.0
 
@@ -116,8 +116,8 @@ amount2 = 0.0
 [sub_resource type="Resource" id="s_10"]
 script = ExtResource("2")
 id = &"botas_cartero"
-display_name = "Botas de Cartero"
-description = "Después de esquivar, vas 40% más rápido por 2 s"
+display_name = "Botas de cazarrecompensas"
+description = "Después de esquivar, vas 40% más rápido por 3 s"
 rarity = 1
 stat = &""
 amount = 0.0
@@ -204,7 +204,7 @@ amount2 = 0.0
 [sub_resource type="Resource" id="s_18"]
 script = ExtResource("2")
 id = &"aplausos_publico"
-display_name = "Aplausos del público"
+display_name = "Talismán del templo Tortuga"
 description = "Cada enemigo que matás con la definitiva te cura 5"
 rarity = 1
 stat = &""
@@ -282,7 +282,7 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"corona_lider"
 display_name = "Corona del Líder Supremo"
-description = "Una vez por partida, si caés, te levantás solo con el 40% de la vida"
+description = "Una vez por planeta, si caés, te levantás solo con el 40% de la vida. Si ya la usaste, el que te levanta no recibe daño mientras te levanta"
 rarity = 3
 stat = &""
 amount = 0.0
@@ -304,7 +304,7 @@ amount2 = 0.0
 script = ExtResource("2")
 id = &"ejecutor"
 display_name = "Ejecutor"
-description = "Los enemigos por debajo del 15% de vida mueren al pegarles (los bosses, por debajo del 3%)"
+description = "Los enemigos por debajo del 12% de vida mueren al pegarles (los bosses, por debajo del 3%)"
 rarity = 3
 stat = &""
 amount = 0.0
@@ -388,9 +388,97 @@ amount = -0.08
 stat2 = &""
 amount2 = 0.0
 
+[sub_resource type="Resource" id="s_35"]
+script = ExtResource("2")
+id = &"kingslayer"
+display_name = "KingSlayer"
+description = "Siempre aparece un élite en cada sala. Cada élite, boss o Cobrador Agucci que rematás vos le suma 3 de daño a tu golpe común (sin límite)"
+rarity = 2
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_36"]
+script = ExtResource("2")
+id = &"totem_ceramico"
+display_name = "Tótem cerámico"
+description = "Cada vasija que rompés le suma 1 de daño a tu golpe común para toda la partida (hasta 40)"
+rarity = 1
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_37"]
+script = ExtResource("2")
+id = &"hoz_gucci"
+display_name = "Hoz brillante Gucci"
+description = "Después de usar una habilidad, tu próximo golpe común es crítico"
+rarity = 2
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_38"]
+script = ExtResource("2")
+id = &"camuflaje_croqueano"
+display_name = "Camuflaje croqueano"
+description = "Una vez por sala, si tu vida baja del 10%, te volvés invisible por 5 s"
+rarity = 1
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_39"]
+script = ExtResource("2")
+id = &"trago_bamba"
+display_name = "Trago Bamba"
+description = "Empezás cada sala con 6 de escudo"
+rarity = 0
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_40"]
+script = ExtResource("2")
+id = &"rifle_cazarrecompensas"
+display_name = "Rifle de cazarrecompensas"
+description = "+5% de daño del golpe común. Cada 50 enemigos que matás, ganás 75 de oro"
+rarity = 1
+stat = &"basic_damage"
+amount = 0.05
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_41"]
+script = ExtResource("2")
+id = &"mira_encantada"
+display_name = "Mira encantada"
+description = "Tus habilidades pueden hacer crítico y ganás +20% de chance de crítico (no las torretas)"
+rarity = 2
+stat = &"crit_chance"
+amount = 0.2
+stat2 = &""
+amount2 = 0.0
+
+[sub_resource type="Resource" id="s_42"]
+script = ExtResource("2")
+id = &"moneda_encantada"
+display_name = "Moneda encantada"
+description = "Tu golpe común pega más cuanto más oro tenés: hasta +25% con 500 de oro"
+rarity = 1
+stat = &""
+amount = 0.0
+stat2 = &""
+amount2 = 0.0
+
 [resource]
 script = ExtResource("1")
-items = Array[ExtResource("2")]([SubResource("s_0"), SubResource("s_1"), SubResource("s_2"), SubResource("s_3"), SubResource("s_4"), SubResource("s_5"), SubResource("s_6"), SubResource("s_7"), SubResource("s_8"), SubResource("s_9"), SubResource("s_10"), SubResource("s_11"), SubResource("s_12"), SubResource("s_13"), SubResource("s_14"), SubResource("s_15"), SubResource("s_16"), SubResource("s_17"), SubResource("s_18"), SubResource("s_19"), SubResource("s_20"), SubResource("s_21"), SubResource("s_22"), SubResource("s_23"), SubResource("s_24"), SubResource("s_25"), SubResource("s_26"), SubResource("s_27"), SubResource("s_28"), SubResource("s_29"), SubResource("s_30"), SubResource("s_31"), SubResource("s_32"), SubResource("s_33"), SubResource("s_34")])
+items = Array[ExtResource("2")]([SubResource("s_0"), SubResource("s_1"), SubResource("s_2"), SubResource("s_3"), SubResource("s_4"), SubResource("s_5"), SubResource("s_6"), SubResource("s_7"), SubResource("s_8"), SubResource("s_9"), SubResource("s_10"), SubResource("s_11"), SubResource("s_12"), SubResource("s_13"), SubResource("s_14"), SubResource("s_15"), SubResource("s_16"), SubResource("s_17"), SubResource("s_18"), SubResource("s_19"), SubResource("s_20"), SubResource("s_21"), SubResource("s_22"), SubResource("s_23"), SubResource("s_24"), SubResource("s_25"), SubResource("s_26"), SubResource("s_27"), SubResource("s_28"), SubResource("s_29"), SubResource("s_30"), SubResource("s_31"), SubResource("s_32"), SubResource("s_33"), SubResource("s_34"), SubResource("s_35"), SubResource("s_36"), SubResource("s_37"), SubResource("s_38"), SubResource("s_39"), SubResource("s_40"), SubResource("s_41"), SubResource("s_42")])
 rarity_prices = Array[int]([62, 150, 400, 600])
 visit_chances = Array[PackedFloat32Array]([PackedFloat32Array(0.6, 0.27, 0.08, 0.05), PackedFloat32Array(0.45, 0.35, 0.1, 0.1), PackedFloat32Array(0.35, 0.38, 0.12, 0.15)])
 stock_size = 4

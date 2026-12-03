@@ -140,6 +140,10 @@ func get_bonus(slot_index: int, key: StringName) -> int:
 	return _bonuses.get("%d:%s" % [slot_index, key], 0)
 
 
+func set_bonus(slot_index: int, key: StringName, value: int) -> void:
+	_bonuses["%d:%s" % [slot_index, key]] = value
+
+
 func add_bonus(slot_index: int, key: StringName, amount: int) -> void:
 	var k: String = "%d:%s" % [slot_index, key]
 	_bonuses[k] = _bonuses.get(k, 0) + amount

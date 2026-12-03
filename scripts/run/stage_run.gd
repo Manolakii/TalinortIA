@@ -148,6 +148,10 @@ func build_room(type: int) -> void:
 	template = config.templates[rng.randi_range(0, config.templates.size() - 1)].instantiate()
 	_room_root.add_child(template)
 	_place_players()
+	# Reliquias que actúan al empezar cada sala (Trago Bamba).
+	for player: PlayerCharacter in players:
+		if is_instance_valid(player) and player.specials != null:
+			player.specials.start_room()
 	var spots: Array[Vector3] = template.vase_spots()
 	if _can_hide_treasure(type) and rng.randf() < config.hidden_treasure_chance:
 		_cracked_rock = CrackedRock.new()
@@ -325,7 +329,7 @@ func _thief_here() -> bool:
 	if in_challenge or not room_type in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL]:
 		return false
 	# Imán de Cobrador (reliquia): +10% por cada jugador que lo tenga.
-	return RunState.room_rng(&"thief").randf() < config.thief_chance + 0.1 * _relic_holders(&"iman_cobrador")
+	return RunState.room_rng(&"thief").randf() < config.thief_chance + 0.15 * _relic_holders(&"iman_cobrador")
 
 
 func _relic_holders(relic: StringName) -> int:

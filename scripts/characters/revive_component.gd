@@ -119,6 +119,9 @@ func reviver_tick(delta: float) -> bool:
 		return false
 	reviving = target
 	target.add_revive_progress(delta)
+	# Corona del Líder Supremo (del caído): el que levanta no recibe daño mientras levanta.
+	if RunState.has_special(target.slot.index, &"corona_lider"):
+		player.health.make_invulnerable(0.15)
 	var to_target: Vector3 = target.global_position - player.global_position
 	to_target.y = 0.0
 	if to_target.length_squared() > 0.01:

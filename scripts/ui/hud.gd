@@ -473,7 +473,7 @@ func _update_panel(panel: PlayerPanel) -> void:
 	var player: PlayerCharacter = panel.player
 	var kit: CharacterKit = player.kit
 	panel.gold_label.text = "● %d" % RunState.get_gold(player.slot.index)
-	panel.crown_label.visible = RunState.has_special(player.slot.index, &"corona_lider") 			and RunState.get_bonus(player.slot.index, &"corona_used") == 0
+	panel.crown_label.visible = player.crown_ready()
 	panel.health.value = player.health.ratio()
 	panel.health.label = "%d / %d" % [roundi(player.health.current), roundi(player.health.max_health)]
 	panel.health.shield = player.health.shield / maxf(player.health.max_health, 1.0)

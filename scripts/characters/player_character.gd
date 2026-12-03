@@ -171,8 +171,6 @@ func apply_movement(move: Vector2, delta: float, speed_multiplier: float = 1.0) 
 		speed *= Balance.combat.haste_multiplier
 	if status.has(StatusEffects.SLOW):
 		speed *= Balance.combat.slow_multiplier
-	if status.has(StatusEffects.BOMBITO):
-		speed *= 1.15
 	if status.has(StatusEffects.MAILMAN):
 		speed *= 1.4
 	speed *= modifiers.move_speed_multiplier()
@@ -456,6 +454,9 @@ func crit_multiplier() -> float:
 func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
 	var kind: DamageInfo.Kind = info.kind if info != null else DamageInfo.Kind.ABILITY
 	var mult: float = modifiers.damage_multiplier()
+	# Bombito de Birig Bamba (reliquia de un aliado): +10% de daño un rato.
+	if status.has(StatusEffects.BOMBITO):
+		mult *= 1.1
 	if specials != null:
 		mult *= specials.damage_multiplier_for(info)
 	if item_effects != null:
@@ -478,12 +479,19 @@ func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
 	return bonus
 
 
+## Chance de crítico del golpe común: Hoz brillante Gucci lo hace crítico después de una habilidad.
+func _basic_crit_chance() -> float:
+	if specials != null and specials.consume_forced_crit():
+		return 1.0
+	return crit_chance()
+
+
 ## Chance de crítico de un golpe de ese tipo: las habilidades no hacen crítico salvo con Mira
 ## encantada; lo invocado y lo de objetos, nunca.
 func crit_chance_for(kind: DamageInfo.Kind) -> float:
 	match kind:
 		DamageInfo.Kind.BASIC:
-			return crit_chance()
+			return _basic_crit_chance()
 		DamageInfo.Kind.ABILITY:
 			return crit_chance() if specials != null and specials.abilities_can_crit() else 0.0
 	return 0.0
@@ -738,12 +746,17 @@ func _make_body_material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-## Corona del Líder Supremo: una vez por partida, al caer, te levantás solo con el 40%.
+## Corona del Líder Supremo: una vez por planeta (stage), al caer, te levantás solo con el 40%
+## (2026-12-03, antes una vez por partida).
+func crown_ready() -> bool:
+	return RunState.has_special(slot.index, &"corona_lider") \
+			and RunState.get_bonus(slot.index, &"corona_stage") != RunState.stage + 1
+
+
 func _try_crown() -> bool:
-	if not RunState.has_special(slot.index, &"corona_lider") \
-			or RunState.get_bonus(slot.index, &"corona_used") > 0:
+	if not crown_ready():
 		return false
-	RunState.add_bonus(slot.index, &"corona_used", 1)
+	RunState.set_bonus(slot.index, &"corona_stage", RunState.stage + 1)
 	_crown_reviving = true
 	kit.cancel_scheduled()
 	end_action()

@@ -24,6 +24,20 @@ var _cape_room: int = -1
 var _poison: Dictionary = {}
 const POISON_PER_STACK := 3.0  # por cada medio segundo
 const SWORD_KILLS := 50
+## Tótem cerámico: tope de daño que suma.
+const TOTEM_MAX := 40
+## KingSlayer: daño que suma cada élite rematado.
+const KINGSLAYER_DAMAGE := 3.0
+## Rifle de cazarrecompensas: cada tantas muertes, tanto oro.
+const RIFLE_KILLS := 50
+const RIFLE_GOLD := 75
+## Moneda encantada: hasta +25% con 500 de oro.
+const COIN_MAX_BONUS := 0.25
+const COIN_MAX_GOLD := 500.0
+## Hoz brillante Gucci: el próximo golpe común es crítico.
+var _forced_crit: bool = false
+## Camuflaje croqueano: en qué sala se usó (una vez por sala).
+var _camo_room: int = -1
 
 
 func setup(owner_player: PlayerCharacter) -> void:
@@ -33,6 +47,9 @@ func setup(owner_player: PlayerCharacter) -> void:
 	Events.ultimate_used.connect(_on_ultimate_used)
 	player.hit_taken.connect(_on_hit_taken)
 	Events.room_finished.connect(_on_room_finished)
+	Events.ultimate_used.connect(func(user: Node3D) -> void:
+		if user == player and has(&"hoz_gucci"):
+			_forced_crit = true)
 
 
 func has(item_id: StringName) -> bool:
@@ -52,25 +69,37 @@ func _physics_process(delta: float) -> void:
 	var dodging: bool = player.is_dodging()
 	if dodging and not _was_dodging and has(&"kunai_repuesto"):
 		_drop_kunai(player.global_position)
-	# Botas de Cartero: después de esquivar, más rápido un rato.
+	# Botas de cazarrecompensas: después de esquivar, más rápido 3 s.
 	if dodging and not _was_dodging and has(&"botas_cartero"):
-		player.status.apply(StatusEffects.MAILMAN, 2.0)
+		player.status.apply(StatusEffects.MAILMAN, 3.0)
 	# Barro en las botas: al esquivar deja un barro que frena a los enemigos.
 	if dodging and not _was_dodging and has(&"barro_botas"):
 		var mud := MudPatch.new()
 		player.get_parent().add_child(mud)
 		mud.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
 	_was_dodging = dodging
-	# Núcleo Uwey: cuenta las habilidades usadas (una carga que se gastó).
-	if has(&"nucleo_uwey"):
+	# Núcleo Uwey y Hoz brillante Gucci: miran las habilidades usadas (una carga que se gastó).
+	if has(&"nucleo_uwey") or has(&"hoz_gucci"):
 		_watch_abilities()
 	if not _poison.is_empty():
 		_tick_poison(delta)
 
 
 ## Multiplicador de daño de las reliquias para este golpe (además de las estadísticas).
-func damage_multiplier_for(_info: DamageInfo) -> float:
-	return 1.0
+func damage_multiplier_for(info: DamageInfo) -> float:
+	var mult: float = 1.0
+	# Moneda encantada: el golpe común pega más con más oro.
+	if info != null and info.kind == DamageInfo.Kind.BASIC and has(&"moneda_encantada"):
+		mult *= 1.0 + COIN_MAX_BONUS * clampf(RunState.get_gold(player.slot.index) / COIN_MAX_GOLD, 0.0, 1.0)
+	return mult
+
+
+## Hoz brillante Gucci: ¿el próximo golpe común sale crítico? (lo gasta).
+func consume_forced_crit() -> bool:
+	if not _forced_crit:
+		return false
+	_forced_crit = false
+	return true
 
 
 ## Daño fijo que suman las reliquias a la base de cada golpe de ese tipo.
@@ -79,6 +108,13 @@ func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
 	# Espada sedienta: las habilidades pegan 10 más (30 después de 50 muertes).
 	if kind == DamageInfo.Kind.ABILITY and has(&"espada_sedienta"):
 		bonus += 30.0 if RunState.get_bonus(player.slot.index, &"espada_kills") >= SWORD_KILLS else 10.0
+	if kind == DamageInfo.Kind.BASIC:
+		# KingSlayer: 3 por cada élite, boss o Cobrador rematado.
+		if has(&"kingslayer"):
+			bonus += KINGSLAYER_DAMAGE * RunState.get_bonus(player.slot.index, &"kingslayer")
+		# Tótem cerámico: 1 por vasija rota.
+		if has(&"totem_ceramico"):
+			bonus += mini(RunState.get_bonus(player.slot.index, &"totem_vasijas"), TOTEM_MAX)
 	return bonus
 
 
@@ -98,9 +134,9 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 	if victim.health.is_dead:
 		_on_kill(victim)
 		return
-	# Ejecutor: por debajo del 15% (bosses 3%), muere al pegarle.
+	# Ejecutor: por debajo del 12% (bosses 3%), muere al pegarle.
 	if has(&"ejecutor") and not info.has_tag(&"execute"):
-		var threshold: float = 0.03 if victim.is_in_group(&"boss") else 0.15
+		var threshold: float = 0.03 if victim.is_in_group(&"boss") else 0.12
 		if victim.health.ratio() < threshold:
 			_execute(victim)
 			return
@@ -118,7 +154,23 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 		_shadow_echo(victim, info.final_amount * 0.5)
 
 
-func _on_kill(_victim: Combatant) -> void:
+func _on_kill(victim: Combatant) -> void:
+	var index: int = player.slot.index
+	# KingSlayer: rematar un élite, un boss o un Cobrador Agucci suma daño al golpe común.
+	var enemy := victim as Enemy
+	if has(&"kingslayer") and enemy != null and (enemy.is_elite or enemy.is_in_group(&"boss") \
+			or enemy is CobradorAgucci):
+		RunState.add_bonus(index, &"kingslayer", 1)
+		Events.floating_text_requested.emit(player.global_position + Vector3.UP * 3.0,
+				"¡KingSlayer! Golpe común +%d" % roundi(KINGSLAYER_DAMAGE * RunState.get_bonus(index, &"kingslayer")),
+				Color(1.0, 0.82, 0.3))
+	# Rifle de cazarrecompensas: cada 50 muertes, 75 de oro.
+	if has(&"rifle_cazarrecompensas"):
+		RunState.add_bonus(index, &"rifle_kills", 1)
+		if RunState.get_bonus(index, &"rifle_kills") % RIFLE_KILLS == 0:
+			RunState.add_gold(index, RIFLE_GOLD)
+			Events.floating_text_requested.emit(player.global_position + Vector3.UP * 3.0,
+					"¡Recompensa cobrada! +%d de oro" % RIFLE_GOLD, Color(1.0, 0.82, 0.3))
 	# Aplausos del público: matar con la definitiva cura.
 	if has(&"aplausos_publico") and player.kit.ult_active() and not player.health.is_dead:
 		player.health.heal(5.0)
@@ -183,7 +235,7 @@ func poison_stacks(victim: Node) -> int:
 	return int(_poison.get(victim.get_instance_id(), {}).get("stacks", 0))
 
 
-## Bombito: al usar la definitiva, los aliados cercanos van 15% más rápido por 4 s.
+## Bombito: al usar la definitiva, los aliados cercanos pegan 10% más por 4 s (2026-12-03).
 func _on_ultimate_used(user: Node3D) -> void:
 	if user != player or not has(&"bombito"):
 		return
@@ -214,9 +266,27 @@ func _check_cape() -> void:
 			Color(0.72, 0.88, 1.0))
 
 
+## Camuflaje croqueano: si bajás del 10%, invisible 5 s (una vez por sala).
+func _check_camo() -> void:
+	if not has(&"camuflaje_croqueano") or player.health.is_dead or player.health.ratio() >= 0.1 \
+			or _camo_room == RunState.rooms_played:
+		return
+	_camo_room = RunState.rooms_played
+	player.status.apply(StatusEffects.HIDDEN, 5.0)
+	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6, "¡Camuflaje croqueano!",
+			Color(0.55, 0.85, 0.5))
+
+
+## Trago Bamba: al empezar cada sala, 6 de escudo.
+func start_room() -> void:
+	if has(&"trago_bamba") and not player.health.is_dead:
+		player.health.add_shield(player.health.shield + 6.0)
+
+
 ## Escama de Gronk: un golpe cuerpo a cuerpo le devuelve 20 al que pegó.
 func _on_hit_taken(info: DamageInfo) -> void:
 	_check_cape()
+	_check_camo()
 	if not has(&"escama_gronk") or not info.is_melee or info.has_tag(&"reflect"):
 		return
 	var attacker := info.attacker as Combatant
@@ -308,7 +378,9 @@ func _watch_abilities() -> void:
 		var before: int = _ability_charges.get(cooldown, cooldown.charges)
 		if cooldown.charges < before:
 			_abilities_used += 1
-			if _abilities_used % 3 == 0:
+			if has(&"hoz_gucci"):
+				_forced_crit = true
+			if has(&"nucleo_uwey") and _abilities_used % 3 == 0:
 				cooldown.refill()
 				Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6,
 						"¡Núcleo Uwey!", Color(0.8, 0.9, 1.0))

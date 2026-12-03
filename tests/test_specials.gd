@@ -125,7 +125,10 @@ func test_crown_gets_you_up_once() -> void:
 	assert_false(_player.health.is_dead, "Se levanta solo")
 	assert_false(_player.is_crown_reviving())
 	assert_almost_eq(_player.health.ratio(), 0.4, 0.01, "Con el 40%")
-	assert_eq(RunState.get_bonus(0, &"corona_used"), 1, "Una sola vez")
+	assert_false(_player.crown_ready(), "Una sola vez por planeta")
+	RunState.stage += 1
+	assert_true(_player.crown_ready(), "En el planeta siguiente, otra vez")
+	RunState.stage -= 1
 
 
 func test_bottomless_vase_doubles_gold() -> void:
@@ -237,11 +240,11 @@ func test_trade_off_relic() -> void:
 func test_executioner_finishes_low_enemies() -> void:
 	_give(&"ejecutor")
 	var enemy := enemy_at(Vector3(0, 0, -3), 1000.0)
-	enemy.health.current = 160.0
+	enemy.health.current = 130.0
 	var hit: DamageInfo = _player.kit.make_hit(20.0)
 	hit.is_crit = false
 	enemy.receive_hit(hit)
-	assert_true(enemy.health.is_dead, "Por debajo del 15%, muere")
+	assert_true(enemy.health.is_dead, "Por debajo del 12%, muere")
 
 
 func test_poison_stacks_up_to_three() -> void:
@@ -252,3 +255,81 @@ func test_poison_stacks_up_to_three() -> void:
 	assert_eq(_player.specials.poison_stacks(enemy), 3)
 	_player.specials._tick_poison(0.6)
 	assert_almost_eq(1000.0 - enemy.health.current, 9.0, 0.5, "3 cargas: 9 cada medio segundo")
+
+
+# --- Reliquias nuevas (tablas del grupo, 2026-12-03) ---
+
+func _hit_kind(enemy: Enemy, amount: float, kind: DamageInfo.Kind) -> float:
+	var before: float = enemy.health.current
+	var info: DamageInfo = _player.kit.make_hit(amount, kind)
+	if info.is_crit:
+		info.amount /= _player.crit_multiplier()
+	info.is_crit = false
+	enemy.receive_hit(info)
+	return before - enemy.health.current
+
+
+func test_kingslayer_grows_basic_damage_with_elite_kills() -> void:
+	_give(&"kingslayer")
+	var elite := enemy_at(Vector3(0, 0, -3), 10.0)
+	elite.is_elite = true
+	_hit_kind(elite, 50.0, DamageInfo.Kind.BASIC)
+	assert_eq(RunState.get_bonus(0, &"kingslayer"), 1)
+	var target := enemy_at(Vector3(2, 0, -3), 1000.0)
+	assert_almost_eq(_hit_kind(target, 10.0, DamageInfo.Kind.BASIC), 13.0, 0.5, "Golpe común +3")
+	assert_almost_eq(_hit_kind(target, 10.0, DamageInfo.Kind.ABILITY), 10.0, 0.5, "Las habilidades no")
+
+
+func test_ceramic_totem_counts_vases_up_to_40() -> void:
+	_give(&"totem_ceramico")
+	RunState.add_bonus(0, &"totem_vasijas", 45)
+	var target := enemy_at(Vector3(0, 0, -3), 1000.0)
+	assert_almost_eq(_hit_kind(target, 10.0, DamageInfo.Kind.BASIC), 50.0, 0.5, "Tope de 40")
+
+
+func test_gucci_sickle_crits_the_next_basic_after_an_ability() -> void:
+	_give(&"hoz_gucci")
+	_player.modifiers.add(&"crit_chance", -1.0)
+	_player.specials._physics_process(DT)
+	_player.kit.contract_cooldown.use()
+	_player.specials._physics_process(DT)
+	assert_true(_player.kit.make_hit(10.0, DamageInfo.Kind.BASIC).is_crit, "Después de una habilidad, crítico")
+	assert_false(_player.kit.make_hit(10.0, DamageInfo.Kind.BASIC).is_crit, "Solo el próximo")
+
+
+func test_enchanted_sight_lets_abilities_crit() -> void:
+	_give(&"mira_encantada")
+	_player.rebuild_modifiers()
+	_player.modifiers.add(&"crit_chance", 1.0)
+	assert_true(_player.kit.make_hit(10.0).is_crit, "Con Mira encantada, las habilidades sí")
+	assert_false(_player.kit.make_hit(10.0, DamageInfo.Kind.SUMMON).is_crit, "Las torretas nunca")
+
+
+func test_enchanted_coin_scales_with_gold() -> void:
+	_give(&"moneda_encantada")
+	RunState.gold[0] = 250
+	var target := enemy_at(Vector3(0, 0, -3), 1000.0)
+	assert_almost_eq(_hit_kind(target, 100.0, DamageInfo.Kind.BASIC), 112.5, 0.5, "Con 250 de oro, +12,5%")
+	RunState.gold[0] = 2000
+	assert_almost_eq(_hit_kind(target, 100.0, DamageInfo.Kind.BASIC), 125.0, 0.5, "Tope +25%")
+
+
+func test_bounty_rifle_pays_every_50_kills() -> void:
+	_give(&"rifle_cazarrecompensas")
+	RunState.gold[0] = 0
+	RunState.add_bonus(0, &"rifle_kills", 49)
+	_hit_kind(enemy_at(Vector3(0, 0, -3), 5.0), 50.0, DamageInfo.Kind.BASIC)
+	assert_eq(RunState.get_gold(0), 75)
+
+
+func test_camo_hides_you_once_per_room() -> void:
+	_give(&"camuflaje_croqueano")
+	_player.health.current = 5.0
+	_player.specials._on_hit_taken(DamageInfo.new())
+	assert_true(_player.status.has(StatusEffects.HIDDEN), "Invisible")
+
+
+func test_bamba_drink_shields_at_room_start() -> void:
+	_give(&"trago_bamba")
+	_player.specials.start_room()
+	assert_almost_eq(_player.health.shield, 6.0, 0.01)

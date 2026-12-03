@@ -79,6 +79,10 @@ func smash(breaker: PlayerCharacter = null) -> void:
 		if RunState.has_special(breaker.slot.index, &"vasija_sin_fondo"):
 			amount *= 2
 		Loot.drop(get_parent(), global_position, breaker, amount)
+	# Tótem cerámico (reliquia): cada vasija suma 1 de daño al golpe común (hasta 40).
+	if breaker != null and RunState.has_special(breaker.slot.index, &"totem_ceramico") \
+			and RunState.get_bonus(breaker.slot.index, &"totem_vasijas") < SpecialItemEffects.TOTEM_MAX:
+		RunState.add_bonus(breaker.slot.index, &"totem_vasijas", 1)
 	var mushroom_chance: float = economy.vase_mushroom_chance
 	if breaker != null and RunState.has_special(breaker.slot.index, &"hongos_suerte"):
 		mushroom_chance += 0.15  # Hongos de la suerte (reliquia)
