@@ -115,8 +115,5 @@ func test_agucci_upgrades() -> void:
 	assert_eq(kit._uzi_bullets(), 6, "Lv 1: +1 bala")
 	RunState.add_upgrade(0, &"agucci_uzi_cargador")
 	assert_eq(kit._uzi_bullets(), 7, "Lv 2: +2")
-	RunState.add_upgrade(0, &"agucci_lucidez_amplia")
-	kit.hunger = 34.0
-	assert_true(kit.is_lucid(), "Con Mente fría Lv 1, a 34 de Hambre sigue en Lucidez")
 	RunState.add_upgrade(0, &"agucci_disolverse_extra")
 	assert_eq(kit.dodge_cooldown.max_charges, 3)

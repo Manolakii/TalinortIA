@@ -19,6 +19,17 @@ const SHADOW_COLOR := Color(0.45, 0.2, 0.72)
 const AURA_SHADER: Shader = preload("res://assets/shaders/fury_aura.gdshader")
 const RING_SHADER: Shader = preload("res://assets/shaders/player_ring.gdshader")
 
+## Kunai elástico (mejora): rebotes en paredes.
+const KUNAI_BOUNCES := 2
+## Sombra debilitante (mejora): daño extra que reciben y por cuánto.
+const WEAKEN_BONUS := 0.25
+const WEAKEN_TIME := 5.0
+## Acelerador Espiritual (reliquia): miedo a toda la sala y Noche de 10 s.
+const ACCELERATOR_FEAR := 3.0
+const ACCELERATOR_NIGHT := 10.0
+## Daga cinética (reliquia): cura del ataque potenciado.
+const KINETIC_HEAL := 3.0
+
 var kd: AgucciKitData
 ## Barra de Hambre, de 0 a 100.
 var hunger: float = 0.0
@@ -31,6 +42,9 @@ var _combo_index: int = 0
 var _combo_idle: float = 0.0
 var _possession_time: float = 0.0
 var _auto_timer: float = 0.0
+var _possession_started_with: float = 0.0
+## Daga cinética: daño guardado para el próximo ataque.
+var kinetic_damage: float = 0.0
 var _embrace_time: float = 0.0
 var _embrace_tick: float = 0.0
 var _night_time: float = 0.0
@@ -143,7 +157,8 @@ func is_lucid() -> bool:
 
 func outgoing_multiplier() -> float:
 	if possessed:
-		return kd.possession_damage_multiplier
+		# Posesión demoníaca (mejora): pega más durante la Posesión.
+		return kd.possession_damage_multiplier * (1.0 + upgrade_value(&"agucci_lucidez_amplia"))
 	if hunger > _lucidity_max():
 		return 1.0 + hunger * kd.hunger_damage_per_point
 	return 1.0
@@ -314,9 +329,38 @@ func _throw_kunai() -> void:
 	var info: DamageInfo = make_hit(kd.kunai_damage)
 	info.is_melee = false
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1 + player.aim_direction * 0.5
-	_projectiles.fire(from, player.aim_direction, kd.kunai_speed,
-			_range_until_obstacle(from, player.aim_direction, kd.kunai_range * (1.0 + upgrade_value(&"agucci_kunai_lejano"))), 0.25, info,
-			DamageInfo.Team.ENEMIES, _on_kunai_hit, _on_kunai_expire)
+	var bounces: int = KUNAI_BOUNCES if has_upgrade(&"agucci_kunai_lejano") else 0
+	_fire_kunai(from, player.aim_direction, kd.kunai_range * (1.0 + upgrade_value(&"agucci_kunai_lejano")), info, bounces)
+
+
+## Tira el kunai. Con Kunai elástico, al chocar una pared rebota (hasta `bounces` veces) con el
+## alcance que le quedaba.
+func _fire_kunai(from: Vector3, direction: Vector3, max_range: float, info: DamageInfo, bounces: int) -> void:
+	var wall: Dictionary = _wall_ahead(from, direction, max_range)
+	var reach: float = max_range if wall.is_empty() else maxf(wall["distance"] - 0.6, 0.5)
+	var on_expire: Callable = _on_kunai_expire
+	if not wall.is_empty() and bounces > 0:
+		var normal: Vector3 = wall["normal"]
+		normal.y = 0.0
+		var bounced: Vector3 = direction.bounce(normal.normalized()) if normal.length_squared() > 0.01 else -direction
+		var left: float = max_range - reach
+		on_expire = func(at: Vector3) -> void:
+			if left > 0.5:
+				_fire_kunai(Vector3(at.x, from.y, at.z), bounced.normalized(), left, info.clone(), bounces - 1)
+			else:
+				_on_kunai_expire(at)
+	_projectiles.fire(from, direction, kd.kunai_speed, reach, 0.25, info,
+			DamageInfo.Team.ENEMIES, _on_kunai_hit, on_expire)
+
+
+## La pared o roca que hay adelante (a ras del piso): {distance, normal}, o vacío.
+func _wall_ahead(from: Vector3, direction: Vector3, max_range: float) -> Dictionary:
+	var low := Vector3(from.x, 0.3, from.z)
+	var query := PhysicsRayQueryParameters3D.create(low, low + direction * max_range, 1 | 512)
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	return {"distance": low.distance_to(hit["position"]), "normal": hit["normal"]}
 
 
 ## Hasta dónde llega antes de chocar con una pared o roca (el kunai se clava ahí).
@@ -401,7 +445,13 @@ func _shadow_dash_end(from: Vector3, to: Vector3) -> void:
 			from, to, kd.dash_width)
 	_hit_each(targets, dash_damage_for(from.distance_to(to)) * (1.0 + 0.1 * hero(&"agucci_paso")), _setup_dash,
 			false, from)
-	_dash_boost_time = kd.dash_speed_time + upgrade_value(&"agucci_impulso_largo")
+	# Sombra debilitante (mejora): los que corta reciben más daño un rato.
+	if has_upgrade(&"agucci_impulso_largo"):
+		for hurtbox: Hurtbox in targets:
+			var enemy := hurtbox.receiver as Enemy
+			if enemy != null and not enemy.health.is_dead:
+				enemy.make_vulnerable(WEAKEN_BONUS, WEAKEN_TIME)
+	_dash_boost_time = kd.dash_speed_time
 	if _any_dead(targets):
 		step_cooldown.reduce(kd.step_cooldown * kd.dash_kill_refund)
 	if not targets.is_empty():
@@ -524,7 +574,7 @@ func _reappear() -> void:
 	Fx.ring_burst(_world(), player.global_position, 1.2, SHADOW_COLOR, 0.25)
 	# Salida filosa (mejora): corta alrededor al reaparecer.
 	if has_upgrade(&"agucci_salida_filosa"):
-		var info: DamageInfo = make_hit(20.0)
+		var info: DamageInfo = make_hit(upgrade_value(&"agucci_salida_filosa"))
 		info.knockback = 2.0
 		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
 				player.global_position, 2.0))
@@ -539,6 +589,12 @@ func ult_active() -> bool:
 
 func _use_ultimate() -> bool:
 	_night_time = _night_duration()
+	if RunState.has_special(player.slot.index, &"acelerador_espiritual"):
+		for node: Node in player.get_tree().get_nodes_in_group(&"enemies"):
+			var enemy := node as Enemy
+			if enemy != null and enemy.is_targetable():
+				enemy.fear_origin = player.global_position
+				enemy.status.apply(StatusEffects.FEAR, ACCELERATOR_FEAR)
 	_since_attack = 0.0
 	say("Noche del Valle sin Luz", SHADOW_COLOR.lightened(0.45), 1.2)
 	Events.room_tint_requested.emit(SHADOW_COLOR, _night_duration())
@@ -548,6 +604,7 @@ func _use_ultimate() -> bool:
 
 ## En la Noche, la sombra repite cada golpe.
 func _on_damage_dealt(info: DamageInfo, target: Node3D) -> void:
+	_on_kinetic_kill(info, target)
 	if info.attacker == player:
 		_since_attack = 0.0
 	if _night_time <= 0.0 or info.has_tag(&"echo") or info.amount <= 0.0:
@@ -575,6 +632,7 @@ func _enter_possession() -> void:
 	_possession_time = kd.possession_duration
 	if _tali_nearby():
 		_possession_time *= kd.possession_tali_multiplier
+	_possession_started_with = _possession_time
 	_auto_timer = 0.0
 	cancel_scheduled()
 	player.end_action()
@@ -587,6 +645,11 @@ func _enter_possession() -> void:
 func calm_possession() -> void:
 	if possessed:
 		_exit_possession()
+
+
+## Cuánto lleva la Posesión.
+func _possession_elapsed() -> float:
+	return _possession_started_with - _possession_time
 
 
 func _exit_possession() -> void:
@@ -602,18 +665,23 @@ func _update_possession(delta: float) -> void:
 			player.global_position)
 	if _embrace_time > 0.0:
 		_update_embrace(delta)
+	var tamed: bool = has_upgrade(&"agucci_sombra_docil") \
+			and _possession_elapsed() < upgrade_value(&"agucci_sombra_docil")
+	if tamed:
+		player.move_override = null
 	if target == null:
-		player.move_override = Vector2.ZERO
+		if not tamed:
+			player.move_override = Vector2.ZERO
 		var drain := DamageInfo.new()
-		drain.amount = player.health.max_health * kd.possession_self_drain * delta \
-				* upgrade_value(&"agucci_sombra_docil", 1.0)
+		drain.amount = player.health.max_health * kd.possession_self_drain * delta
 		drain.attacker_team = DamageInfo.Team.ENEMIES
 		player.health.apply_damage(drain)
 	else:
 		var to_target: Vector3 = target.flat_position() - Vector3(player.global_position.x, 0.0,
 				player.global_position.z)
-		player.move_override = Vector2(to_target.x, to_target.z).normalized() \
-				if to_target.length() > 1.4 else Vector2.ZERO
+		if not tamed:
+			player.move_override = Vector2(to_target.x, to_target.z).normalized() \
+					if to_target.length() > 1.4 else Vector2.ZERO
 		_auto_timer -= delta
 		if _auto_timer <= 0.0:
 			_auto_timer = kd.possession_auto_interval
@@ -822,13 +890,13 @@ func hud_abilities() -> Array[Dictionary]:
 # --- Mejoras ---
 
 func _lucidity_max() -> float:
-	if has_upgrade(&"agucci_lucidez_amplia"):
-		return upgrade_value(&"agucci_lucidez_amplia")
 	return kd.lucidity_max + [0.0, 3.0, 6.0, 10.0][mini(hero(&"agucci_lucidez"), 3)]
 
 
 func _night_duration() -> float:
-	return kd.night_duration + upgrade_value(&"agucci_noche_larga")
+	var base: float = ACCELERATOR_NIGHT if RunState.has_special(player.slot.index, &"acelerador_espiritual") \
+			else kd.night_duration
+	return base + upgrade_value(&"agucci_noche_larga")
 
 
 func _uzi_bullets() -> int:
@@ -882,3 +950,25 @@ func strong_cooldowns() -> Array[AbilityCooldown]:
 
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [step_cooldown, bite_cooldown]
+
+
+# --- Daga cinética (reliquia) ---
+
+## Guarda lo que sobró del golpe que mató.
+func _on_kinetic_kill(info: DamageInfo, target: Node3D) -> void:
+	if info.attacker != player or not has_upgrade(&"agucci_daga") or info.has_tag(&"proc"):
+		return
+	var victim := target as Combatant
+	if victim == null or not victim.health.is_dead or victim.team == DamageInfo.Team.PLAYERS:
+		return
+	kinetic_damage += info.overkill
+
+
+## El próximo ataque suma lo guardado y cura un poco.
+func make_hit(base_damage: float, kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY,
+		source: Node3D = null) -> DamageInfo:
+	if kinetic_damage > 0.0 and (kind == DamageInfo.Kind.BASIC or kind == DamageInfo.Kind.ABILITY):
+		base_damage += kinetic_damage
+		kinetic_damage = 0.0
+		player.health.heal(KINETIC_HEAL)
+	return super.make_hit(base_damage, kind, source)

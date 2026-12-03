@@ -29,6 +29,8 @@ var tags: Array[StringName] = []
 var source: StringName = &""
 ## Lo que realmente se descontó de vida, después de resistencias. Lo llena HealthComponent.
 var final_amount: float = 0.0
+## Lo que sobró si el golpe mató (lo llena HealthComponent).
+var overkill: float = 0.0
 
 
 func clone() -> DamageInfo:

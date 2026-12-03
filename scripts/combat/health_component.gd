@@ -67,12 +67,15 @@ func apply_damage(info: DamageInfo) -> float:
 		if shield <= 0.0:
 			shield = 0.0
 			shield_broken.emit()
+	var before: float = current
 	current = maxf(current - final_amount, 0.0)
 	# Menos de medio punto se ve "0" en la barra (redondea): cuenta como muerto. Antes quedabas
 	# con 0,3 de vida, la barra decía 0 y recién caías con el golpe siguiente (bug, 2026-11-26).
 	if current < 0.5:
 		current = 0.0
 	info.final_amount = final_amount
+	# Lo que sobró del golpe que mató (Daga cinética de Agucci).
+	info.overkill = maxf(final_amount - before, 0.0) if current <= 0.0 else 0.0
 	damaged.emit(info)
 	changed.emit(current, max_health)
 	if current <= 0.0:

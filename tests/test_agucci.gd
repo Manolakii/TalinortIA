@@ -259,3 +259,27 @@ func test_reappears_even_if_the_dissolve_is_cut() -> void:
 	_pump(int(1.5 / DT))
 	assert_true(_player.visual.visible, "Vuelve a aparecer solo (antes había que volver a esquivar)")
 	assert_false(_kit._in_shadow, "Y vuelve a chocar con las rocas")
+
+
+# --- Tablas del grupo (2026-12-03) ---
+
+func test_kinetic_dagger_carries_overkill_to_the_next_attack() -> void:
+	var kit := _player.kit as AgucciKit
+	RunState.add_upgrade(0, &"agucci_daga")
+	var victim := enemy_at(Vector3(0, 0, -1.5), 10.0)
+	var kill: DamageInfo = kit.make_hit(50.0)
+	kill.is_crit = false
+	victim.receive_hit(kill)
+	assert_gt(kit.kinetic_damage, 30.0, "Guarda lo que sobró")
+	_player.health.current = 50.0
+	var next: DamageInfo = kit.make_hit(10.0)
+	assert_gt(next.amount, 40.0, "El próximo ataque lo suma")
+	assert_almost_eq(_player.health.current, 53.0, 0.01, "Y cura 3")
+
+
+func test_demonic_possession_hits_harder() -> void:
+	var kit := _player.kit as AgucciKit
+	kit.possessed = true
+	var base: float = kit.outgoing_multiplier()
+	RunState.add_upgrade(0, &"agucci_lucidez_amplia")
+	assert_almost_eq(kit.outgoing_multiplier(), base * 1.1, 0.0001, "Lv 1: +10%")
