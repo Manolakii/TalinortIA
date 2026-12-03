@@ -151,7 +151,7 @@ Una partida es Birig Bamba → Stage 1 → Birig Bamba → Stage 2 → Birig Bam
 
 | Sala | Cómo se pasa | Premio |
 | --- | --- | --- |
-| Combate | Vencer a todos los enemigos, que aparecen en 2 o 3 oleadas | Oro, y en algunas un objeto (elegir 1 de 2). *2026-11-15, pedido del grupo: antes era una mejora, y se elegía entre 3* |
+| Combate | Vencer a todos los enemigos, en 2 o 3 oleadas. *2026-12-03, pedido del grupo (estilo Hades):* la primera ya está en la sala, en grupos que esperan y se despiertan al acercarse; las siguientes entran caminando desde los bordes. Nunca aparecen de la nada | Oro, y en algunas un objeto (elegir 1 de 2). *2026-11-15, pedido del grupo: antes era una mejora, y se elegía entre 3* |
 | Aguante *(2026-11-15, pedido del grupo)* | Aguantar 40 s mientras llegan tandas de enemigos sin parar | Igual que Combate |
 | Élite | Igual, con 1 o 2 élites y menos enemigos comunes | Objeto asegurado y más oro *(2026-11-15: antes, mejora)* |
 | Evento (Desafío) | Resolver el evento (abajo). *2026-11-15, pedido del grupo:* es una puerta extra que aparece cada tanto; se entra, se juega y se vuelve a la misma sala (como una grieta). Solo las salas de combate (normal, élite o aguante) hacen avanzar | Si se gana: una mejora de lujo (elegir 1 de 3; antes 1 de 4). *2026-11-15:* los desafíos no dan oro (ni cofre con oro, ni enemigos, ni vasijas). Si se pierde, nada |

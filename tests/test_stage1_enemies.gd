@@ -257,3 +257,19 @@ func test_enemy_stays_on_the_ground() -> void:
 	enemy.global_position.y = 1.5  # como si un choque lo hubiera subido
 	enemy.move_with_knockback(Vector3(1, 0, 0))
 	assert_almost_eq(enemy.global_position.y, 0.0, 0.001, "Vuelve al piso (antes quedaba flotando)")
+
+
+# --- Salas estilo Hades (2026-12-03) ---
+
+func test_waiting_enemy_wakes_when_a_player_gets_close() -> void:
+	var enemy := _spawn(&"talinorteano_cegado", Vector3(0, 0, -20)) as Enemy
+	var buddy := _spawn(&"talinorteano_cegado", Vector3(2, 0, -20)) as Enemy
+	enemy.waiting = true
+	buddy.waiting = true
+	_run([enemy, buddy], 10)
+	assert_true(enemy.waiting, "Lejos: sigue esperando")
+	enemy.global_position = Vector3(0, 0, -7.5)
+	buddy.global_position = Vector3(6, 0, -12)
+	_run([enemy, buddy], 2)
+	assert_false(enemy.waiting, "Cerca: se despierta")
+	assert_false(buddy.waiting, "Y despierta al de al lado")

@@ -402,3 +402,9 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 - McoinIA del Maestro (el grupo dejó que las elija yo; mismas ids para no perder lo comprado): **Vasija heredada** (+5 almas al empezar por nivel), **Tortuga vieja** (+10% de vida de la tortuga por nivel) y **Kanji ágil** (-1 s al Kanji Místico por nivel).
 - Nerf del Maestro: golpes de 18, el cuarto de 32 y lo levanta bien alto. Es más lento (0,5 s por golpe y 0,75 el cuarto, decidido por mí). La secuencia funciona como un mazo: no se reinicia. La tortuga camina hacia los enemigos (sin alejarse más de 9 m del Maestro, 3,5 m/s) y tiene 180 de vida.
 - La intro sigue con "Maestro Uwey y Stewie" por el lore.
+
+**Salas estilo Hades (pedido del grupo, 2026-12-03)**
+- La primera tanda ya está en la sala al entrar, repartida en puestos de unos 3 enemigos. Los puestos quedan a la vista (de 9 a 12,5 m del grupo) y separados entre sí 8 m.
+- Esperan quietos hasta que un jugador se acerca a 8 m, les pegan o se despierta un compañero a 9 m. Cuando se despierta el primero, el resto de la sala se suma a los 4 s.
+- Las tandas siguientes entran caminando desde arriba o los costados de la sala, con el aviso "¡Refuerzos!".
+- Todos los números están en `RoomWaves` (datos de cada sala). Aguante y Desafíos siguen como antes.

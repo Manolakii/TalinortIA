@@ -43,6 +43,14 @@ var has_bounty: bool = false
 var awake: bool = false
 ## Dormido (Laberinto de los Gronks): no hace nada hasta que lo despiertan.
 var asleep: bool = false
+## Esperando en su puesto (salas estilo Hades): quieto hasta que se acerca un jugador, le pegan o
+## lo despierta un compañero.
+var waiting: bool = false
+var alert_radius: float = 8.0
+var group_alert_radius: float = 9.0
+## Entra caminando desde el borde (refuerzos): sin el "pop" de aparecer.
+var arrives_walking: bool = false
+signal alerted
 ## Si está puesto, va por este objetivo (por ejemplo, la carreta del evento).
 var focus_target: Node3D = null
 ## Objetivos que ignora (si no, la carreta se lleva a todos los enemigos).
@@ -91,7 +99,8 @@ func _ready() -> void:
 	status.effect_started.connect(_on_status_started)
 	if is_elite:
 		_build_elite_marks()
-	_play_spawn()
+	if not waiting and not arrives_walking:
+		_play_spawn()
 	_maybe_bark()
 
 
@@ -101,6 +110,13 @@ func _physics_process(delta: float) -> void:
 	_age_time += delta
 	if asleep:
 		stop(delta)
+		return
+	if waiting:
+		stop(delta)
+		_watch_for_players()
+		visual.rotation.y = atan2(-facing.x, -facing.z)
+		if model != null:
+			model.update(0.0, delta)
 		return
 	if not combat_tick(delta):
 		return
@@ -449,8 +465,32 @@ func wake_up() -> void:
 	woke_up.emit()
 
 
+## Esperando: si un jugador se acerca, se despierta.
+func _watch_for_players() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"players"):
+		var player := node as PlayerCharacter
+		if player != null and player.can_be_targeted_by_enemies() and flat_distance_to(player.global_position) <= alert_radius:
+			alert()
+			return
+
+
+## Deja de esperar y despierta a los compañeros cercanos.
+func alert() -> void:
+	if not waiting:
+		return
+	waiting = false
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.6, "¡!", Color(1.0, 0.55, 0.3))
+	alerted.emit()
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var other := node as Enemy
+		if other != null and other != self and other.waiting \
+				and flat_distance_to(other.global_position) <= group_alert_radius:
+			other.alert()
+
+
 func _after_hit(info: DamageInfo) -> void:
 	wake_up()
+	alert()
 	if info.has_tag(&"launch"):
 		# "launch_high" (cuarto golpe del Maestro): lo levanta bien alto y cae en el mismo lugar.
 		var high: bool = info.has_tag(&"launch_high")
