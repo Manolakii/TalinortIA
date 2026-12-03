@@ -376,7 +376,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(4.0, 3.0, 2.0)
+levels = PackedFloat32Array(5.0, 4.0, 3.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_24"]
@@ -444,15 +444,15 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.2, 0.4, 0.6)
+levels = PackedFloat32Array(0.3, 0.5, 0.7)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_28"]
 script = ExtResource("2")
 id = &"tali_revoleo_escudo"
 character = &"tali"
-display_name = "Revoleo blindado"
-description = "Revolear te da {v} de escudo que se va gastando en 15 s"
+display_name = "Rugido blindado"
+description = "El rugido de La Bestia te da {v} de escudo que se va gastando en 15 s"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -461,7 +461,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(20.0, 30.0, 40.0)
+levels = PackedFloat32Array(20.0, 40.0, 60.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_29"]
@@ -478,7 +478,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.15, 0.3, 0.45)
+levels = PackedFloat32Array(0.2, 0.3, 0.45)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_30"]
@@ -486,7 +486,7 @@ script = ExtResource("2")
 id = &"tali_bichos_infecciosos"
 character = &"tali"
 display_name = "Bichos infecciosos"
-description = "Los bichos del Llamado envenenan: 25 de daño en 5 s"
+description = "Los bichos del Llamado envenenan: 70 de daño en 5 s"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -529,7 +529,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.1, 0.15, 0.2)
+levels = PackedFloat32Array(0.1, 0.2, 0.3)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_33"]
@@ -563,25 +563,25 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(1.5, 3.0, 4.5)
+levels = PackedFloat32Array(3.0, 7.0, 12.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_35"]
 script = ExtResource("2")
 id = &"tali_rugido_profundo"
 character = &"tali"
-display_name = "Rugido profundo"
-description = "El rugido de La Bestia asusta 4 s en vez de 2"
+display_name = "Impacto sucesivo"
+description = "El enemigo revoleado rebota {v} vez/veces más y vuelve a recibir el golpe"
 stat = &""
 amount = 0.0
-max_stacks = 1
+max_stacks = 3
 senda_body = &""
 senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(1.0)
-value_format = "pct"
+levels = PackedFloat32Array(1.0, 2.0, 3.0)
+value_format = "num"
 
 [sub_resource type="Resource" id="u_36"]
 script = ExtResource("2")
@@ -621,57 +621,25 @@ value_format = "pct"
 script = ExtResource("2")
 id = &"tali_resaca_leve"
 character = &"tali"
-display_name = "Resaca leve"
-description = "Después de la Furia quedás Agotado {v} s (en vez de 3)"
+display_name = "Sin resaca"
+description = "Al terminar la Furia no quedás Agotado ni con la barra trabada"
 stat = &""
 amount = 0.0
-max_stacks = 3
+max_stacks = 1
 senda_body = &""
 senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(2.5, 2.0, 1.5)
+levels = PackedFloat32Array()
 value_format = "num"
-
-[sub_resource type="Resource" id="u_39"]
-script = ExtResource("2")
-id = &"tali_entiende_pajaros"
-character = &"tali"
-display_name = "Ahora sí te entiendo: Pájaros"
-description = "El Llamado Salvaje siempre trae a los pájaros"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = true
-exclusive_group = &"tali_entiende"
-relic_rarity = 3
-
-[sub_resource type="Resource" id="u_40"]
-script = ExtResource("2")
-id = &"tali_entiende_bichos"
-character = &"tali"
-display_name = "Ahora sí te entiendo: Bichos"
-description = "El Llamado Salvaje siempre trae a los bichos"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = true
-exclusive_group = &"tali_entiende"
-relic_rarity = 3
 
 [sub_resource type="Resource" id="u_41"]
 script = ExtResource("2")
 id = &"tali_entiende_gronk"
 character = &"tali"
-display_name = "Ahora sí te entiendo: Gronk"
-description = "El Llamado Salvaje siempre trae a el Gronk"
+display_name = "Cuerno de batalla Gronk"
+description = "El Llamado Salvaje siempre trae al Gronk"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -1841,7 +1809,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-relic_rarity = 3
+relic_rarity = 2
 
 [sub_resource type="Resource" id="u_111"]
 script = ExtResource("2")
@@ -1939,6 +1907,22 @@ shop_only = true
 exclusive_group = &""
 relic_rarity = 2
 
+[sub_resource type="Resource" id="u_t1"]
+script = ExtResource("2")
+id = &"tali_garras_afiladas"
+character = &"tali"
+display_name = "Garras afiladas"
+description = "Los Zarpazos de la Furia dejan sangrando al enemigo: a la tercera carga, la hemorragia explota con el daño de un Zarpazo"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = true
+exclusive_group = &""
+relic_rarity = 2
+
 [resource]
 script = ExtResource("1")
-upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_39"), SubResource("u_40"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_51"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1")])
+upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_51"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1"), SubResource("u_t1")])

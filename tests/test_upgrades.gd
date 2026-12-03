@@ -22,11 +22,11 @@ func test_each_character_has_its_pool() -> void:
 
 
 func test_offer_gives_three_distinct_and_skips_owned() -> void:
-	var owned: Array = [&"tali_rugido_profundo", &"tali_furia_larga", &"tali_furia_larga", &"tali_furia_larga"]
+	var owned: Array = [&"tali_resaca_leve", &"tali_furia_larga", &"tali_furia_larga", &"tali_furia_larga"]
 	var offer: Array[CharacterUpgrade] = Balance.upgrades.offer(&"tali", owned, _rng)
 	assert_eq(offer.size(), 3)
 	var ids: Array = offer.map(func(u: CharacterUpgrade) -> StringName: return u.id)
-	assert_false(ids.has(&"tali_rugido_profundo"), "No ofrece una única que ya tenés")
+	assert_false(ids.has(&"tali_resaca_leve"), "No ofrece una única que ya tenés")
 	assert_false(ids.has(&"tali_furia_larga"), "Ni una que llegó a Lv 3")
 	assert_eq(ids.size(), ids.duplicate().filter(func(x: Variant) -> bool: return ids.count(x) == 1).size(),
 			"Las 3 son distintas")
@@ -48,15 +48,15 @@ func test_tali_upgrades() -> void:
 	var kit := _player.kit as TaliKit
 	RunState.add_upgrade(0, &"tali_furia_larga")
 	kit._enter_fury()
-	assert_almost_eq(kit._fury_time, 11.5, 0.001, "Lv 1: la Furia dura 1,5 s más")
+	assert_almost_eq(kit._fury_time, 13.0, 0.001, "Lv 1: la Furia dura 3 s más")
 	kit._exit_fury()
 	RunState.add_upgrade(0, &"tali_furia_larga")
 	kit._lockout = 0.0
 	kit._enter_fury()
-	assert_almost_eq(kit._fury_time, 13.0, 0.001, "Lv 2: 3 s más (reemplaza, no suma)")
+	assert_almost_eq(kit._fury_time, 17.0, 0.001, "Lv 2: 7 s más (reemplaza, no suma)")
 	var up: CharacterUpgrade = Balance.upgrades.get_upgrade(&"tali_furia_larga")
 	assert_eq(up.title_at(2), "Bronca que dura Lv 2")
-	assert_eq(Balance.upgrades.get_upgrade(&"tali_rugido_profundo").title_at(1), "Rugido profundo",
+	assert_eq(Balance.upgrades.get_upgrade(&"tali_resaca_leve").title_at(1), "Sin resaca",
 			"Las únicas no dicen Lv")
 
 
@@ -72,12 +72,12 @@ func test_tali_lucky_streak_and_chain() -> void:
 	make_player(&"tali")
 	var kit := _player.kit as TaliKit
 	RunState.add_upgrade(0, &"tali_racha_suerte")
-	kit.rock_streak = 4
+	kit.rock_streak = 5
 	kit.kd = kit.kd.duplicate()
 	kit.kd.lucky_shot_chance = 0.0
 	_slot.input._held[PlayerInput.Action.ATTACK] = true
 	_player._physics_process(DT)
-	assert_eq(kit.rock_streak, 0, "Al llegar a 4 aciertos, el siguiente sale con suerte y la racha vuelve a 0")
+	assert_eq(kit.rock_streak, 0, "Lv 1: al llegar a 5 aciertos, el siguiente sale con suerte y la racha vuelve a 0")
 
 
 func test_tali_revoleo_shield_decays() -> void:

@@ -14,6 +14,9 @@ const BIRD_COLOR := Color(0.13, 0.13, 0.16)
 const BUG_COLOR := Color(0.2, 0.14, 0.08)
 const GRONK_COLOR := Color(0.42, 0.37, 0.3)
 
+## Bichos infecciosos: 70 de daño en 5 s (2026-12-03).
+const POISON_PER_SECOND := 14.0
+
 var kind: Kind = Kind.BIRDS
 var kit: CharacterKit
 var data: TaliKitData
@@ -139,9 +142,16 @@ func _hit_in_line(hurtbox: Hurtbox) -> void:
 	# Empuja en la dirección en que avanza la manada.
 	info.origin = hurtbox.global_position - direction
 	hurtbox.take_hit(info)
-	# Bichos infecciosos (mejora): veneno de 25 en 5 s.
-	if kind == Kind.BUGS and kit.has_upgrade(&"tali_bichos_infecciosos"):
+	# Bichos infecciosos (mejora): veneno de 70 en 5 s. Con el Cuerno de batalla Gronk (reliquia),
+	# el Gronk también envenena y, si mata, recarga el Llamado como los Pájaros que regresan.
+	var horn: bool = kind == Kind.GRONK and kit.has_upgrade(&"tali_entiende_gronk")
+	if (kind == Kind.BUGS or horn) and kit.has_upgrade(&"tali_bichos_infecciosos"):
 		_poison(hurtbox.receiver as Combatant)
+	var enemy := hurtbox.receiver as Combatant
+	if horn and enemy != null and enemy.health.is_dead and not _refunded and kit.has_upgrade(&"tali_pajaros_regresan"):
+		_refunded = true
+		var tali := kit as TaliKit
+		tali.call_cooldown.reduce(tali.call_cooldown.recharge_time * 0.5)
 
 
 func _poison(enemy: Combatant) -> void:
@@ -152,7 +162,7 @@ func _poison(enemy: Combatant) -> void:
 		timer.timeout.connect(func() -> void:
 			if not is_instance_valid(enemy) or not enemy.is_targetable() or not is_instance_valid(kit):
 				return
-			var tick: DamageInfo = kit.make_tick(5.0)
+			var tick: DamageInfo = kit.make_tick(POISON_PER_SECOND)
 			tick.hitstop = 0.0
 			tick.tags.append(&"tick")
 			tick.origin = enemy.global_position

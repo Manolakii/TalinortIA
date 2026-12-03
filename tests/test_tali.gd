@@ -280,3 +280,33 @@ func test_yole_boomerang_rock_comes_back_hitting() -> void:
 	var enemy: TalinorteanoCegado = _enemy_at(Vector3(0, 0, -3))
 	_step(60)
 	assert_eq(enemy.health.current, 160.0 - 18.0, "La vuelta también pega")
+
+
+# --- Tablas del grupo (2026-12-03) ---
+
+func test_no_hangover_upgrade_skips_exhaustion() -> void:
+	var kit := _player.kit as TaliKit
+	RunState.add_upgrade(0, &"tali_resaca_leve")
+	kit._enter_fury()
+	kit._exit_fury()
+	assert_false(kit.is_exhausted(), "Sin resaca: no queda Agotado")
+	assert_eq(kit._lockout, 0.0, "Ni con la barra trabada")
+
+
+func test_sharp_claws_bleed_bursts_on_third_stack() -> void:
+	var kit := _player.kit as TaliKit
+	RunState.add_upgrade(0, &"tali_garras_afiladas")
+	var enemy: TalinorteanoCegado = _enemy_at(Vector3(0, 0, -1.5))
+	enemy.health.setup(1000.0)
+	kit._add_bleed(enemy)
+	kit._add_bleed(enemy)
+	assert_eq(enemy.health.current, 1000.0, "Dos cargas: nada todavía")
+	kit._add_bleed(enemy)
+	assert_lt(enemy.health.current, 1000.0, "A la tercera explota")
+
+
+func test_roar_gives_shield_with_upgrade() -> void:
+	var kit := _player.kit as TaliKit
+	RunState.add_upgrade(0, &"tali_revoleo_escudo")
+	kit._roar()
+	assert_almost_eq(_player.health.shield, 20.0, 0.01, "Rugido blindado Lv 1: 20")

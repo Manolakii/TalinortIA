@@ -13,6 +13,9 @@ const CALL_TEXTS: Array[String] = ["¡Pájaros!", "¡Bichos!", "¡UN GRONK!"]
 const AURA_SHADER: Shader = preload("res://assets/shaders/fury_aura.gdshader")
 
 ## Duración total de la Furia actual (para la barra del HUD).
+## Impacto sucesivo: cuánto avanza el enemigo en cada rebote.
+const TOSS_BOUNCE_DISTANCE := 2.5
+
 var _fury_total: float = 10.0
 var kd: TaliKitData
 var in_fury: bool = false
@@ -234,9 +237,10 @@ func _exit_fury() -> void:
 	_cancel_slam()
 	player.end_action()
 	player.health.damage_taken_multiplier = 1.0
-	player.status.apply(StatusEffects.EXHAUSTED, maxf(upgrade_value(&"tali_resaca_leve", kd.exhausted_duration)
-			- 0.5 * hero(&"tali_resaca"), 0.3))
-	_lockout = kd.fury_lockout
+	# Sin resaca (mejora, 2026-12-03): ni Agotado ni barra trabada.
+	if not has_upgrade(&"tali_resaca_leve"):
+		player.status.apply(StatusEffects.EXHAUSTED, maxf(kd.exhausted_duration - 0.5 * hero(&"tali_resaca"), 0.3))
+		_lockout = kd.fury_lockout
 	_tween_scale(1.0)
 	player.set_model_variant(&"")
 	_say("Resaca...", Color(0.75, 0.75, 0.8))
@@ -375,10 +379,9 @@ func _wild_call() -> void:
 	# Rebogronk: +X% de chance (absoluta) de que venga el Gronk.
 	if Combat.roll(upgrade_value(&"tali_rebogronk")):
 		kind = WildCallEffect.Kind.GRONK
-	# Mejora de la tienda "Ahora sí te entiendo": elegís el animal.
-	for i: int in 3:
-		if has_upgrade(StringName("tali_entiende_" + ["pajaros", "bichos", "gronk"][i])):
-			kind = i
+	# Reliquia "Cuerno de batalla Gronk": siempre viene el Gronk.
+	if has_upgrade(&"tali_entiende_gronk"):
+		kind = WildCallEffect.Kind.GRONK
 	_say(CALL_TEXTS[kind], Color.WHITE, 1.2 if kind == WildCallEffect.Kind.GRONK else 1.0)
 	schedule(0.2, _spawn_call.bind(kind, player.aim_direction))
 
@@ -426,6 +429,31 @@ func _claw_hit(index: int) -> void:
 			kd.claw_angle_deg)
 	if Combat.deliver(info, targets) > 0:
 		player.freeze(info.hitstop)
+		if has_upgrade(&"tali_garras_afiladas"):
+			for hurtbox: Hurtbox in targets:
+				_add_bleed(hurtbox.receiver as Enemy)
+
+
+## Garras afiladas (reliquia): cada Zarpazo suma una carga de sangrado; a la tercera, explota con el
+## daño de un Zarpazo.
+var _bleed: Dictionary = {}
+
+
+func _add_bleed(enemy: Enemy) -> void:
+	if enemy == null or enemy.health.is_dead:
+		return
+	var key: int = enemy.get_instance_id()
+	var stacks: int = int(_bleed.get(key, 0)) + 1
+	if stacks < 3:
+		_bleed[key] = stacks
+		return
+	_bleed.erase(key)
+	var info: DamageInfo = make_hit(kd.claw_damage[0], DamageInfo.Kind.BASIC)
+	info.tags.append(&"proc")
+	info.source = &"reliquia:garras_afiladas"
+	info.hitstop = 0.0
+	enemy.receive_hit(info)
+	Fx.ring_burst(_world(), enemy.global_position, 1.0, Color(0.75, 0.12, 0.12), 0.25)
 
 
 # --- Furia: Aplastón ---
@@ -511,8 +539,11 @@ func _roar() -> void:
 		var away := Vector3(enemy.global_position.x - center.x, 0.0, enemy.global_position.z - center.z)
 		enemy.knockback_velocity = away.normalized() * kd.roar_knockback
 		enemy.fear_origin = center
-		enemy.status.apply(StatusEffects.FEAR, kd.roar_fear * (2.0 if has_upgrade(&"tali_rugido_profundo") else 1.0))
+		enemy.status.apply(StatusEffects.FEAR, kd.roar_fear)
 	Fx.ring_burst(_world(), center, kd.roar_radius, FURY_COLOR, 0.5)
+	# Rugido blindado (mejora): escudo que se va gastando en 15 s.
+	if has_upgrade(&"tali_revoleo_escudo"):
+		player.health.add_decaying_shield(upgrade_value(&"tali_revoleo_escudo"), 15.0)
 
 
 ## En Furia: Revoleo. Agarra al enemigo más grande, lo tira contra los demás y alarga la Furia.
@@ -541,7 +572,7 @@ func _toss() -> bool:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(victim):
-			_toss_land(victim, landing))
+			_toss_land(victim, landing, int(upgrade_value(&"tali_rugido_profundo"))))
 	return true
 
 
@@ -570,7 +601,8 @@ func _toss_landing() -> Vector3:
 	return Vector3(landing.x, 0.0, landing.z)
 
 
-func _toss_land(victim: Enemy, landing: Vector3) -> void:
+## `bounces`: Impacto sucesivo (mejora): rebota y vuelve a recibir el golpe.
+func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 	var combat: CombatConfig = Balance.combat
 	if is_instance_valid(victim):
 		victim.global_position = landing
@@ -593,9 +625,17 @@ func _toss_land(victim: Enemy, landing: Vector3) -> void:
 	Combat.deliver(splash, targets)
 	Events.camera_shake_requested.emit(combat.shake_heavy)
 	Fx.ring_burst(_world(), landing, kd.toss_splash_radius, player.slot.color, 0.4)
-	# Revoleo blindado: escudo que se va gastando en 15 s.
-	if has_upgrade(&"tali_revoleo_escudo"):
-		player.health.add_decaying_shield(upgrade_value(&"tali_revoleo_escudo"), 15.0)
+	if bounces > 0 and is_instance_valid(victim) and victim.is_targetable():
+		var forward := Vector3(landing.x - player.global_position.x, 0.0, landing.z - player.global_position.z)
+		forward = forward.normalized() if forward.length_squared() > 0.01 else player.aim_direction
+		var next: Vector3 = landing + forward * TOSS_BOUNCE_DISTANCE
+		victim.set_controlled(true)
+		var hop: Tween = player.create_tween()
+		hop.tween_property(victim, "global_position", (landing + next) * 0.5 + Vector3.UP * 1.2, 0.15)
+		hop.tween_property(victim, "global_position", next, 0.15).set_ease(Tween.EASE_IN)
+		hop.tween_callback(func() -> void:
+			if is_instance_valid(victim):
+				_toss_land(victim, next, bounces - 1))
 
 
 # --- Visual ---
