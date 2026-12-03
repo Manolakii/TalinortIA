@@ -3,21 +3,27 @@ extends Node
 ## Objetos de sala CON EFECTO (pedido del grupo, 2026-11-16, inspirados en Risk of Rain 2):
 ## sirven para cualquier personaje. Desde el 2026-11-20 tienen niveles (el nivel nuevo reemplaza
 ## al anterior). Los números de cada nivel están en data/items/generic_items.tres.
-## Algunos efectos viven en otros lados: Osito de peluche y Energético de Fadied →
-## PlayerCharacter; Mira de Pipo y Anteojos de cerca → Enemy (damage_bonus_against).
+## Algunos efectos viven en otros lados: Osito de peluche y Pluma de pájaro → PlayerCharacter;
+## Mira de Pipo y Anteojos de cerca → Enemy (damage_bonus_against); Munición de reserva → kits.
 ##
 ##   bleed        Cuchillo oxidado: chance de sangrado (3 golpecitos de `amount` del golpe).
 ##   sling        Honda del abuelo: chance de tirarle una piedra al más cercano (`amount` del golpe).
 ##   chain        Ukelele de cantina: chance de rayo que salta a `extra` enemigos (+1 por copia).
 ##   on_kill_blast Petardo de Birig Bamba: al matar, explosión de `amount` (radio `extra`).
 ##   on_kill_shield Huevo de Gronk: al matar, escudo de `amount` por `extra` s (hasta 50% de la vida).
-##   first_hit    Mira de Pipo: +`amount` a enemigos con más del 90% de vida.
+##   first_hit    Mira de Pipo: +`amount` a enemigos con más del `extra`% de vida.
 ##   close_range  Anteojos de cerca: +`amount` a enemigos a menos de `extra` m.
 ##   block        Osito de peluche: chance de bloquear un golpe.
-##   extra_dodge  Pluma de pájaro: +1 carga de esquiva.
-##   medkit       Botiquín de Champaka: `extra` s después de recibir daño, cura `amount`.
-##   still_heal   Hongo quietito: quieto 1 s y con pelea, cura `amount` de la vida por segundo.
-##   calm_speed   Energético de Fadied: +`amount` de velocidad sin pelea.
+##   extra_dodge  Pluma de pájaro: +1 carga de esquiva; después de esquivar, el próximo golpe
+##                común pega `extra`% más.
+##   medkit       Botiquín de Champaka: 1,2 s después de recibir daño, cura `amount` (cada 33 s).
+##   still_heal   Hongo enraizado: quieto 1 s y con pelea, cura `amount` de la vida por segundo.
+##   ult_rush     Impulso Fadied: después de la definitiva, +`amount` de velocidad de ataque y
+##                de movimiento por `extra` s.
+##   extra_ability_charge Munición de reserva: +1 carga de la habilidad fuerte.
+##   ability_flat Catalizador de alma: cada golpe de habilidad pega `amount` más (fijo).
+##   on_kill_heal Galletas de reserva: matar cura `amount`.
+##   coin_flip    Cara o cruz: cada golpe común pega `amount` más o menos (50 y 50).
 
 const PROC_COLOR := Color(1.0, 0.92, 0.6)
 const BLEED_COLOR := Color(0.75, 0.15, 0.15)
@@ -26,12 +32,48 @@ var player: PlayerCharacter
 var _still_time: float = 0.0
 var _last_position: Vector3
 var _heal_tick: float = 0.0
+## Botiquín: cuándo se puede volver a usar (pedido del grupo, 2026-12-03: cooldown de 33 s).
+var _medkit_ready_at: float = 0.0
+const MEDKIT_COOLDOWN := 33.0
+## Impulso Fadied: hasta cuándo dura.
+var _rush_until: float = 0.0
+## Pluma de pájaro: el próximo golpe común pega más.
+var _feather_ready: bool = false
+var _was_dodging: bool = false
 
 
 func setup(owner_player: PlayerCharacter) -> void:
 	player = owner_player
 	Events.hit_landed.connect(_on_hit_landed)
+	Events.ultimate_used.connect(_on_ultimate_used)
 	player.hit_taken.connect(_on_hit_taken)
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Impulso Fadied: velocidad extra (de ataque y de movimiento) que da ahora.
+func rush_bonus() -> float:
+	return _v(&"ult_rush") if stacks(&"ult_rush") > 0 and _now() < _rush_until else 0.0
+
+
+func _on_ultimate_used(user: Node3D) -> void:
+	if user == player and stacks(&"ult_rush") > 0:
+		_rush_until = _now() + _x(&"ult_rush")
+
+
+## Multiplicador de este golpe: Pluma de pájaro (después de esquivar) y Cara o cruz.
+func damage_multiplier_for(info: DamageInfo) -> float:
+	if info == null or info.kind != DamageInfo.Kind.BASIC or info.has_tag(&"tick"):
+		return 1.0
+	var mult: float = 1.0
+	if _feather_ready:
+		_feather_ready = false
+		mult *= 1.0 + _x(&"extra_dodge") / 100.0
+	if stacks(&"coin_flip") > 0:
+		mult *= 1.0 + _v(&"coin_flip") * (1.0 if Combat.rng.randf() < 0.5 else -1.0)
+	return mult
 
 
 ## Número de un objeto con efecto (`field`: chance, amount o extra).
@@ -66,6 +108,11 @@ func stacks(effect: StringName) -> int:
 func _physics_process(delta: float) -> void:
 	if player == null or player.health.is_dead:
 		return
+	# Pluma de pájaro: al empezar una esquiva, el próximo golpe común pega más.
+	var dodging: bool = player.is_dodging()
+	if dodging and not _was_dodging and stacks(&"extra_dodge") > 0:
+		_feather_ready = true
+	_was_dodging = dodging
 	# Hongo quietito: si no se mueve, se cura de a poco.
 	var moved: float = Vector2(player.global_position.x - _last_position.x,
 			player.global_position.z - _last_position.z).length()
@@ -93,7 +140,7 @@ func flat_damage_bonus(kind: DamageInfo.Kind) -> float:
 func damage_bonus_against(enemy: Combatant) -> float:
 	var bonus: float = 1.0
 	var sight: int = stacks(&"first_hit")
-	if sight > 0 and enemy.health.ratio() > 0.9:
+	if sight > 0 and enemy.health.ratio() > _x(&"first_hit") / 100.0:
 		bonus += _v(&"first_hit")
 	var glasses: int = stacks(&"close_range")
 	if glasses > 0 and Vector2(enemy.global_position.x - player.global_position.x,
@@ -202,6 +249,9 @@ func _on_kill(victim: Combatant) -> void:
 		Fx.ring_burst(victim.get_parent(), at, radius, Color(1.0, 0.75, 0.35), 0.25)
 		Sound.play("explosion", -9.0)
 	# Huevo de Gronk: escudo que se va sumando (hasta la mitad de la vida).
+	# Galletas de reserva: matar cura un poco.
+	if stacks(&"on_kill_heal") > 0 and not player.health.is_dead:
+		player.health.heal(_v(&"on_kill_heal"))
 	var egg: int = stacks(&"on_kill_shield")
 	if egg > 0 and not player.health.is_dead:
 		var cap: float = player.health.max_health * 0.5
@@ -213,8 +263,9 @@ func _on_kill(victim: Combatant) -> void:
 func _on_hit_taken(info: DamageInfo) -> void:
 	_still_time = 0.0
 	var kits: int = stacks(&"medkit")
-	if kits <= 0 or info.final_amount <= 0.0:
+	if kits <= 0 or info.final_amount <= 0.0 or _now() < _medkit_ready_at:
 		return
+	_medkit_ready_at = _now() + MEDKIT_COOLDOWN
 	var heal: float = _v(&"medkit")
 	var timer: SceneTreeTimer = player.get_tree().create_timer(_x(&"medkit"), false)
 	timer.timeout.connect(func() -> void:

@@ -729,6 +729,10 @@ func _fury_gain() -> float:
 	return 1.0 + upgrade_value(&"tali_bronca_rapida")
 
 
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return [call_cooldown, slam_cooldown]
+
+
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [call_cooldown, slam_cooldown]
 

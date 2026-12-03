@@ -343,6 +343,10 @@ func hud_abilities() -> Array[Dictionary]:
 			ult_slot("Floración")]
 
 
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return [hug_cooldown]
+
+
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [hug_cooldown]
 

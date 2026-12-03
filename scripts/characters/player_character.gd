@@ -176,10 +176,9 @@ func apply_movement(move: Vector2, delta: float, speed_multiplier: float = 1.0) 
 	if status.has(StatusEffects.MAILMAN):
 		speed *= 1.4
 	speed *= modifiers.move_speed_multiplier()
-	# Energético de Fadied (objeto): más rápido cuando no hay pelea.
-	var energy: int = item_stacks(&"calm_speed")
-	if energy > 0 and get_tree().get_nodes_in_group(&"enemies").is_empty():
-		speed *= 1.0 + ItemEffects.item_for(&"calm_speed").value_at(energy)
+	# Impulso Fadied (objeto): más rápido un rato después de la definitiva.
+	if item_effects != null:
+		speed *= 1.0 + item_effects.rush_bonus()
 	var target := Vector3(move.x, 0.0, move.y) * speed
 	var rate: float = data.acceleration if move != Vector2.ZERO else data.deceleration
 	_move_velocity = _move_velocity.move_toward(target, rate * delta)
@@ -421,7 +420,13 @@ func rebuild_modifiers() -> void:
 	if kit.base_dodge_charges < 0:
 		kit.base_dodge_charges = kit.dodge_cooldown.max_charges
 	kit.dodge_cooldown.max_charges = kit.base_dodge_charges
+	for strong: AbilityCooldown in kit.strong_cooldowns():
+		strong.max_charges = strong.base_charges
 	kit.apply_upgrade_stats(modifiers)
+	# Munición de reserva (objeto): +1 carga de la habilidad fuerte.
+	if item_stacks(&"extra_ability_charge") > 0:
+		for strong: AbilityCooldown in kit.strong_cooldowns():
+			strong.max_charges += 1
 	kit.dodge_cooldown.max_charges += int(MetaProgress.bonus(&"pierna_extra"))
 	var feather: GenericItem = ItemEffects.item_for(&"extra_dodge")
 	if feather != null and item_stacks(&"extra_dodge") > 0:
@@ -453,6 +458,8 @@ func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
 	var mult: float = modifiers.damage_multiplier()
 	if specials != null:
 		mult *= specials.damage_multiplier_for(info)
+	if item_effects != null:
+		mult *= item_effects.damage_multiplier_for(info)
 	match kind:
 		DamageInfo.Kind.BASIC:
 			return mult * (1.0 + modifiers.get_total(&"basic_damage"))

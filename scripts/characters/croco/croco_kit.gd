@@ -515,5 +515,9 @@ func _rail_duration() -> float:
 	return kd.rail_duration + upgrade_value(&"croco_riel_largo")
 
 
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return [contract_cooldown]
+
+
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [contract_cooldown]

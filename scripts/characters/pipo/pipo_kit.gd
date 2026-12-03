@@ -322,6 +322,10 @@ func hud_abilities() -> Array[Dictionary]:
 			ult_slot("Nave")]
 
 
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return [turret_cooldown]
+
+
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [turret_cooldown]
 

@@ -190,11 +190,14 @@ func test_shade_offer_takes_half_life_for_an_item() -> void:
 	assert_false(shade.is_in_group(&"enemies"), "Tranquilo no es una pelea")
 	_player.health.current = 100.0
 	var items_before: int = RunState.get_items(0).size()
+	var max_before: float = _player.health.max_health
 	shade.make_offer(_player)
-	assert_eq(_player.health.current, 50.0, "La mitad de la vida actual")
+	# Si el objeto da vida máxima, la vida actual sube en proporción.
+	var expected: float = 50.0 * _player.health.max_health / max_before
+	assert_almost_eq(_player.health.current, expected, 0.01, "La mitad de la vida actual")
 	assert_eq(RunState.get_items(0).size(), items_before + 1, "Un objeto al azar")
 	shade.make_offer(_player)
-	assert_eq(_player.health.current, 50.0, "Una sola vez por jugador")
+	assert_almost_eq(_player.health.current, expected, 0.01, "Una sola vez por jugador")
 
 
 func test_shade_warns_then_fights() -> void:

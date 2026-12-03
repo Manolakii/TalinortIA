@@ -4,6 +4,8 @@ extends RefCounted
 ## cada carga se recarga por separado (una detrás de la otra).
 
 var max_charges: int = 1
+## Cargas con las que nace (para volver a ellas antes de sumar objetos y mejoras).
+var base_charges: int = 1
 var charges: int = 1
 ## Segundos para recargar UNA carga.
 var recharge_time: float = 1.0
@@ -13,6 +15,7 @@ var _progress: float = 0.0
 func _init(cooldown: float = 1.0, charge_count: int = 1) -> void:
 	recharge_time = cooldown
 	max_charges = maxi(charge_count, 1)
+	base_charges = max_charges
 	charges = max_charges
 
 

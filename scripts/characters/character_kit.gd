@@ -100,7 +100,13 @@ func cd_delta(delta: float) -> float:
 
 ## Velocidad de ataque (Guantes de Gronk): los tiempos del golpe común se dividen por esto.
 func attack_speed() -> float:
-	return player.modifiers.attack_speed_multiplier()
+	var rush: float = player.item_effects.rush_bonus() if player.item_effects != null else 0.0
+	return player.modifiers.attack_speed_multiplier() * (1.0 + rush)
+
+
+## Cooldowns de la habilidad fuerte (Munición de reserva les suma una carga).
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return []
 
 
 ## Vida base del cuerpo actual (el dúo la cambia según el cuerpo).

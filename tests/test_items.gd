@@ -13,10 +13,14 @@ func _give(item_id: StringName, copies: int = 1) -> void:
 
 
 func test_items_have_rarity_and_levels() -> void:
-	assert_eq(Balance.generic_items.items.size(), 37)
+	assert_eq(Balance.generic_items.items.size(), 42)
+	# Sin niveles (tablas del grupo, 2026-12-03).
+	var single: Array[StringName] = [&"municion_reserva", &"cara_o_cruz"]
 	for item: GenericItem in Balance.generic_items.items:
 		assert_ne(item.icon_text, "", "%s tiene ícono" % item.id)
 		var expected: int = 2 if item.rarity >= GenericItem.Rarity.EPIC else 3
+		if single.has(item.id):
+			expected = 1
 		assert_eq(item.max_level(), expected, "%s: comunes y raros Lv 3, legendarios Lv 2" % item.id)
 		if item.stat == &"lifesteal" and item.rarity == GenericItem.Rarity.COMMON:
 			assert_lte(item.value_at(3), 0.02, "Robo de vida común: Lv 3 no pasa del 2%")
@@ -70,7 +74,7 @@ func test_offer_shows_next_level_and_rarity() -> void:
 func test_damage_reduction_and_cooldown_caps_still_apply() -> void:
 	for id: StringName in [&"escama", &"caparazon_de_stewie"]:
 		_give(id, 3)
-	assert_almost_eq(_player.modifiers.damage_taken_multiplier(), 1.0 - 0.23, 0.0001)
+	assert_almost_eq(_player.modifiers.damage_taken_multiplier(), 1.0 - 0.26, 0.0001, "9% + 17% (2026-12-03)")
 	for id: StringName in [&"reloj_uwey", &"engranaje_fadied", &"reloj_de_arena"]:
 		_give(id, 3)
 	assert_almost_eq(_player.modifiers.cooldown_reduction(), 0.4, 0.0001, "Tope de cooldown: -40%")
@@ -83,7 +87,7 @@ func test_heart_and_bandages() -> void:
 	_give(&"vendas_bosque_tuerto")
 	_player.health.current = 50.0
 	Events.wave_cleared.emit(0)
-	assert_eq(_player.health.current, 53.0)
+	assert_eq(_player.health.current, 54.0, "Vendas Lv 1: 4 (2026-12-03)")
 
 
 func test_evasion_has_a_cap() -> void:
@@ -99,13 +103,15 @@ func test_evasion_has_a_cap() -> void:
 func test_battery_speeds_up_ult_charge() -> void:
 	_give(&"bateria_robada")
 	_player.kit.add_ult(10.0)
-	assert_almost_eq(_player.kit.ult_charge, 11.0, 0.0001)
+	assert_almost_eq(_player.kit.ult_charge, 11.2, 0.0001, "Lv 1: 12% (2026-12-03)")
 
 
 # --- Objetos con efecto ---
 
-func _hit(enemy: Enemy, amount: float = 50.0) -> void:
-	var info: DamageInfo = _player.kit.make_hit(amount)
+func _hit(enemy: Enemy, amount: float = 50.0, kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY) -> void:
+	var info: DamageInfo = _player.kit.make_hit(amount, kind)
+	if info.is_crit:
+		info.amount /= _player.crit_multiplier()
 	info.is_crit = false
 	enemy.receive_hit(info)
 
@@ -159,6 +165,69 @@ func test_feather_adds_dodge_charges() -> void:
 	assert_eq(_player.kit.dodge_cooldown.max_charges, before + 2, "Lv 2: +2 cargas")
 
 
+func test_feather_boosts_the_next_basic_hit_after_dodging() -> void:
+	_give(&"pluma_de_pajaro")
+	var enemy := enemy_at(Vector3(0, 0, -3), 1000.0)
+	_player.item_effects._feather_ready = true
+	_hit(enemy, 100.0, DamageInfo.Kind.BASIC)
+	assert_almost_eq(1000.0 - enemy.health.current, 135.0, 0.5, "Lv 1: +35% al primer golpe común")
+	_hit(enemy, 100.0, DamageInfo.Kind.BASIC)
+	assert_almost_eq(1000.0 - enemy.health.current, 235.0, 0.5, "El siguiente, normal")
+
+
+func test_reserve_ammo_adds_a_strong_ability_charge() -> void:
+	var contract: AbilityCooldown = _player.kit.contract_cooldown
+	assert_eq(contract.max_charges, 1)
+	_give(&"municion_reserva")
+	assert_eq(contract.max_charges, 2, "+1 carga del Tiro por Contrato")
+	_player.rebuild_modifiers()
+	assert_eq(contract.max_charges, 2, "No se acumula al recalcular")
+
+
+func test_soul_catalyst_adds_flat_damage_to_each_ability_hit() -> void:
+	_give(&"catalizador_alma")
+	var enemy := enemy_at(Vector3(0, 0, -3), 1000.0)
+	_hit(enemy, 40.0)
+	assert_almost_eq(1000.0 - enemy.health.current, 70.0, 0.5, "Habilidad: 40 + 30")
+	_hit(enemy, 40.0, DamageInfo.Kind.BASIC)
+	assert_almost_eq(1000.0 - enemy.health.current, 110.0, 0.5, "El golpe común no")
+	_hit(enemy, 40.0, DamageInfo.Kind.SUMMON)
+	assert_almost_eq(1000.0 - enemy.health.current, 150.0, 0.5, "Las torretas tampoco")
+
+
+func test_cookies_heal_on_kill() -> void:
+	_give(&"galletas_reserva", 2)
+	_player.health.current = 50.0
+	_hit(enemy_at(Vector3(0, 0, -3), 10.0), 50.0)
+	assert_almost_eq(_player.health.current, 52.0, 0.01, "Lv 2: cura 2")
+
+
+func test_coin_flip_hits_harder_or_softer() -> void:
+	_give(&"cara_o_cruz")
+	var seen: Dictionary = {}
+	for i: int in 30:
+		var enemy := enemy_at(Vector3(0, 0, -3 - i), 1000.0)
+		_hit(enemy, 100.0, DamageInfo.Kind.BASIC)
+		seen[roundi(1000.0 - enemy.health.current)] = true
+	assert_eq(seen.keys().size(), 2, "Solo dos resultados")
+	assert_true(seen.has(130) and seen.has(70), "+30% o -30%")
+
+
+func test_fadied_rush_after_ultimate() -> void:
+	_give(&"energetico_fadied")
+	var before: float = _player.kit.attack_speed()
+	Events.ultimate_used.emit(_player)
+	assert_almost_eq(_player.kit.attack_speed(), before * 1.25, 0.001, "Lv 1: +25% por 5 s")
+
+
+func test_abilities_do_not_crit_without_enchanted_sight() -> void:
+	_player.modifiers.add(&"crit_chance", 1.0)
+	assert_true(_player.kit.make_hit(10.0, DamageInfo.Kind.BASIC).is_crit, "El golpe común sí")
+	assert_false(_player.kit.make_hit(10.0).is_crit, "Las habilidades no")
+	assert_false(_player.kit.make_hit(10.0, DamageInfo.Kind.SUMMON).is_crit, "Las torretas tampoco")
+
+
+
 func test_ukulele_and_sling_always_proc_when_chance_is_full() -> void:
 	_give(&"ukelele_de_cantina")
 	_give(&"honda_del_abuelo")
@@ -187,6 +256,10 @@ func test_medkit_heals_after_damage() -> void:
 	var after_hit: float = _player.health.current
 	await wait_seconds(1.4)
 	assert_almost_eq(_player.health.current, after_hit + 6.0, 0.5, "Lv 1: cura 6")
+	_player.receive_hit(hit)
+	var second: float = _player.health.current
+	await wait_seconds(1.4)
+	assert_almost_eq(_player.health.current, second, 0.01, "Cooldown de 33 s")
 
 
 # --- Estadísticas de la partida (2026-11-16) ---
@@ -219,6 +292,6 @@ func test_stats_panel_shows_item_icons_with_tooltips() -> void:
 	var stone: ItemIcon = icons[0]
 	assert_eq(stone.badge, "Lv2")
 	assert_string_contains(stone.tooltip_text, "Lv 2")
-	assert_string_contains(stone.tooltip_text, "+10% de daño de habilidades")
+	assert_string_contains(stone.tooltip_text, "+13% de daño de habilidades")
 	PlayerManager.reset()
 	RunState.start_run(4)

@@ -870,5 +870,9 @@ func _throw_shurikens(from: Vector3) -> void:
 				Color(0.55, 0.35, 0.75), 0.12)
 
 
+func strong_cooldowns() -> Array[AbilityCooldown]:
+	return [step_cooldown, bite_cooldown]
+
+
 func ability_cooldowns() -> Array[AbilityCooldown]:
 	return [step_cooldown, bite_cooldown]

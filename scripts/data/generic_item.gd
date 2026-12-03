@@ -58,8 +58,10 @@ func extra_at(level: int) -> float:
 	return level_extras[clampi(level, 1, level_extras.size()) - 1] if not level_extras.is_empty() else 0.0
 
 
-## "Cuerno de Gronk Lv 2".
+## "Cuerno de Gronk Lv 2" (los de un solo nivel, sin "Lv").
 func title_at(level: int) -> String:
+	if max_level() <= 1:
+		return display_name
 	return "%s Lv %d" % [display_name, level]
 
 
