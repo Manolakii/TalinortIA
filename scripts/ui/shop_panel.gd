@@ -209,7 +209,7 @@ func _buy(row: Dictionary) -> void:
 	_refresh()
 
 
-## Mystery Box: 20% maldita, 70% rara, 7,5% épica y 2,5% legendaria (2026-12-03), sacadas de un
+## Mystery Box: 17,5% maldita, 75% rara, 5% épica y 2,5% legendaria (2026-12-03), sacadas de un
 ## mazo por jugador. Las que no son malditas pueden ser generales o de SU personaje (nunca de otro).
 ## Devuelve el id de lo que salió.
 func open_box() -> StringName:

@@ -21,7 +21,7 @@ func test_staff_combo_is_four_hits_and_the_fourth_launches() -> void:
 	var enemy := enemy_at(Vector3(0, 0, -1.5), 5000.0)
 	for i: int in 4:
 		_kit._staff_hit(i)
-	assert_almost_eq(5000.0 - enemy.health.current, 29.0 * 3 + 40.0, 1.0, "29 + 29 + 29 + 40")
+	assert_almost_eq(5000.0 - enemy.health.current, 18.0 * 3 + 32.0, 1.0, "18 + 18 + 18 + 32")
 	assert_true(enemy.status.has(StatusEffects.STUN), "El cuarto lo levanta")
 
 
@@ -51,7 +51,22 @@ func test_lingering_soul_adds_decimal_souls() -> void:
 	assert_almost_eq(_kit.souls, 1.1, 0.0001, "Con decimales")
 
 
+func test_combo_is_a_deck_and_does_not_reset() -> void:
+	for i: int in 3:
+		_kit._staff_step()
+		_kit._attack_timer = 0.0
+	_kit.tick(5.0)
+	assert_eq(_kit._combo_index, 3, "Aunque pase el tiempo, el próximo es el cuarto")
+
+
+func test_starts_with_only_the_red_kanji() -> void:
+	assert_eq(_kit.available_kanjis(), [MaestroKit.Kanji.RED] as Array[int])
+	RunState.add_upgrade(0, &"maestro_kanji_serenidad")
+	assert_true(_kit.available_kanjis().has(MaestroKit.Kanji.GREEN), "La mejora desbloquea el verde")
+
+
 func test_kanji_cycles_and_picks_the_visible_one() -> void:
+	RunState.add_upgrade(0, &"maestro_kanji_serenidad")
 	_kit._start_kanji()
 	assert_eq(_kit.current_kanji(), MaestroKit.Kanji.RED)
 	_kit._update_kanji(0.6)

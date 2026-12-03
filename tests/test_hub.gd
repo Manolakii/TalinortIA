@@ -53,9 +53,9 @@ func test_mystery_box_bag_keeps_the_odds() -> void:
 	for i: int in 80:
 		var rarity: int = Balance.shop.draw_box(bag, rng)
 		counts[rarity] = counts.get(rarity, 0) + 1
-	assert_eq(counts.get(SpecialItem.Rarity.CURSED, 0), 16, "De cada 40: 8 malditas")
-	assert_eq(counts.get(SpecialItem.Rarity.RARE, 0), 56, "28 raras")
-	assert_eq(counts.get(SpecialItem.Rarity.EPIC, 0), 6, "3 épicas")
+	assert_eq(counts.get(SpecialItem.Rarity.CURSED, 0), 14, "De cada 40: 7 malditas")
+	assert_eq(counts.get(SpecialItem.Rarity.RARE, 0), 60, "30 raras")
+	assert_eq(counts.get(SpecialItem.Rarity.EPIC, 0), 4, "2 épicas")
 	assert_eq(counts.get(SpecialItem.Rarity.LEGENDARY, 0), 2, "1 legendaria")
 
 

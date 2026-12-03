@@ -13,11 +13,11 @@ extends Resource
 @export var stock_size: int = 4
 ## Mystery Box: vale lo que el oro inicial y da una reliquia al azar.
 @export var mystery_box_price: int = 125
-## Chances de la Mystery Box: maldita, rara, épica, legendaria (2026-12-03: legendaria 2,5% y se
-## suma la épica; la proporción épica/legendaria es parecida a la de los objetos de sala).
-@export var mystery_box_odds: PackedFloat32Array = PackedFloat32Array([0.2, 0.7, 0.075, 0.025])
+## Chances de la Mystery Box: maldita, rara, épica, legendaria (2026-12-03, pedido del grupo:
+## rara 75%, épica 5%, legendaria 2,5%; la maldita queda en 17,5%).
+@export var mystery_box_odds: PackedFloat32Array = PackedFloat32Array([0.175, 0.75, 0.05, 0.025])
 ## La Mystery Box sale de un "mazo" de boletos por jugador (con las chances de arriba: de 40,
-## 8 malditas, 28 raras, 3 épicas y 1 legendaria) que se mezcla y se vuelve a armar al vaciarse.
+## 7 malditas, 30 raras, 2 épicas y 1 legendaria) que se mezcla y se vuelve a armar al vaciarse.
 ## Así las chances se cumplen de verdad (2026-11-20: el grupo tiró varias y nunca salió una maldita).
 @export var mystery_box_bag_size: int = 40
 ## Volver a tirar el stock: cuesta esto, y sube esto cada vez (por jugador y por visita).

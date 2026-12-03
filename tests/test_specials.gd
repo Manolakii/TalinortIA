@@ -217,9 +217,9 @@ func test_mystery_box_odds() -> void:
 	var counts: Array[int] = [0, 0, 0, 0, 0]
 	for i: int in 4000:
 		counts[Balance.shop.roll_box(rng)] += 1
-	assert_between(counts[SpecialItem.Rarity.CURSED], 680, 920, "~20% maldita")
-	assert_between(counts[SpecialItem.Rarity.RARE], 2680, 2920, "~70% rara")
-	assert_between(counts[SpecialItem.Rarity.EPIC], 220, 390, "~7,5% épica")
+	assert_between(counts[SpecialItem.Rarity.CURSED], 580, 820, "~17,5% maldita")
+	assert_between(counts[SpecialItem.Rarity.RARE], 2880, 3120, "~75% rara")
+	assert_between(counts[SpecialItem.Rarity.EPIC], 130, 280, "~5% épica")
 	assert_between(counts[SpecialItem.Rarity.LEGENDARY], 60, 150, "~2,5% legendaria")
 	assert_eq(Balance.shop.mystery_box_price, Balance.economy.starting_gold, "Vale lo que el oro inicial")
 

@@ -5,7 +5,8 @@ extends CharacterKit
 ##   Vasija de espíritus (pasiva): cada enemigo que remata le da almas. Con 25 suma un golpe
 ##     giratorio al combo, con 50 una carga más de Salto, con 100 el Kanji Negro, con 150 +25% de
 ##     daño, velocidad de ataque, daño crítico y velocidad de movimiento, y con 200, +50%.
-##   Maestro del Bastón: combo de 4 (29 / 29 / 29 y un abanico de 40 que levanta).
+##   Maestro del Bastón: secuencia de 4 que no se reinicia, como un mazo (18 / 18 / 18 y un
+##     abanico de 32 que levanta); si tirás 3, el próximo es el cuarto aunque pase el tiempo.
 ##   Kanji Místico (CD 12 s): arriba de la cabeza giran los kanjis (0,5 s cada uno); volver a
 ##     apretar elige el que se ve. Rojo: dash que corta y giro. Verde: devuelve los golpes 3 s.
 ##     Azul: remolino que frena, atrae y daña. Negro (100 almas): dos cortes enormes.
@@ -21,8 +22,6 @@ const KANJI_NAMES: Array[String] = ["¡Kanji Rojo!", "¡Kanji Verde!", "¡Kanji 
 const KANJI_COLORS: Array[Color] = [Color(0.95, 0.25, 0.2), Color(0.35, 0.95, 0.55), Color(0.35, 0.65, 1.0),
 		Color(0.12, 0.1, 0.14)]
 const SOUL_COLOR := Color(0.75, 0.95, 1.0)
-## Cuánto espera el combo antes de volver al primer golpe.
-const COMBO_RESET := 1.0
 
 var kd: MaestroKitData
 var kanji_cooldown: AbilityCooldown
@@ -34,7 +33,6 @@ var turtle: SpiritTurtle
 
 var _attack_timer: float = 0.0
 var _combo_index: int = 0
-var _combo_idle: float = 0.0
 var _kanji_label: Label3D
 var _reflecting: float = 0.0
 var _bounces: int = 0
@@ -45,8 +43,13 @@ var _milestones_seen: int = 0
 func _setup() -> void:
 	kd = data.kit_data as MaestroKitData
 	dodge_cooldown = AbilityCooldown.new(kd.pole_recharge, kd.pole_charges)
-	kanji_cooldown = AbilityCooldown.new(kd.kanji_cooldown)
-	souls = RunState.get_souls(player.slot.index) if player.slot != null else 0.0
+	# Kanji ágil (McoinIA): menos cooldown.
+	kanji_cooldown = AbilityCooldown.new(maxf(kd.kanji_cooldown - MetaProgress.bonus(&"maestro_cambio"), 4.0))
+	if player.slot != null:
+		# Vasija heredada (McoinIA): arranca la partida con almas.
+		if not RunState.souls.has(player.slot.index):
+			RunState.set_souls(player.slot.index, MetaProgress.bonus(&"maestro_vinculo"))
+		souls = RunState.get_souls(player.slot.index)
 	_milestones_seen = _milestone_count()
 	Events.enemy_died.connect(_on_enemy_died)
 	_build_kanji_label()
@@ -55,9 +58,6 @@ func _setup() -> void:
 func _tick(delta: float) -> void:
 	kanji_cooldown.tick(cd_delta(delta))
 	_attack_timer -= delta
-	_combo_idle += delta
-	if _combo_idle > COMBO_RESET:
-		_combo_index = 0
 	if _reflecting > 0.0:
 		_reflecting -= delta
 		if _reflecting <= 0.0:
@@ -79,6 +79,9 @@ func _handle_input() -> void:
 		if kanji_cooldown.is_ready() and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
 			_start_kanji()
+			# Con un solo kanji no hay nada que elegir: sale directo.
+			if available_kanjis().size() == 1:
+				_choose_kanji()
 			return
 	if _reflecting > 0.0:
 		return
@@ -176,7 +179,6 @@ func _staff_step() -> void:
 	var steps: int = 5 if has_spin() else 4
 	var index: int = _combo_index % steps
 	_combo_index = (index + 1) % steps
-	_combo_idle = 0.0
 	var duration: float = (kd.spin_duration if index == 4 else kd.staff_step_durations[index]) / attack_speed()
 	_attack_timer = duration
 	player.face_aim_now()
@@ -199,6 +201,7 @@ func _staff_hit(index: int) -> void:
 					DamageInfo.Kind.BASIC)
 			info.stun = kd.fan_stun
 			info.tags.append(&"launch")
+			info.tags.append(&"launch_high")
 			info.hitstop = Balance.combat.hitstop_heavy
 			var reach: float = kd.fan_range * player.reach_multiplier()
 			Fx.slash(_world(), here, direction, reach, kd.fan_angle_deg, player.slot.color)

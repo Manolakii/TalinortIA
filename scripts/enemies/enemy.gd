@@ -452,9 +452,11 @@ func wake_up() -> void:
 func _after_hit(info: DamageInfo) -> void:
 	wake_up()
 	if info.has_tag(&"launch"):
+		# "launch_high" (cuarto golpe del Maestro): lo levanta bien alto y cae en el mismo lugar.
+		var high: bool = info.has_tag(&"launch_high")
 		var tween: Tween = create_tween()
-		tween.tween_property(visual, "position:y", 0.7, 0.14).set_ease(Tween.EASE_OUT)
-		tween.tween_property(visual, "position:y", 0.0, 0.22).set_ease(Tween.EASE_IN)
+		tween.tween_property(visual, "position:y", 1.6 if high else 0.7, 0.22 if high else 0.14).set_ease(Tween.EASE_OUT)
+		tween.tween_property(visual, "position:y", 0.0, 0.3 if high else 0.22).set_ease(Tween.EASE_IN)
 
 
 ## ¿Está por pegarle a este punto? (lo usa la IA del compañero para esquivar avisos)

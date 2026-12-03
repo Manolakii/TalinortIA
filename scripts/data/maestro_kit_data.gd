@@ -19,8 +19,8 @@ extends Resource
 
 @export_group("Maestro del Bastón")
 ## Golpes 1 a 3 y el 4 (abanico que levanta).
-@export var staff_damage: Array[float] = [29.0, 29.0, 29.0, 40.0]
-@export var staff_step_durations: Array[float] = [0.35, 0.35, 0.35, 0.55]
+@export var staff_damage: Array[float] = [18.0, 18.0, 18.0, 32.0]
+@export var staff_step_durations: Array[float] = [0.5, 0.5, 0.5, 0.75]
 @export var staff_range: float = 2.3
 @export var staff_angle_deg: float = 100.0
 @export var fan_range: float = 2.8
@@ -29,15 +29,16 @@ extends Resource
 ## Golpe giratorio (con 25 almas): después del cuarto.
 @export var spin_damage: float = 40.0
 @export var spin_radius: float = 2.6
-@export var spin_duration: float = 0.45
+@export var spin_duration: float = 0.6
 
 @export_group("Kanji Místico")
 @export var kanji_cooldown: float = 12.0
 ## Cada kanji se ve este tiempo; si no elegís, sigue girando hasta el máximo.
 @export var kanji_step: float = 0.5
 @export var kanji_max_time: float = 10.0
-## Kanjis con los que arranca (rojo, verde, azul). El negro se desbloquea con almas.
-@export var base_kanjis: Array[StringName] = [&"red", &"green", &"blue"]
+## Kanjis con los que arranca (2026-12-03, el grupo: solo el rojo; el verde y el azul salen con
+## mejoras y el negro con almas).
+@export var base_kanjis: Array[StringName] = [&"red"]
 ## Rojo: dash que corta y giro al final.
 @export var red_dash_distance: float = 5.0
 @export var red_dash_time: float = 0.25
@@ -74,7 +75,10 @@ extends Resource
 
 @export_group("Alma de la Tortuga")
 @export var turtle_duration: float = 20.0
-@export var turtle_health: float = 300.0
+@export var turtle_health: float = 180.0
+## La tortuga camina hacia los enemigos, sin alejarse mucho del Maestro.
+@export var turtle_speed: float = 3.5
+@export var turtle_leash: float = 9.0
 @export var turtle_attack_interval: float = 1.4
 @export var turtle_attack_damage: float = 35.0
 @export var turtle_attack_radius: float = 2.5

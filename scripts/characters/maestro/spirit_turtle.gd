@@ -37,7 +37,8 @@ func setup(owner_kit: MaestroKit) -> void:
 	collision_layer = 0
 	collision_mask = 0
 	_build()
-	var health_bonus: float = 1.0 + kit.upgrade_value(&"maestro_caparazon_reforzado")
+	var health_bonus: float = 1.0 + kit.upgrade_value(&"maestro_caparazon_reforzado") \
+			+ MetaProgress.bonus(&"maestro_stewie")
 	setup_combatant(DamageInfo.Team.PLAYERS, kd.turtle_health * health_bonus, 1.2, 1.6, _visual)
 	add_to_group(&"enemy_targets")
 	health.died.connect(func(_info: DamageInfo) -> void: _vanish())
@@ -76,6 +77,8 @@ func _physics_process(delta: float) -> void:
 		if to_target.length_squared() > 0.01:
 			_facing = _facing.slerp(to_target.normalized(), minf(delta * 6.0, 1.0)).normalized()
 			_visual.rotation.y = atan2(-_facing.x, -_facing.z)
+	if _special != Special.WATER and _special != Special.TAUNT:
+		_walk(target, delta)
 	if _special >= 0:
 		_update_special(delta)
 		return
@@ -86,6 +89,23 @@ func _physics_process(delta: float) -> void:
 	if _attack_cooldown <= 0.0 and target != null:
 		_attack_cooldown = kd.turtle_attack_interval
 		_basic_attack()
+
+
+## Camina hacia el enemigo más cercano (hasta quedar a tiro) sin alejarse mucho del Maestro.
+func _walk(target: Hurtbox, delta: float) -> void:
+	var goal: Vector3
+	var stop: float
+	var owner_position: Vector3 = kit.player.global_position
+	if target != null and target.global_position.distance_to(owner_position) <= kd.turtle_leash:
+		goal = target.global_position
+		stop = kd.turtle_attack_reach
+	else:
+		goal = owner_position
+		stop = 3.0
+	var to_goal := Vector3(goal.x - global_position.x, 0.0, goal.z - global_position.z)
+	if to_goal.length() <= stop:
+		return
+	global_position += to_goal.normalized() * minf(kd.turtle_speed * delta, to_goal.length() - stop)
 
 
 ## Golpe en área adelante.

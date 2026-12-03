@@ -157,28 +157,28 @@ stat = &""
 script = ExtResource("2")
 id = &"maestro_vinculo"
 character = &"maestro"
-display_name = "Vínculo amplio"
-description = "El Vínculo llega hasta 9 / 10 / 11 m"
+display_name = "Vasija heredada"
+description = "Empezás cada partida con 5 almas por nivel"
 costs = Array[int]([15, 35, 60])
-amount = 1.0
+amount = 5.0
 stat = &""
 
 [sub_resource type="Resource" id="m_16"]
 script = ExtResource("2")
 id = &"maestro_stewie"
 character = &"maestro"
-display_name = "Stewie fuerte"
-description = "Stewie empieza con +10 de vida por nivel"
+display_name = "Tortuga vieja"
+description = "El Alma de la Tortuga tiene +10% de vida por nivel"
 costs = Array[int]([15, 35, 60])
-amount = 10.0
+amount = 0.1
 stat = &""
 
 [sub_resource type="Resource" id="m_17"]
 script = ExtResource("2")
 id = &"maestro_cambio"
 character = &"maestro"
-display_name = "Cambio rápido"
-description = "El Cambio tiene 1 s menos de cooldown por nivel"
+display_name = "Kanji ágil"
+description = "El Kanji Místico tiene 1 s menos de cooldown por nivel"
 costs = Array[int]([15, 35, 60])
 amount = 1.0
 stat = &""

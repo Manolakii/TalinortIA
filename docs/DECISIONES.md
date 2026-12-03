@@ -394,3 +394,11 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
   - Decide sola cuándo usar cada habilidad: caparazón si hay aliados heridos, provocar si hay 3 o más enemigos cerca, chorro si hay 2 o más adelante. En los últimos 6 s, usa lo que le quede.
 - **Trazo certero:** el nombre lo puse yo (la tabla no lo traía).
 - **McoinIA del dúo viejo:** "Vínculo amplio", "Stewie fuerte" y "Cambio rápido" ya no hacen nada. Falta que el grupo diga por qué se cambian.
+
+**Respuestas del grupo (2026-12-03, segunda tanda)**
+- El Maestro arranca solo con el Kanji Rojo; el verde y el azul salen con mejoras y el negro con almas. Con un solo kanji disponible, sale directo sin la ruleta (supuesto mío: no hay nada que elegir).
+- Señuelo del Croco: 0,5 s de base.
+- Mystery Box: rara 75%, épica 5%, legendaria 2,5% y maldita 17,5% (mazo de 40: 30, 2, 1 y 7).
+- McoinIA del Maestro (el grupo dejó que las elija yo; mismas ids para no perder lo comprado): **Vasija heredada** (+5 almas al empezar por nivel), **Tortuga vieja** (+10% de vida de la tortuga por nivel) y **Kanji ágil** (-1 s al Kanji Místico por nivel).
+- Nerf del Maestro: golpes de 18, el cuarto de 32 y lo levanta bien alto. Es más lento (0,5 s por golpe y 0,75 el cuarto, decidido por mí). La secuencia funciona como un mazo: no se reinicia. La tortuga camina hacia los enemigos (sin alejarse más de 9 m del Maestro, 3,5 m/s) y tiene 180 de vida.
+- La intro sigue con "Maestro Uwey y Stewie" por el lore.
