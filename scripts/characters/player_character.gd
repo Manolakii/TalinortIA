@@ -408,6 +408,10 @@ func rebuild_modifiers() -> void:
 		if relic.stat2 != &"":
 			modifiers.add(relic.stat2, relic.amount2)
 	_add_mimic_copy(owned)
+	# ADN fúngico (hongos potenciados de Champaka): para toda la partida, se suman al total.
+	modifiers.add(&"damage", ChampakaKit.DNA_DAMAGE * RunState.get_bonus(slot.index, &"adn_damage"))
+	modifiers.add(&"max_health", ChampakaKit.DNA_HEALTH * RunState.get_bonus(slot.index, &"adn_max_health"))
+	modifiers.add(&"attack_speed", ChampakaKit.DNA_ATTACK_SPEED * RunState.get_bonus(slot.index, &"adn_attack_speed"))
 	for upgrade_id: Variant in RunState.get_upgrades(slot.index):
 		var upgrade: CharacterUpgrade = Balance.upgrades.get_upgrade(upgrade_id)
 		if upgrade != null and upgrade.stat != &"":

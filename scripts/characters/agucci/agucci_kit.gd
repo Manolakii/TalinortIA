@@ -583,6 +583,12 @@ func _enter_possession() -> void:
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
 
 
+## El Abrazo de Oso de Champaka le corta la Posesión (como la Furia de Tali).
+func calm_possession() -> void:
+	if possessed:
+		_exit_possession()
+
+
 func _exit_possession() -> void:
 	possessed = false
 	hunger = 0.0

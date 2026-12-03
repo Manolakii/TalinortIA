@@ -18,12 +18,15 @@ const AFFIX_NAMES: Dictionary = {
 ## Dorado = oro y recompensa (GDD, colores reservados): siempre con brillo y forma de rombo.
 const BOUNTY_COLOR := Color(1.0, 0.78, 0.2)
 
+
 var data: EnemyData
 ## Multiplicadores de vida y daño. Negativo = se calculan solos según la dificultad
 ## y la cantidad de jugadores (Scaling).
 var health_multiplier: float = -1.0
 var damage_multiplier: float = -1.0
 var is_elite: bool = false
+## Quién le dio el último golpe (lo llena al morir; lo usan las mejoras de "rematar").
+var last_hitter: Node3D
 ## Los invocados (por ejemplo, por un boss) no sueltan oro.
 var drops_gold: bool = true
 ## Chance de soltar oro siendo común (-1 = la de la economía). El director la baja cuando hay
@@ -216,11 +219,21 @@ func windup_time() -> float:
 
 
 func recovery_time() -> float:
-	return data.recovery * Scaling.current_attack_pace()
+	return data.recovery * Scaling.current_attack_pace() * _rooted_pace()
 
 
 func attack_interval_time() -> float:
-	return data.attack_interval * Scaling.current_attack_pace()
+	return data.attack_interval * Scaling.current_attack_pace() * _rooted_pace()
+
+
+## Enraizado (Floración de Champaka, 2026-12-03): ataca más lento (los tiempos entre ataques se estiran).
+func _rooted_pace() -> float:
+	return 1.0 / (1.0 - _root_data().root_attack_slow) if status.has(StatusEffects.ROOTED) else 1.0
+
+
+## Números del enraizado (están en el kit de Champaka).
+static func _root_data() -> ChampakaKitData:
+	return Balance.get_character(&"champaka").kit_data as ChampakaKitData
 
 
 ## Velocidad con modificadores: dificultad, élite Veloz, aura del Chamán.
@@ -232,6 +245,8 @@ func speed_multiplier() -> float:
 		multiplier *= 1.0 + Balance.get_enemy(&"chaman_sombra").aura_speed_bonus
 	if status.has(StatusEffects.SLOW):
 		multiplier *= 0.8
+	if status.has(StatusEffects.ROOTED):
+		multiplier *= 1.0 - _root_data().root_slow
 	return multiplier
 
 
@@ -239,6 +254,9 @@ func speed_multiplier() -> float:
 func make_attack(amount_multiplier: float = 1.0) -> DamageInfo:
 	var info := DamageInfo.new()
 	info.amount = data.damage * damage_multiplier * amount_multiplier
+	# Enraizado (Floración de Champaka): pega menos.
+	if status.has(StatusEffects.ROOTED):
+		info.amount *= 1.0 - _root_data().root_damage_reduction
 	info.attacker = self
 	info.attacker_team = DamageInfo.Team.ENEMIES
 	info.origin = global_position
@@ -475,6 +493,7 @@ func _play_spawn() -> void:
 
 
 func _on_died(info: DamageInfo) -> void:
+	last_hitter = info.attacker if is_instance_valid(info.attacker) else null
 	release_attack_slot()
 	_pay_bounty(info)
 	var killer := info.attacker as PlayerCharacter if is_instance_valid(info.attacker) else null

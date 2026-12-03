@@ -1546,7 +1546,7 @@ script = ExtResource("2")
 id = &"champaka_aplauso_rapido"
 character = &"champaka"
 display_name = "Aplausos seguidos"
-description = "El Aplauso sale {v} más seguido"
+description = "+{v} de chance de que el golpe común salga como Aplauso"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -1562,17 +1562,17 @@ value_format = "pct"
 script = ExtResource("2")
 id = &"champaka_manos_oso"
 character = &"champaka"
-display_name = "Manos de oso"
-description = "El Aplauso llega {v} más lejos"
+display_name = "Manos blindadas"
+description = "Cada enemigo que toca el Aplauso te da 3 de escudo (dura 6 s)"
 stat = &""
 amount = 0.0
-max_stacks = 3
+max_stacks = 1
 senda_body = &""
 senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.1, 0.2, 0.3)
+levels = PackedFloat32Array()
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_95"]
@@ -1580,24 +1580,24 @@ script = ExtResource("2")
 id = &"champaka_onda_fuerte"
 character = &"champaka"
 display_name = "Onda expansiva"
-description = "La onda del Aplauso también hace {v} de daño"
+description = "Rematar a un élite o a un boss hace brotar un hongo cerca tuyo que cura 10"
 stat = &""
 amount = 0.0
-max_stacks = 3
+max_stacks = 1
 senda_body = &""
 senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(10.0, 15.0, 20.0)
+levels = PackedFloat32Array()
 value_format = "num"
 
 [sub_resource type="Resource" id="u_96"]
 script = ExtResource("2")
 id = &"champaka_escudo"
 character = &"champaka"
-display_name = "Tres al hilo"
-description = "El tercer Aplauso seguido que conecta te da {v} de escudo"
+display_name = "ADN fúngico"
+description = "Tus hongos tienen {v} de chance de salir potenciados: además de curar, le suben para toda la partida a quien lo agarra el daño (rojo, +0,5%), la vida máxima (marrón, +4) o la velocidad de ataque (amarillo, +2%)"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -1606,7 +1606,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(10.0, 15.0, 20.0)
+levels = PackedFloat32Array(0.3, 0.5, 0.85)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_97"]
@@ -1631,7 +1631,7 @@ script = ExtResource("2")
 id = &"champaka_abrazo_cura"
 character = &"champaka"
 display_name = "Abrazo grupal"
-description = "El Abrazo de Oso cura {v} a los aliados cerca"
+description = "Si el Abrazo de Oso mata, tira un hongo cerca que cura {v}"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -1640,7 +1640,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(8.0, 12.0, 16.0)
+levels = PackedFloat32Array(10.0, 15.0, 25.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_99"]
@@ -1648,7 +1648,7 @@ script = ExtResource("2")
 id = &"champaka_abrazador_serial"
 character = &"champaka"
 display_name = "Abrazador serial"
-description = "El Abrazo de Oso recarga {v} más rápido"
+description = "Agarrar un hongo te baja {v} de lo que les falta a tus cooldowns (no la definitiva)"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -1657,7 +1657,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.1, 0.2, 0.3)
+levels = PackedFloat32Array(0.3, 0.55, 0.8)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_100"]
@@ -1674,7 +1674,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.2, 0.4, 0.6)
+levels = PackedFloat32Array(0.3, 0.5, 0.7)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_101"]
@@ -1699,16 +1699,16 @@ script = ExtResource("2")
 id = &"champaka_panzazo_hongo"
 character = &"champaka"
 display_name = "Panza fértil"
-description = "El Panzazo deja un hongo al caer (solo si hay pelea)"
+description = "El Panzazo pega {v} más por cada 1% de vida que te falta"
 stat = &""
 amount = 0.0
-max_stacks = 1
+max_stacks = 3
 senda_body = &""
 senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(1.0)
+levels = PackedFloat32Array(0.01, 0.015, 0.025)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_103"]
@@ -1759,7 +1759,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.5, 1.0, 1.5)
+levels = PackedFloat32Array(0.4, 0.8, 1.2)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_106"]
@@ -1793,7 +1793,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(1.5, 3.0, 4.5)
+levels = PackedFloat32Array(2.0, 4.0, 5.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_108"]
@@ -1801,7 +1801,7 @@ script = ExtResource("2")
 id = &"champaka_micelio"
 character = &"champaka"
 display_name = "Micelio por todos lados"
-description = "La Floración del Hongo cubre un área 40% más grande"
+description = "La Floración del Hongo cubre un área 30% más grande"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -1893,10 +1893,10 @@ relic_rarity = 3
 
 [sub_resource type="Resource" id="u_114"]
 script = ExtResource("2")
-id = &"champaka_aplauso_sismico"
+id = &"champaka_raiz_mundial"
 character = &"champaka"
-display_name = "Aplauso sísmico"
-description = "El Aplauso hace temblar el piso: pega a todo alrededor tuyo (no solo adelante), un poco menos fuerte"
+display_name = "Raíz del árbol mundial"
+description = "Cada golpe común que conecta suelta una fila de raíces que salen del piso hacia adelante y pegan 23"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -1923,6 +1923,22 @@ shop_only = true
 exclusive_group = &""
 relic_rarity = 3
 
+[sub_resource type="Resource" id="u_c1"]
+script = ExtResource("2")
+id = &"champaka_funga"
+character = &"champaka"
+display_name = "Funga venenosa"
+description = "Un aura de veneno alrededor tuyo hace 10 de daño por segundo (20 y 25 en los planetas siguientes)"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = true
+exclusive_group = &""
+relic_rarity = 2
+
 [resource]
 script = ExtResource("1")
-upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_39"), SubResource("u_40"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_51"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115")])
+upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_39"), SubResource("u_40"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_51"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1")])

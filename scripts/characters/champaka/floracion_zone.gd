@@ -2,7 +2,10 @@ class_name FloracionZone
 extends Node3D
 ## Definitiva de Champaka: un hongo gigante con una zona de esporas alrededor, y un jardín de
 ## flores y hongitos que brota en ola (pedido del grupo, 2026-11-27).
-## Cura a los aliados, revive a un caído y deja a los enemigos lentos y confundidos.
+## Rework (tablas del grupo, 2026-12-03): cura a los aliados (24 en la duración base) y a
+## Champaka (35), enraíza a los enemigos de adentro (lentos, pegan menos y atacan más lento; les
+## dura 1 s después de terminar) y cada 5 s brota un hongo adentro que cura 10. Ya no levanta
+## caídos ni confunde. Con Acelerador Espiritual, además daña la vida actual de los enemigos.
 
 const COLOR := Color(0.35, 0.95, 0.85)
 const PULSE := 0.5
@@ -16,6 +19,9 @@ var _plants: Array[Node3D] = []
 var _phases: Array[float] = []
 var _sway_time: float = 0.0
 var _spores: CPUParticles3D
+## Cuánto lleva activa (para los hongos que brotan).
+var _active_time: float = 0.0
+var _next_mushroom: float = 0.0
 
 const PLANT_KINDS: Array[String] = ["FlorRosa", "FlorBlanca", "FlorAmarilla", "Campanitas", "HongosTurquesa", "HongosRosa", "Brote"]
 const PLANTS_PER_SQUARE_METER := 1.6
@@ -27,6 +33,7 @@ const GIANT_SCALE := 0.85
 func setup(owner_kit: ChampakaKit, duration: float) -> void:
 	kit = owner_kit
 	_time_left = duration
+	_next_mushroom = kit.kd.bloom_mushroom_interval
 	_build()
 
 
@@ -35,9 +42,17 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_time_left -= delta
+	_active_time += delta
 	if _time_left <= 0.0:
+		_root_inside(kit.kd.root_linger)
 		_finish()
 		return
+	# Cada tantos segundos brota un hongo adentro.
+	if _active_time >= _next_mushroom:
+		_next_mushroom += kit.kd.bloom_mushroom_interval
+		var angle: float = randf() * TAU
+		var spot: Vector3 = global_position + Vector3(cos(angle), 0.0, sin(angle)) * randf_range(1.0, kit.bloom_radius() - 1.0)
+		kit.spawn_mushroom(spot, kit.kd.bloom_mushroom_heal)
 	_pulse -= delta
 	if _pulse > 0.0:
 		return
@@ -45,20 +60,35 @@ func _physics_process(delta: float) -> void:
 	var radius: float = kit.bloom_radius()
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var ally := node as PlayerCharacter
-		if ally == null or _flat_distance(ally.global_position) > radius:
+		if ally == null or ally.health.is_dead or _flat_distance(ally.global_position) > radius:
 			continue
-		# Solo levanta caídos si Champaka está en pie (pedido del grupo: un caído no levanta a otro).
-		if ally.is_downed() and is_instance_valid(kit) and not kit.player.health.is_dead:
-			ally.complete_revive()
-			Fx.ring_burst(get_parent(), ally.global_position, 1.5, COLOR, 0.5)
-		elif not ally.health.is_dead:
-			ally.health.heal(kit.kd.bloom_heal_per_second * PULSE)
-	for hurtbox: Hurtbox in CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, radius):
+		ally.health.heal(kit.bloom_heal_per_second(ally == kit.player) * PULSE)
+	_root_inside(PULSE + 0.2)
+	if RunState.has_special(kit.player.slot.index, &"acelerador_espiritual"):
+		_burn_inside()
+	Fx.ring_burst(get_parent(), global_position, radius, Color(COLOR, 0.5), 0.45)
+
+
+## Enraíza a los enemigos de adentro por `seconds`.
+func _root_inside(seconds: float) -> void:
+	for hurtbox: Hurtbox in CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.bloom_radius()):
 		var enemy := hurtbox.receiver as Combatant
 		if enemy != null:
-			enemy.status.apply(StatusEffects.SLOW, PULSE + 0.2)
-			enemy.status.apply(StatusEffects.CONFUSED, PULSE + 0.2)
-	Fx.ring_burst(get_parent(), global_position, radius, Color(COLOR, 0.5), 0.45)
+			enemy.status.apply(StatusEffects.ROOTED, seconds)
+
+
+## Acelerador Espiritual (reliquia): la Floración daña un % de la vida actual por segundo.
+func _burn_inside() -> void:
+	for hurtbox: Hurtbox in CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.bloom_radius()):
+		var enemy := hurtbox.receiver as Enemy
+		if enemy == null:
+			continue
+		var big: bool = enemy.is_elite or enemy.is_in_group(&"boss")
+		var ratio: float = kit.kd.bloom_current_hp_dps_elite if big else kit.kd.bloom_current_hp_dps
+		var info: DamageInfo = kit.make_tick(enemy.health.current * ratio * PULSE)
+		info.source = &"reliquia:acelerador_espiritual"
+		info.is_melee = false
+		hurtbox.take_hit(info)
 
 
 func _flat_distance(p: Vector3) -> float:

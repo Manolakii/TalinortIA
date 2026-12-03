@@ -21,8 +21,11 @@ const HIDDEN: StringName = &"hidden"
 const BOMBITO: StringName = &"bombito"
 ## Botas de cazarrecompensas: más velocidad después de esquivar.
 const MAILMAN: StringName = &"mailman"
-## Esporas de la Floración: el enemigo se confunde y les pega a los suyos.
+## Esporas de la Floración: el enemigo se confunde y les pega a los suyos (ya no lo usa la
+## Floración desde el rework de 2026-12-03).
 const CONFUSED: StringName = &"confused"
+## Enraizado por la Floración de Champaka: lento, pega menos y ataca más lento.
+const ROOTED: StringName = &"rooted"
 
 signal effect_started(effect: StringName)
 signal effect_ended(effect: StringName)

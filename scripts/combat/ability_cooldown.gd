@@ -48,6 +48,11 @@ func time_until_ready() -> float:
 	return 0.0 if charges > 0 else recharge_time - _progress
 
 
+## Segundos hasta la próxima carga (0 si está llena).
+func time_until_next_charge() -> float:
+	return 0.0 if charges >= max_charges else recharge_time - _progress
+
+
 ## Adelanta la recarga (por ejemplo, "recupera la mitad del cooldown").
 func reduce(seconds: float) -> void:
 	if charges < max_charges:

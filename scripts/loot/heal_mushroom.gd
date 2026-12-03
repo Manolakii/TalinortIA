@@ -8,6 +8,13 @@ const STEM_COLOR := Color(0.92, 0.9, 0.82)
 const PICK_RADIUS := 1.0
 
 var heal_amount: float = 20.0
+## ADN fúngico (mejora de Champaka): hongo potenciado que además sube una estadística para toda la
+## partida a quien lo agarra: &"damage" (rojo), &"max_health" (marrón) o &"attack_speed" (amarillo).
+var boost: StringName = &""
+const BOOST_COLORS := {&"damage": Color(0.95, 0.25, 0.2), &"max_health": Color(0.55, 0.35, 0.18),
+		&"attack_speed": Color(1.0, 0.85, 0.2)}
+const BOOST_TEXT := {&"damage": "+0,5% de daño", &"max_health": "+4 de vida máxima",
+		&"attack_speed": "+2% de velocidad de ataque"}
 ## Hongo para compartir (reliquia): este lo dejó alguien y él no lo puede agarrar; no hace otro.
 var excluded: PlayerCharacter
 var _visual: Node3D
@@ -34,7 +41,7 @@ func _ready() -> void:
 	dome.is_hemisphere = true
 	cap.mesh = dome
 	cap.position.y = 0.2
-	cap.material_override = Fx.flat_material(CAP_COLOR, 1.3)
+	cap.material_override = Fx.flat_material(BOOST_COLORS.get(boost, CAP_COLOR), 1.3)
 	_visual.add_child(cap)
 	for i: int in 3:
 		var dot := MeshInstance3D.new()
@@ -73,6 +80,14 @@ func _physics_process(delta: float) -> void:
 func take(player: PlayerCharacter) -> void:
 	_taken = true
 	player.health.heal(heal_amount)
+	if boost != &"":
+		RunState.add_bonus(player.slot.index, StringName("adn_%s" % boost), 1)
+		Events.loadout_changed.emit(player.slot.index)
+		Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.8,
+				BOOST_TEXT.get(boost, ""), BOOST_COLORS.get(boost, CAP_COLOR))
+	# Abrazador serial (mejora de Champaka): agarrar un hongo le baja los cooldowns.
+	if player.kit is ChampakaKit:
+		(player.kit as ChampakaKit).on_mushroom_taken()
 	Sound.play("heal", -4.0, 0.0)
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.2,
 			"+%d" % roundi(heal_amount), CAP_COLOR)

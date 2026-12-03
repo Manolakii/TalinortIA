@@ -1,30 +1,46 @@
 class_name ChampakaKit
 extends CharacterKit
-## Capitán Champaka, el Coloso del Hongo (KITS_MVP). Tanque y sanador.
+## Capitán Champaka, el Coloso del Hongo (KITS_MVP; rework de las tablas del grupo, 2026-12-03).
+## Tanque y sanador.
 ##   Esporas Protectoras: recibe 15% menos siempre; cada 100 de daño recibido brota un hongo
 ##     que cura 5. Los aliados a su lado reciben 10% menos (eso está en PlayerCharacter).
-##   Aplauso de Papá: un golpe solo, fuerte y lento (pedido del grupo), con onda en el piso.
-##   Abrazo de Oso: agarra, inmoviliza y aplasta (80). Sobre Tali en Furia: la calma y la cura.
-##   Panzazo: se tira de panza. Sin invulnerabilidad: recibe 40% menos y empuja todo.
-##   Floración del Hongo: zona que cura, revive caídos y confunde a los enemigos.
+##   Golpe común: un golpe en cono (23). A veces (20%) sale un Aplauso: en círculo, 44 y aleja.
+##   Abrazo de Oso: agarra, inmoviliza y aplasta (80). Sobre Tali en Furia o Agucci en Posesión:
+##     se la corta y le cura 10.
+##   Panzazo: se tira de panza, sin invulnerabilidad (recibe 40% menos), y aturde 1 s.
+##   Floración del Hongo: zona que cura (24 a los aliados y 35 a él en la duración base),
+##     enraíza a los enemigos (lentos, pegan menos y más lento) y hace brotar hongos.
 
 const SPORE_COLOR := Color(0.35, 0.95, 0.85)  # verde agua = curación
+const ROOT_COLOR := Color(0.45, 0.32, 0.2)
+## ADN fúngico: lo que da un hongo potenciado a quien lo agarra (para toda la partida).
+const DNA_DAMAGE := 0.005
+const DNA_HEALTH := 4.0
+const DNA_ATTACK_SPEED := 0.02
+## Manos blindadas: escudo por enemigo que toca el Aplauso, y cuánto dura.
+const CLAP_SHIELD := 3.0
+const CLAP_SHIELD_TIME := 6.0
+## Hongos de las mejoras (Onda expansiva) y de la reliquia Funga venenosa.
+const BOSS_MUSHROOM_HEAL := 10.0
+const FUNGA_TICK := 0.5
 
 var kd: ChampakaKitData
 var hug_cooldown: AbilityCooldown
 var spores: float = 0.0
 var sliding: bool = false
 var _attack_timer: float = 0.0
-var _consecutive_hits: int = 0
 var _slide_hit: Array[Node] = []
 var _slide_direction: Vector3 = Vector3.FORWARD
 var _slide_time: float = 0.0
+var _funga_tick: float = 0.0
+var _funga_ring: MeshInstance3D
 
 
 func _setup() -> void:
 	kd = data.kit_data as ChampakaKitData
 	dodge_cooldown = AbilityCooldown.new(kd.belly_recharge, 1)
 	hug_cooldown = AbilityCooldown.new(kd.hug_cooldown)
+	Events.enemy_died.connect(_on_enemy_died)
 
 
 func _tick(delta: float) -> void:
@@ -32,6 +48,7 @@ func _tick(delta: float) -> void:
 	_attack_timer -= delta
 	if sliding:
 		_slide_tick(delta)
+	_funga_update(delta)
 
 
 func _handle_input() -> void:
@@ -40,68 +57,125 @@ func _handle_input() -> void:
 		if _hug():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
 	elif input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-		_swipe()
+		_basic_attack()
 
 
-# --- Aplauso de Papá ---
+# --- Golpe común y Aplauso ---
 
-func _swipe() -> void:
-	_attack_timer = kd.clap_interval * (1.0 - upgrade_value(&"champaka_aplauso_rapido")) / attack_speed()
+## Chance de que el golpe salga como Aplauso (Aplausos seguidos suma puntos: 20% → 30%).
+func clap_chance() -> float:
+	return kd.clap_chance + upgrade_value(&"champaka_aplauso_rapido")
+
+
+func _basic_attack(force_clap: bool = false) -> void:
+	_attack_timer = kd.swipe_interval / attack_speed()
 	player.face_aim_now()
 	player.start_action(0.4 / attack_speed(), 0.3)
-	player.play_model_action(&"Clap", 0.4 / attack_speed())
 	basic_recovery = true
+	var clap: bool = force_clap or Combat.roll(clap_chance())
+	var landed: Array[Hurtbox] = _clap() if clap else _swipe()
+	if not landed.is_empty() and has_upgrade(&"champaka_raiz_mundial"):
+		_root_line(player.global_position, player.aim_direction)
+
+
+## Golpe en cono.
+func _swipe() -> Array[Hurtbox]:
+	player.play_model_action(&"Clap", 0.3 / attack_speed())
 	var direction: Vector3 = player.aim_direction
-	# Kit de Yole "Aplauso sísmico": pega a todo alrededor, un poco menos fuerte.
-	var seismic: bool = has_upgrade(&"champaka_aplauso_sismico")
-	var info: DamageInfo = make_hit(kd.clap_damage * (kd.seismic_damage_ratio if seismic else 1.0), DamageInfo.Kind.BASIC)
+	var info: DamageInfo = make_hit(kd.swipe_damage, DamageInfo.Kind.BASIC)
 	info.knockback = kd.swipe_knockback
+	Sound.play("swing", -6.0)
+	Fx.slash(_world(), player.global_position, direction, swipe_range(), kd.swipe_angle_deg, player.slot.color)
+	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
+			player.global_position, direction, swipe_range(), kd.swipe_angle_deg)
+	var landed: Array[Hurtbox] = _deliver(info, targets)
+	if not landed.is_empty():
+		player.freeze(info.hitstop)
+	return landed
+
+
+## Aplauso: en círculo alrededor, pega más y aleja.
+func _clap() -> Array[Hurtbox]:
+	player.play_model_action(&"Clap", 0.4 / attack_speed())
+	var center: Vector3 = player.global_position
+	var info: DamageInfo = make_hit(kd.clap_damage, DamageInfo.Kind.BASIC)
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.4
+	info.tags.append(&"clap")
 	Sound.play("clap", -4.0)
-	var targets: Array[Hurtbox]
-	if seismic:
-		targets = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,
-				swipe_range() * kd.seismic_range_ratio)
-		Fx.ring_burst(_world(), player.global_position, swipe_range() * kd.seismic_range_ratio,
-				player.slot.color, 0.3)
-		Events.camera_shake_requested.emit(Balance.combat.shake_light)
-	else:
-		Fx.slash(_world(), player.global_position, direction, swipe_range(), kd.swipe_angle_deg, player.slot.color)
-		targets = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
-				player.global_position, direction, swipe_range(), kd.swipe_angle_deg)
-	var landed: bool = Combat.deliver(info, targets) > 0
-	_ground_wave(player.global_position + (Vector3.ZERO if seismic else direction * 1.2))
-	if landed:
-		player.freeze(info.hitstop)
-		_consecutive_hits += 1
-		# Mejora: el tercer aplauso seguido que conecta da un escudito.
-		if _consecutive_hits >= 3 and has_upgrade(&"champaka_escudo"):
-			_consecutive_hits = 0
-			player.health.add_shield(upgrade_value(&"champaka_escudo"))
-			say("Escudo", SPORE_COLOR, 0.8)
-	else:
-		_consecutive_hits = 0
-
-
-func swipe_range() -> float:
-	return kd.swipe_range * (1.0 + upgrade_value(&"champaka_manos_oso")) * player.reach_multiplier()
-
-
-func _ground_wave(center: Vector3) -> void:
-	if has_upgrade(&"champaka_onda_fuerte"):
-		var info: DamageInfo = make_hit(upgrade_value(&"champaka_onda_fuerte"), DamageInfo.Kind.BASIC)
-		info.origin = center
-		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, kd.wave_radius))
-	for hurtbox: Hurtbox in CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, kd.wave_radius):
+	var radius: float = clap_radius()
+	Fx.ring_burst(_world(), center, radius, player.slot.color, 0.3)
+	var targets: Array[Hurtbox] = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, radius)
+	var landed: Array[Hurtbox] = _deliver(info, targets)
+	for hurtbox: Hurtbox in landed:
 		var enemy := hurtbox.receiver as Combatant
 		if enemy == null:
 			continue
 		var away := Vector3(enemy.global_position.x - center.x, 0.0, enemy.global_position.z - center.z)
-		if away.length_squared() < 0.01:
-			away = player.aim_direction
-		enemy.knockback_velocity = away.normalized() * kd.wave_knockback
-	Fx.ring_burst(_world(), center, kd.wave_radius, player.slot.color, 0.3)
+		enemy.knockback_velocity = (away.normalized() if away.length_squared() > 0.01 else player.aim_direction) \
+				* kd.clap_knockback
+	if not landed.is_empty():
+		player.freeze(info.hitstop)
+		# Manos blindadas: escudo por cada enemigo que toca el Aplauso.
+		if has_upgrade(&"champaka_manos_oso"):
+			player.health.add_shield(player.health.shield + CLAP_SHIELD * landed.size(), CLAP_SHIELD_TIME)
+	say("¡Aplauso!", player.slot.color.lightened(0.3), 0.8)
+	return landed
+
+
+func _deliver(info: DamageInfo, targets: Array[Hurtbox]) -> Array[Hurtbox]:
+	var landed: Array[Hurtbox] = []
+	for hurtbox: Hurtbox in targets:
+		if hurtbox.take_hit(info.clone()):
+			landed.append(hurtbox)
+	return landed
+
+
+func swipe_range() -> float:
+	return kd.swipe_range * player.reach_multiplier()
+
+
+func clap_radius() -> float:
+	return kd.clap_radius * player.reach_multiplier()
+
+
+## Raíz del árbol mundial (reliquia): una fila de raíces sale del piso hacia adelante.
+func _root_line(from: Vector3, direction: Vector3) -> void:
+	var start := Vector3(from.x, 0.0, from.z)
+	var end: Vector3 = start + direction * kd.root_line_length
+	var world: Node = _world()
+	# Palos que salen del piso uno detrás del otro.
+	var count: int = 8
+	for i: int in count:
+		var spike := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.02
+		mesh.bottom_radius = 0.16
+		mesh.height = 1.0
+		spike.mesh = mesh
+		spike.material_override = Fx.flat_material(ROOT_COLOR, 0.2)
+		world.add_child(spike)
+		var t: float = (i + 1.0) / count
+		spike.global_position = start.lerp(end, t) + Vector3(randf_range(-0.25, 0.25), 0.0, randf_range(-0.25, 0.25))
+		spike.rotation = Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
+		spike.scale = Vector3(1.0, 0.01, 1.0)
+		var tween: Tween = spike.create_tween()
+		tween.tween_interval(t * 0.25)
+		tween.tween_property(spike, "scale", Vector3(1.0, 1.0, 1.0), 0.08).set_ease(Tween.EASE_OUT)
+		tween.tween_interval(0.25)
+		tween.tween_property(spike, "scale", Vector3(1.0, 0.01, 1.0), 0.15)
+		tween.tween_callback(spike.queue_free)
+	var timer: SceneTreeTimer = player.get_tree().create_timer(0.15, false)
+	timer.timeout.connect(func() -> void:
+		if not is_instance_valid(player):
+			return
+		var info: DamageInfo = make_hit(kd.root_line_damage, DamageInfo.Kind.BASIC)
+		info.tags.append(&"proc")
+		info.source = &"reliquia:raiz_mundial"
+		info.is_melee = false
+		info.origin = start
+		Combat.deliver(info, CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES, start, end,
+				kd.root_line_width)))
 
 
 # --- Pasiva: menos daño y esporas ---
@@ -125,16 +199,33 @@ func spores_per_mushroom() -> float:
 	return upgrade_value(&"champaka_esporulacion", kd.spores_per_mushroom)
 
 
-func spawn_mushroom(at: Vector3) -> void:
+## Un hongo de Champaka. `heal` < 0 = el de las esporas. Con ADN fúngico puede salir potenciado.
+func spawn_mushroom(at: Vector3, heal: float = -1.0) -> HealMushroom:
 	var mushroom := HealMushroom.new()
-	mushroom.heal_amount = mushroom_heal()
+	mushroom.heal_amount = mushroom_heal() if heal < 0.0 else heal * _mushroom_boost()
+	if has_upgrade(&"champaka_escudo") and Combat.roll(upgrade_value(&"champaka_escudo")):
+		mushroom.boost = [&"damage", &"max_health", &"attack_speed"][randi() % 3]
 	_world().add_child(mushroom)
 	mushroom.global_position = Vector3(at.x, 0.0, at.z)
+	return mushroom
+
+
+func _mushroom_boost() -> float:
+	return (1.0 + upgrade_value(&"champaka_hongos_gorditos")) * (1.0 + 0.1 * hero(&"champaka_hongos"))
 
 
 func mushroom_heal() -> float:
-	var base: float = kd.mushroom_heal * (1.0 + upgrade_value(&"champaka_hongos_gorditos"))
-	return base * (1.0 + 0.1 * hero(&"champaka_hongos"))
+	return kd.mushroom_heal * _mushroom_boost()
+
+
+## Abrazador serial: agarrar un hongo le baja los cooldowns que están cargando (no la definitiva).
+func on_mushroom_taken() -> void:
+	if not has_upgrade(&"champaka_abrazador_serial"):
+		return
+	var cut: float = upgrade_value(&"champaka_abrazador_serial")
+	for cooldown: AbilityCooldown in [hug_cooldown, dodge_cooldown]:
+		if not cooldown.is_ready() or cooldown.charges < cooldown.max_charges:
+			cooldown.reduce(cooldown.time_until_next_charge() * cut)
 
 
 ## Papá del grupo (lo usa PlayerCharacter para los aliados cerca).
@@ -147,29 +238,41 @@ func dad_reduction() -> float:
 
 
 func bloom_radius() -> float:
-	return kd.bloom_radius * (1.4 if has_upgrade(&"champaka_micelio") else 1.0)
+	return kd.bloom_radius * (1.3 if has_upgrade(&"champaka_micelio") else 1.0)
 
 
 func apply_upgrade_stats(_mods: StatModifiers) -> void:
 	dodge_cooldown.max_charges = 1 + (1 if has_upgrade(&"champaka_panzazo_doble") else 0)
-	hug_cooldown.recharge_time = kd.hug_cooldown * (1.0 - upgrade_value(&"champaka_abrazador_serial"))
+
+
+## Onda expansiva: rematar un élite o un boss hace brotar un hongo cerca que cura 10.
+func _on_enemy_died(enemy: Node3D) -> void:
+	if not has_upgrade(&"champaka_onda_fuerte") or not is_instance_valid(player):
+		return
+	var victim := enemy as Enemy
+	if victim == null or not (victim.is_elite or victim.is_in_group(&"boss")) or victim.last_hitter != player:
+		return
+	var angle: float = randf() * TAU
+	spawn_mushroom(player.global_position + Vector3(cos(angle), 0.0, sin(angle)) * 1.4, BOSS_MUSHROOM_HEAL)
 
 
 # --- Abrazo de Oso ---
 
 ## Devuelve false si no había a quién abrazar (no gasta el cooldown).
 func _hug() -> bool:
-	var tali: PlayerCharacter = _furious_tali_near()
-	if tali != null:
+	var ally: PlayerCharacter = _raging_ally_near()
+	if ally != null:
 		hug_cooldown.use()
 		player.end_action()
 		player.start_action(0.4, 0.0)
 		player.play_model_action(&"Hug", 0.4)
-		(tali.kit as TaliKit).calm_fury()
-		tali.health.heal(tali.health.max_health * kd.hug_tali_heal)
-		Fx.ring_burst(_world(), tali.global_position, 1.6, SPORE_COLOR, 0.4)
+		if ally.kit is TaliKit:
+			(ally.kit as TaliKit).calm_fury()
+		elif ally.kit is AgucciKit:
+			(ally.kit as AgucciKit).calm_possession()
+		ally.health.heal(kd.hug_ally_heal)
+		Fx.ring_burst(_world(), ally.global_position, 1.6, SPORE_COLOR, 0.4)
 		say("Ya está, ya pasó...", SPORE_COLOR, 1.1)
-		_hug_heal_allies()
 		return true
 	var hurtbox: Hurtbox = CombatQuery.nearest(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, kd.hug_range)
@@ -185,7 +288,6 @@ func _hug() -> bool:
 		player.aim_direction = to_enemy.normalized()
 		player.face_aim_now()
 	say("¡Abrazo de oso!", player.slot.color.lightened(0.3), 1.1)
-	_hug_heal_allies()
 	if enemy is GronkGigante:
 		# Al boss no lo puede levantar: solo el apretón.
 		player.start_action(0.4, 0.0)
@@ -220,24 +322,25 @@ func _crush(enemy: Enemy) -> void:
 	enemy.hurtbox.take_hit(info)
 	Fx.ring_burst(_world(), enemy.global_position, 1.8, player.slot.color, 0.35)
 	Sound.play("hit_heavy", -2.0)
+	# Abrazo grupal: si el abrazo lo mata, tira un hongo cerca.
+	if enemy.health.is_dead and has_upgrade(&"champaka_abrazo_cura"):
+		var angle: float = randf() * TAU
+		spawn_mushroom(enemy.global_position + Vector3(cos(angle), 0.0, sin(angle)) * 1.2,
+				upgrade_value(&"champaka_abrazo_cura"))
 
 
-func _furious_tali_near() -> PlayerCharacter:
+## Tali en Furia o Agucci en Posesión cerca: el abrazo los calma.
+func _raging_ally_near() -> PlayerCharacter:
 	for node: Node in player.get_tree().get_nodes_in_group(&"players"):
 		var ally := node as PlayerCharacter
-		if ally == null or ally == player or ally.health.is_dead or not (ally.kit is TaliKit):
+		if ally == null or ally == player or ally.health.is_dead \
+				or ally.global_position.distance_to(player.global_position) > kd.hug_range:
 			continue
-		if (ally.kit as TaliKit).in_fury and ally.global_position.distance_to(player.global_position) <= kd.hug_range:
+		if ally.kit is TaliKit and (ally.kit as TaliKit).in_fury:
+			return ally
+		if ally.kit is AgucciKit and (ally.kit as AgucciKit).possessed:
 			return ally
 	return null
-
-
-## Mejora: el Abrazo también cura 10 a los aliados cerca.
-func _hug_heal_allies() -> void:
-	if not has_upgrade(&"champaka_abrazo_cura"):
-		return
-	for ally: PlayerCharacter in _allies_in(player.global_position, 4.0):
-		ally.health.heal(upgrade_value(&"champaka_abrazo_cura"))
 
 
 # --- Panzazo ---
@@ -253,13 +356,20 @@ func do_dodge() -> void:
 	sliding = true
 	player.start_action(kd.belly_duration, 0.0)
 	player.play_model_action(&"Dodge", kd.belly_duration)
-	player.action_velocity = _slide_direction * kd.belly_distance * (1.0 + upgrade_value(&"champaka_panzazo_largo")) 			/ kd.belly_duration
+	player.action_velocity = _slide_direction * kd.belly_distance * (1.0 + upgrade_value(&"champaka_panzazo_largo")) \
+			/ kd.belly_duration
 	Sound.play("dodge", -6.0)
 	say("¡Panzazo!", player.slot.color.lightened(0.3), 0.8)
 
 
 func can_dodge() -> bool:
 	return dodge_cooldown.is_ready() and not sliding
+
+
+## Panza fértil: pega más cuanta menos vida tiene (por cada 1% que le falta, el valor del nivel).
+func belly_damage() -> float:
+	var missing: float = (1.0 - player.health.ratio()) * 100.0
+	return kd.belly_damage * (1.0 + missing * upgrade_value(&"champaka_panzazo_hongo"))
 
 
 func _slide_tick(delta: float) -> void:
@@ -269,9 +379,8 @@ func _slide_tick(delta: float) -> void:
 		if hurtbox.receiver in _slide_hit:
 			continue
 		_slide_hit.append(hurtbox.receiver)
-		var info: DamageInfo = make_hit(kd.belly_damage)
+		var info: DamageInfo = make_hit(belly_damage())
 		info.knockback = kd.belly_knockback
-		# Pedido del grupo (2026-11-27): el panzazo aturde un poco en vez de curar al caer.
 		info.stun = kd.belly_stun
 		hurtbox.take_hit(info)
 	if _slide_time <= 0.0 or not player.is_in_action():
@@ -281,11 +390,7 @@ func _slide_tick(delta: float) -> void:
 func _land() -> void:
 	sliding = false
 	player.play_model_action(&"BellyHit", 0.3)
-	var here: Vector3 = player.global_position
-	Fx.ring_burst(_world(), here + _slide_direction * 0.6, 1.4, player.slot.color, 0.25)
-	# Pedido del grupo: con la sala o el evento ya terminados no suelta hongos.
-	if has_upgrade(&"champaka_panzazo_hongo") and in_combat():
-		spawn_mushroom(here - _slide_direction * 0.8)
+	Fx.ring_burst(_world(), player.global_position + _slide_direction * 0.6, 1.4, player.slot.color, 0.25)
 
 
 # --- Floración del Hongo ---
@@ -297,16 +402,58 @@ func ult_active() -> bool:
 	return is_instance_valid(_bloom) and not _bloom.is_queued_for_deletion()
 
 
+func bloom_duration() -> float:
+	return kd.bloom_duration + 1.0 * hero(&"champaka_floracion") + upgrade_value(&"champaka_floracion_larga")
+
+
+## Curación por segundo de la Floración: la de la duración base repartida (con más duración, cura más).
+func bloom_heal_per_second(is_self: bool) -> float:
+	return (kd.bloom_heal_self if is_self else kd.bloom_heal_allies) / kd.bloom_duration
+
+
 func _use_ultimate() -> bool:
 	var zone := FloracionZone.new()
 	_bloom = zone
 	_world().add_child(zone)
 	zone.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
-	zone.setup(self, kd.bloom_duration + 1.0 * hero(&"champaka_floracion") + upgrade_value(&"champaka_floracion_larga"))
+	zone.setup(self, bloom_duration())
 	say("¡Floración!", SPORE_COLOR, 1.4)
 	player.play_model_action(&"Bloom", 0.9)
 	Events.camera_shake_requested.emit(Balance.combat.shake_light)
 	return true
+
+
+# --- Funga venenosa (reliquia): veneno alrededor ---
+
+func funga_dps() -> float:
+	return kd.funga_dps[clampi(RunState.stage, 0, kd.funga_dps.size() - 1)]
+
+
+func _funga_update(delta: float) -> void:
+	var active: bool = has_upgrade(&"champaka_funga") and not player.health.is_dead
+	if active and _funga_ring == null:
+		_funga_ring = MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = kd.funga_radius - 0.06
+		torus.outer_radius = kd.funga_radius
+		_funga_ring.mesh = torus
+		_funga_ring.material_override = Fx.flat_material(Color(0.55, 0.8, 0.25, 0.6), 0.6)
+		_funga_ring.position.y = 0.05
+		_funga_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		player.add_child(_funga_ring)
+	if _funga_ring != null:
+		_funga_ring.visible = active
+	if not active or not in_combat():
+		return
+	_funga_tick -= delta
+	if _funga_tick > 0.0:
+		return
+	_funga_tick = FUNGA_TICK
+	var info: DamageInfo = make_tick(funga_dps() * FUNGA_TICK)
+	info.source = &"reliquia:funga_venenosa"
+	info.is_melee = false
+	Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
+			player.global_position, kd.funga_radius))
 
 
 # --- Ayudas ---
@@ -331,8 +478,6 @@ func _world() -> Node:
 	return player.get_parent()
 
 
-# --- HUD ---
-
 func hud_bar() -> Dictionary:
 	return {"label": "Esporas %d/%d" % [roundi(spores), roundi(spores_per_mushroom())],
 			"value": spores / spores_per_mushroom(), "color": SPORE_COLOR, "pulse": false}
@@ -352,4 +497,4 @@ func ability_cooldowns() -> Array[AbilityCooldown]:
 
 
 func debug_lines() -> Array[String]:
-	return ["Esporas %d" % roundi(spores), "Aplausos seguidos %d" % _consecutive_hits]
+	return ["Esporas %d" % roundi(spores), "Aplauso %d%%" % roundi(clap_chance() * 100.0)]
