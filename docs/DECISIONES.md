@@ -336,3 +336,61 @@ Cada vez que cambie una decisión de diseño o técnica, se anota acá con la fe
 - **Fuentes para elegir:** muestra a tamaño real en `docs/referencias/ui/fuentes_2026-11-29/muestra_fuentes.jpg` con 5 combinaciones libres (OFL): Cinzel + Signika (actual), Marcellus SC + Alegreya Sans, Rye + Signika, Lilita One + Nunito y Metamorphous + Alegreya Sans.
 - **Bocetos de la mezcla actual + planetas:** M1 (cada esquina del marco de una cultura: hueso y soga, oro de Uwey, gema violeta de Gucci, tuerca con neón de Birig Bamba) y M2 (cinturón de incrustaciones de todas las culturas por el borde, y dijes en el cartel). Láminas en `docs/referencias/ui/mezcla_2026-11-29/`. Falta que el grupo elija.
 - **Elección del grupo (2026-11-29):** se quedan las fuentes A (Cinzel + Signika, las actuales) y la piel actual de bronce y pergamino tal como está. No van ni M1 ni M2, ni las otras fuentes. La interfaz queda así hasta que contraten el plan de Higgsfield; ahí se retoma y se rehace bien. Los bocetos quedan en `docs/referencias/ui/` solo como referencia.
+
+## 2026-12-03 — Tablas del grupo (reparaciones, objetos, reliquias, mejoras y reworks)
+
+Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el rework del Maestro en PDF), más las respuestas del grupo en el chat. Lo que sigue es lo que tuve que decidir yo porque no estaba en las tablas.
+
+**Reglas generales**
+- **Tipos de golpe:** cada golpe sabe si es golpe común, habilidad, invocación (torretas, tortuga, señuelo) u objeto/reliquia. El "+% de daño" sube todo; el del golpe común y el de habilidades, solo lo suyo.
+- **Críticos (respuesta del grupo):** solo el golpe común puede ser crítico. Las habilidades, solo con Mira encantada. Las invocaciones y lo que sale de objetos y reliquias, nunca.
+- **Catalizador de alma:** suma a cada golpe de las habilidades (respuesta del grupo), pero no a los daños en el tiempo (zonas, quemaduras, el Riel, el remolino). Si no, un daño por tick se multiplicaba por 10.
+
+**Tienda**
+- **Mystery Box:** 20% maldita, 70% rara, 7,5% épica y 2,5% legendaria (el grupo pidió decidirlo). Lo épico y lo legendario quedan casi en la misma proporción que en los objetos de sala. Sale de un mazo de 40 boletos: 8, 28, 3 y 1.
+- **Stock por visita** (común, rara, épica, legendaria): 60/27/8/5, 45/35/10/10 y 35/38/12/15. Las chances de legendaria son las de antes.
+- **Reliquias de personaje:** tienen rareza propia (rara 150, épica 400, legendaria 600). La tienda muestra una rara o épica y una legendaria de tu personaje.
+
+**Objetos y reliquias**
+- **Cara o cruz:** la moneda se tira en cada golpe común.
+- **Mímico:** copia objetos y reliquias que suman estadísticas (con su nivel). Los de efectos raros no se pueden duplicar, por ahora.
+- **Armadura del gigante:** el doble de grande, golpes cuerpo a cuerpo con 1,5 veces el alcance, y la colisión igual (si no, se trababa en las puertas).
+- **KingSlayer:** el élite que agrega paga como un común.
+- **Trago Bamba:** el escudo dura hasta que se rompa.
+- **Corona:** "una vez por planeta" quiere decir una vez por stage.
+
+**Champaka**
+- Aplauso: radio 3 m. La Raíz del árbol mundial pega 23 (lo mismo que el golpe en cono) en una fila de 6 m.
+- Funga venenosa: radio 3 m.
+- Floración: el primer hongo brota a los 5 s.
+
+**Tali**
+- Garras afiladas: la hemorragia explota con el daño del primer Zarpazo (34).
+- Sin resaca: sin Agotado y con la barra libre, como el abrazo de Champaka.
+- Impacto sucesivo: cada rebote avanza 2,5 m.
+- Acelerador (Tali): mientras gira pega 60 por segundo en 2,6 m.
+
+**Croco**
+- Bala reforzada: el daño extra dura 4 s.
+- Potenciador inestable: anillos de 2, 4 y 6 m.
+
+**Agucci**
+- Sombra debilitante: aplica a los enemigos que corta el viaje de Paso de Sombra.
+- Sombra dócil: durante esos segundos manejás vos y el ataque automático sigue.
+
+**Pipo**
+- Mega bláster: el tiro es 3 veces más grande.
+
+**Maestro**
+- **Almas:** 1 por común, 3 por élite y 10 por boss, rematados por él o su tortuga.
+- **Kanjis con los que arranca:** rojo, verde y azul, como dice el kit ("secuencia de 3 kanjis"). **Pregunta pendiente:** las mejoras dicen "desbloquea el kanji verde / azul". Si se arranca solo con el rojo, se cambia en `data/kits/maestro.tres` (`base_kanjis`).
+- **Kanji Rojo:** 5 m de dash.
+- **Kanji Verde:** no recibe el golpe y lo devuelve entero.
+- **Kanji Azul:** cae donde apuntás, hasta 7 m, con radio 3,5.
+- **Kanji Negro:** 6 m de alcance y 120° de abanico.
+- **Tortuga:**
+  - Vida 300. Pega 35 en área cada 1,4 s.
+  - Caudal de Agua: 50 por segundo, 7 m de largo y 3 de ancho.
+  - Decide sola cuándo usar cada habilidad: caparazón si hay aliados heridos, provocar si hay 3 o más enemigos cerca, chorro si hay 2 o más adelante. En los últimos 6 s, usa lo que le quede.
+- **Trazo certero:** el nombre lo puse yo (la tabla no lo traía).
+- **McoinIA del dúo viejo:** "Vínculo amplio", "Stewie fuerte" y "Cambio rápido" ya no hacen nada. Falta que el grupo diga por qué se cambian.

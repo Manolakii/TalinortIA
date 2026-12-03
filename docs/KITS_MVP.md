@@ -1,6 +1,6 @@
 # Kits de los personajes del MVP
 
-Tali, Mercenario Croco, Agucci, el Maestro Uwey con Stewie, el General Pipo y el Capitán Champaka. Los números son un punto de partida para testear y van en archivos de datos, no en el código. *Actualizado al 2026-11-16.*
+Tali, Mercenario Croco, Agucci, el Maestro Uwey, el General Pipo y el Capitán Champaka. Los números son un punto de partida para testear y van en archivos de datos, no en el código. *Actualizado al 2026-11-16.*
 
 **Orden de cada kit:** 0 · Pasiva (siempre activa), 1 · Golpe común (sin cooldown; se repite solo mientras se mantiene el botón), 2 · Habilidad fuerte (cooldown medio), 3 · Esquiva (movilidad, con cargas, 0,25 s de invulnerabilidad al inicio) y 4 · Definitiva (la barra se llena en unos 40 s de pelea, pegando y recibiendo daño).
 
@@ -11,9 +11,9 @@ Tali, Mercenario Croco, Agucci, el Maestro Uwey con Stewie, el General Pipo y el
 | Agucci | 90 | 6,3 | 15%, daño 175% | ~46 (bajado de ~77 y de ~58 por el grupo) |
 | Mercenario Croco | 100 | 6,6 | 10% | ~51 a 70 según el modo |
 | Tali | 150 | 5,6 | 5% | ~22 en Normal, ~92 en Furia |
-| Maestro Uwey + Stewie | Maestro 110; Stewie 80 / 110 / 140 según su forma | Maestro 5,6; Stewie 5,8 | 5% | ~65 entre los dos |
+| Maestro Uwey | 110 | 5,6 | 5% | ~70 (+50% con 200 almas) |
 | General Pipo | 115 | 5,2 | 5% (20% en su cono) | ~34, más la Racha (hasta +50%) |
-| Capitán Champaka | 220 (recibe 15% menos) | 4,8 | 5% | ~36 |
+| Capitán Champaka | 220 (recibe 15% menos) | 4,8 | 5% | ~20 (más los Aplausos) |
 
 ---
 
@@ -116,55 +116,40 @@ La sala se tiñe de luz violeta. Durante 8 s la sombra se separa de su cuerpo y 
 
 ---
 
-## Maestro Uwey y Stewie — El Dúo de los Valles
+## Maestro Uwey — El Maestro de las Almas
 
-Un personaje que en realidad son dos. El jugador maneja a uno y el otro actúa solo. Ninguno tiene un rol fijo: las mejoras de cada partida deciden si Stewie pega, tanquea o cura, y si el Maestro apoya, pega o controla. El Maestro pelea con el bastón con el que camina.
+*(Rework del grupo, 2026-12-03: `docs/cambios_2026-12-03/rework_maestro_uwey.pdf`. Reemplaza al dúo con Stewie. Los números que el documento no daba están en DECISIONES.)*
 
-**0 · Pasiva — Maestro y Aprendiz**
-- **Dos cuerpos, un jugador:** controlás a uno y el otro actúa según su Senda. Sin Senda, sigue al jugador y ataca a lo mismo que él.
-- **Vínculo:** a menos de 8 m, los dos tienen +10% de daño y de resistencia, y se ve una línea suave que los une. Si se alejan mucho, el que maneja la IA vuelve hacia el otro.
-- **Caída:** si cae uno, el control pasa al otro, y el caído se levanta a los 15 s. El jugador queda caído solo si caen los dos.
-- **Evolución de Stewie:** con 3 y con 6 mejoras cambia de forma (Cría, Joven y Sabia) y gana vida y tamaño.
-- **Co-op:** el dúo cuenta como un solo jugador para escalar la dificultad.
+Un maestro espiritual que se hace fuerte juntando almas durante la partida. Vida 110, velocidad 5,6 m/s, crítico 5%.
 
-**Sendas (las mejoras del dúo):** cada mejora va a un hueco (golpe común, habilidad fuerte o esquiva) de Stewie o del Maestro, con una Senda. Cada hueco toma una sola Senda y sube hasta nivel 2. Se pueden mezclar Sendas entre huecos.
+**0 · Pasiva — Vasija de Espíritus:** cada enemigo que remata (él o su tortuga) le da almas: 1 por común, 3 por élite, 10 por boss. Las almas duran toda la partida y desbloquean hitos:
+- **25:** suma un golpe giratorio al combo, después del abanico (círculo, 40).
+- **50:** +1 carga de Salto de Bastón.
+- **100:** desbloquea el Kanji Negro.
+- **150:** +25% de daño, velocidad de ataque, daño crítico y velocidad de movimiento.
+- **200:** esos bonus suben a +50%.
 
-| Hueco de Stewie | Base | Caparazón (tanque) | Embestida (daño) | Espíritu (apoyo) |
-| --- | --- | --- | --- | --- |
-| 1 · Golpe común | Cabezazo: golpe corto (14 cada 0,9 s) | Caparazonazo: golpe lento que empuja y atrae a los enemigos | Mordiscos: combo rápido de 3; el tercero es crítico | Burbuja: escupe agua a media distancia; daña enemigos y cura al aliado que atraviesa |
-| 2 · Habilidad fuerte (CD 10 s) | Refugio: se mete en el caparazón 2 s y bloquea todo | Fortaleza: Refugio que provoca a los enemigos cercanos y devuelve 30% del daño | Caparazón Bala: sale girando y rebota entre hasta 5 enemigos | Manantial: charco que cura a los aliados durante 5 s |
-| 3 · Esquiva (2 cargas) | Rodar: rueda dentro del caparazón | Rodar Blindado: nada la frena y empuja lo que toca | Rodar Filoso: daña todo lo que atraviesa | Estela: rastro que acelera y cura de a poco |
+**1 · Golpe común — Maestro del Bastón:** combo de 4: tres golpes de 29 y un abanico de 40 que levanta a los enemigos (caen en el mismo lugar). Con 25 almas, un quinto golpe giratorio de 40.
 
-| Hueco del Maestro              | Base                                                                                                | Guía (apoyo)                                                                        | Combate (daño)                                              | Niebla (control)                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| 1 · Golpe común                | Bastón de Caminante: combo de 3 (18 / 18 / 34); el tercero planta el bastón y suelta una onda corta | Golpe Guía: cada golpe marca; Stewie y los aliados hacen +15% a los marcados        | Bastón Danzante: suma un cuarto y un quinto golpe giratorio | Bastón Nublado: los golpes ralentizan 20%                             |
-| 2 · Habilidad fuerte (CD 10 s) | Bastonazo: golpe al piso que lanza una onda de chi en línea, de 60 a 120 según la carga             | Bendición: escudo y +20% de daño por 6 s a Stewie o a un aliado                     | Torbellino: gira el bastón 2 s y le pega a todo alrededor   | Niebla de los Valles: zona donde los enemigos van lentos y fallan más |
-| 3 · Esquiva (2 cargas)         | Garrocha: salta apoyado en el bastón por encima de los enemigos                                     | Garrocha al Rescate: si apunta a Stewie o a un aliado, cae a su lado y le da escudo | Garrocha Caída: golpe en área al caer                       | Garrocha de Niebla: deja una nube que oculta a los aliados            |
+**2 · Habilidad fuerte — Kanji Místico (CD 12 s):** arriba de la cabeza giran los kanjis, 0,5 s cada uno; volver a apretar elige el que se ve. Si no elegís, se apaga a los 10 s. El cooldown arranca al elegir (o al apagarse).
+- **Rojo:** dash hacia adelante (40 a lo que cruza) y un giro con el bastón al final (60).
+- **Verde:** canaliza 3 s en el lugar y devuelve los golpes a quien se los dio; se cura el 2% de lo que devuelve.
+- **Azul:** remolino de 4 s donde apuntás: frena, atrae despacio al centro y hace 18 de daño por segundo.
+- **Negro (100 almas):** dos cortes enormes en abanico, de 80 cada uno. Cada enemigo que mata da 2 almas más.
 
-**Qué hace el que no controlás:** se comporta según la Senda de su habilidad fuerte. Caparazón se pone adelante y junta enemigos; Embestida va al más cercano; Espíritu se queda cerca de los aliados heridos; Guía se queda atrás apoyando; Combate pelea al lado; Niebla tira zonas donde hay grupos de enemigos.
+**3 · Esquiva — Salto de Bastón (2 cargas):** salta por encima de los enemigos. Si cae al lado de un aliado, rebota y vuelve a saltar para el mismo lado (hasta 3 veces seguidas).
 
-**4 · Definitiva — Relevo**
-- **Cambio (CD 6 s, sin barra):** pasás a manejar al otro. El que entra hace una entrada (el Maestro cae con la garrocha, Stewie cae rodando) y el que sale sigue solo según su Senda. Se hace con **Y / Triángulo** (R en teclado); el botón de definitiva (RB / R1, Q) queda para el Relevo Total, como la definitiva de los demás (pedido del grupo, 2026-11-20).
-- **Relevo Total (barra llena):** el cambio más un efecto de 8 s que depende de quién entra y de la Senda de su habilidad fuerte. Se lanza con el botón de definitiva: **RB / R1** en joystick, **Q** en teclado. La barra se carga con el daño que hacen los dos y con la curación y los escudos que dan.
+**4 · Definitiva — Alma de la Tortuga:** aparece una tortuga espiritual grande que pelea sola 20 s (o hasta que la rompan). Pega adelante en área cada 1,4 s y usa una sola vez cada una de sus tres habilidades, de a una por vez (decide ella):
+- **Provocar:** los enemigos cercanos le pegan a ella 3 s y recibe 30% menos. Golpea el piso para que se note. No ataca mientras.
+- **Caudal de Agua:** chorro adelante 3 s, más ancho y más corto que el Riel del Croco (50 por segundo). No ataca mientras.
+- **Caparazón:** escudo de 10 a los aliados cercanos.
 
-| Entra | Senda | Relevo Total |
-| --- | --- | --- |
-| Stewie | Base | Forma Ancestral: Stewie gigante, con más daño y vida |
-| Stewie | Caparazón | Muralla Ancestral: gigante, atrae a todos los enemigos de la sala y recibe 50% menos de daño |
-| Stewie | Embestida | Bala Ancestral: gigante, rebota por toda la sala |
-| Stewie | Espíritu | Fuente Ancestral: gigante, cura a todo el equipo sin parar |
-| Maestro | Base | Lección del Maestro: Stewie copia cada técnica que hace el Maestro |
-| Maestro | Guía | Lección para Todos: todo el equipo recibe el efecto de la Senda de Stewie |
-| Maestro | Combate | El Viejo Todavía Puede: golpes más rápidos, y cada uno baja los cooldowns de Stewie |
-| Maestro | Niebla | Silencio de los Valles: niebla en toda la sala que apaga escudos y tecnología enemiga |
+La barra de la definitiva no se carga mientras está la tortuga.
 
-*2026-11-16:* mientras carga el Bastonazo se ve una línea de chi celeste en el piso (por dónde sale la onda) y el Maestro titila; al llegar a la carga completa hay un destello.
-
-**Tienda de Yole (únicas, no salen como premio):**
-- *Mejora de kit — Vínculo eterno* (120): el Vínculo llega hasta 14 m y da +15%.
-- *Kit de Yole — Bastonazo en abanico* (220): la onda de chi sale de a tres, en abanico de ±22° (cada enemigo recibe una sola).
-
-Detalle de color: Stewie está inspirada en el gato de Manuel. En Birig Bamba anda suelta: pasea, baila, duerme la siesta y a veces ignora al Maestro.
+**Reliquias de Yole (solo en la tienda):**
+- *Kanji oculto* (rara): con el Kanji Místico listo, +20% de velocidad de ataque.
+- *Trazo certero* (legendaria): cada enemigo que matás con un kanji le baja 1 s al Kanji Místico.
+- La épica queda para más adelante (el grupo la va a definir).
 
 ---
 
@@ -197,29 +182,36 @@ Táctico y comandante. Controla la pelea desde atrás: encadena tiros certeros, 
 
 ## Capitán Champaka — El Coloso del Hongo
 
-*(Agregado por pedido del grupo el 2026-11-14, del documento "Kits de personajes". Números del GDD.)*
+*(Agregado por pedido del grupo el 2026-11-14; rework de las tablas del grupo, 2026-12-03.)*
 
 Tanque y sanador. Lento y enorme: se come los golpes del equipo y los convierte en curación con las esporas del hongo. Vida 220, velocidad 4,8 m/s, crítico 5%. Recibe 15% menos de daño siempre.
 
-**0 · Pasiva — Esporas Protectoras**
-- **Esporas:** cada 100 de daño que recibe, brota en el piso un hongo que cura 5 (*2026-11-15*, antes 20) a quien lo pise, sea él o un aliado.
+**0 · Pasiva — Esporas Protectoras** (igual que antes)
+- **Esporas:** cada 100 de daño que recibe, brota en el piso un hongo que cura 5 a quien lo pise, sea él o un aliado.
 - **Papá del grupo:** los aliados que están a su lado reciben 10% menos de daño.
 
-**1 · Golpe común — Aplauso de Papá** *(2026-11-15, pedido del grupo; antes Manotazo, combo 22 / 22 / 38):* un aplauso fuerte y ancho, un solo golpe de 45 cada 1,25 s, con una onda corta en el piso que empuja.
+**1 · Golpe común:** un golpe en cono de 23, al mismo ritmo de antes (cada 1,25 s). Tiene 20% de chance de salir como **Aplauso**: un golpe en círculo alrededor que pega 44 y aleja a los enemigos.
 
-**2 · Habilidad fuerte — Abrazo de Oso (CD 12 s):** agarra a un enemigo, lo inmoviliza y lo aplasta contra el piso (80). A los élites los retiene 2 s. Si lo usa sobre Tali en Furia, le corta la Furia sin Resaca y le cura 20% de la vida.
+**2 · Habilidad fuerte — Abrazo de Oso (CD 12 s):** agarra a un enemigo, lo inmoviliza y lo aplasta contra el piso (80). A los élites los retiene 2 s. Sobre Tali en Furia o Agucci en Posesión: se la corta y le cura 10.
 
-**3 · Esquiva — Panzazo (1 carga):** se tira de panza una distancia corta. No da invulnerabilidad (recibe 40% menos de daño durante el trayecto, GDD Choques), nada lo frena y empuja todo lo que toca. *2026-11-27, pedido del grupo:* ya no cura al caer; aturde un poco (0,6 s) a los que embiste, como una embestida de panza.
+**3 · Esquiva — Panzazo (1 carga):** se tira de panza una distancia corta. No da invulnerabilidad (recibe 40% menos durante el trayecto), nada lo frena, empuja todo lo que toca y lo aturde 1 s.
 
-**4 · Definitiva — Floración del Hongo:** brota un hongo gigante a su alrededor durante 8 s. Dentro de la zona los aliados se curan todo el tiempo, un aliado caído revive y los enemigos quedan enredados en micelio (lentos) y confundidos por las esporas (pueden pegarse entre ellos).
+**4 · Definitiva — Floración del Hongo:** brota un hongo gigante a su alrededor durante 8 s.
+- Cura 24 a los aliados y 35 a Champaka en la duración base (más duración, más curación; las mejoras de curación mantienen la proporción).
+- **Enraíza** a los enemigos de adentro: van 50% más lentos (pueden seguir pegando), pegan 15% menos y atacan 15% más lento. Les dura 1 s después de que termina.
+- Cada 5 s de Floración brota adentro un hongo que cura 10.
+- Ya no levanta caídos ni confunde a los enemigos.
 
-**Tienda de Yole (únicas, no salen como premio):**
-- *Mejora de kit — Micelio por todos lados* (120): la Floración cubre un área 40% más grande.
-- *Kit de Yole — Aplauso sísmico* (220): el Aplauso pega a todo alrededor (30% más de alcance, 80% del daño).
+**Reliquias de Yole (solo en la tienda):**
+- *Micelio por todos lados* (rara): la Floración cubre un área 30% más grande.
+- *Funga venenosa* (épica): un aura de veneno alrededor hace 10 de daño por segundo (20 y 25 en los planetas siguientes).
+- *Raíz del árbol mundial* (legendaria): cada golpe común que conecta suelta una fila de raíces que salen del piso hacia adelante y pegan 23.
 
 ---
 
 ## Mejoras de personaje (*2026-11-20, documento del grupo*)
+
+> *2026-12-03:* las tablas del grupo cambiaron muchas mejoras y reliquias de todos los personajes (y reemplazaron las del Maestro y de Champaka). La lista vigente, con todos los niveles, está en `docs/cambios_2026-12-03/tablas.md` y en el juego (`data/upgrades/character_upgrades.tres`). Las tablas de abajo quedan como historia.
 
 Salen al cerrar cada escenario y en los Desafíos. Ninguna es un "+X% de daño" genérico: todas juegan con el kit. Las que tienen niveles suben al volver a elegirlas (Lv 1 → Lv 2 → Lv 3; el nivel nuevo reemplaza al anterior) y las **únicas** no dicen "Lv". No se puede recibir un Lv 2 sin tener el Lv 1. Las Sendas del dúo siguen llegando a Lv 2.
 
@@ -341,7 +333,7 @@ Salen al cerrar cada escenario y en los Desafíos. Ninguna es un "+X% de daño" 
 
 | Personajes | Qué pasa |
 | --- | --- |
-| Champaka → Tali | Abrazo de Oso corta la Furia sin Resaca y lo cura |
+| Champaka → Tali y Agucci | Abrazo de Oso corta la Furia (sin Resaca) o la Posesión y cura 10 |
 | Tali → Agucci | Cerca de Tali, el Hambre baja sola; Posesión a su lado dura la mitad |
-| Maestro (Guía) + cualquiera | Bendición y Lección para Todos funcionan sobre cualquier aliado |
+| Maestro + cualquiera | El Salto de Bastón rebota en los aliados; la tortuga protege y da escudo a los cercanos |
 | Champaka + todos | Los hongos curativos los puede agarrar cualquiera |
