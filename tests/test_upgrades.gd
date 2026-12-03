@@ -1,5 +1,5 @@
 extends "res://tests/helpers/kit_test.gd"
-## Mejoras de personaje (elegir 1 de 3) y las Sendas del dúo.
+## Mejoras de personaje (elegir 1 de 3).
 
 var _rng := RandomNumberGenerator.new()
 
@@ -15,10 +15,8 @@ func test_each_character_has_its_pool() -> void:
 	assert_gte(Balance.upgrades.available_for(&"croco", []).size(), 15, "Croco: 15 o más mejoras")
 	for id: StringName in [&"agucci", &"pipo", &"champaka"]:
 		assert_gte(Balance.upgrades.available_for(id, []).size(), 15, "%s: 15 o más mejoras" % id)
-	var duo: Array[CharacterUpgrade] = Balance.upgrades.available_for(&"maestro", [])
-	assert_eq(duo.filter(func(u: CharacterUpgrade) -> bool: return u.senda_slot != &"").size(), 18,
-			"Dúo: 18 Sendas")
-	assert_eq(duo.size(), 23, "Más Ojo para las vasijas y 4 del dúo con niveles (sin genéricas)")
+	# Maestro Uwey (rework del grupo, 2026-12-03): 10 mejoras.
+	assert_gte(Balance.upgrades.available_for(&"maestro", []).size(), 10, "Maestro: 10 mejoras")
 
 
 func test_offer_gives_three_distinct_and_skips_owned() -> void:
@@ -30,17 +28,6 @@ func test_offer_gives_three_distinct_and_skips_owned() -> void:
 	assert_false(ids.has(&"tali_furia_larga"), "Ni una que llegó a Lv 3")
 	assert_eq(ids.size(), ids.duplicate().filter(func(x: Variant) -> bool: return ids.count(x) == 1).size(),
 			"Las 3 son distintas")
-
-
-func test_senda_slot_takes_only_one_path() -> void:
-	var owned: Array = [&"senda_stewie_ability_caparazon"]
-	var available: Array[CharacterUpgrade] = Balance.upgrades.available_for(&"maestro", owned)
-	var ids: Array = available.map(func(u: CharacterUpgrade) -> StringName: return u.id)
-	assert_true(ids.has(&"senda_stewie_ability_caparazon"), "Puede subir la misma Senda a nivel 2")
-	assert_false(ids.has(&"senda_stewie_ability_embestida"), "El hueco ya tiene Senda: no otra")
-	owned.append(&"senda_stewie_ability_caparazon")
-	ids = Balance.upgrades.available_for(&"maestro", owned).map(func(u: CharacterUpgrade) -> StringName: return u.id)
-	assert_false(ids.has(&"senda_stewie_ability_caparazon"), "Nivel 2 es el máximo")
 
 
 func test_tali_upgrades() -> void:

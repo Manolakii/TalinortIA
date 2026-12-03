@@ -13,7 +13,7 @@ const FOLDER := "user://registros"
 const BASIC := "Golpe común"
 const ABILITIES := "Habilidades y esquiva"
 const ULTIMATE := "Definitiva"
-const COMPANION := "Compañero (Dúo)"
+const COMPANION := "Tortuga espiritual"
 
 var active: bool = false
 var save_enabled: bool = true
@@ -119,7 +119,7 @@ func gold(index: int, amount: int) -> void:
 static func source_of(info: DamageInfo) -> String:
 	if info.source != &"":
 		return String(info.source)
-	if info.attacker is DuoCompanion:
+	if info.attacker is SpiritTurtle:
 		return COMPANION
 	var player := info.attacker as PlayerCharacter
 	if player != null and player.kit != null and player.kit.ult_active():

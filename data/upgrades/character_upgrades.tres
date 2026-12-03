@@ -9,359 +9,6 @@
 
 
 
-[sub_resource type="Resource" id="u_0"]
-script = ExtResource("2")
-id = &"duo_rompe_vasijas"
-character = &"maestro"
-display_name = "Ojo para las vasijas"
-description = "Sin pelea cerca, el compañero va solo a romper las vasijas que ve"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_1"]
-script = ExtResource("2")
-id = &"duo_vinculo_fuerte"
-character = &"maestro"
-display_name = "Vínculo fuerte"
-description = "El Vínculo da {v} más de daño y resistencia a los dos"
-stat = &""
-amount = 0.0
-max_stacks = 3
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-levels = PackedFloat32Array(0.05, 0.1, 0.15)
-value_format = "pct"
-
-[sub_resource type="Resource" id="u_2"]
-script = ExtResource("2")
-id = &"duo_cambio_rapido"
-character = &"maestro"
-display_name = "Relevo ágil"
-description = "El Cambio recarga {v} s antes"
-stat = &""
-amount = 0.0
-max_stacks = 3
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-levels = PackedFloat32Array(1.0, 2.0, 3.0)
-value_format = "num"
-
-[sub_resource type="Resource" id="u_3"]
-script = ExtResource("2")
-id = &"maestro_bastonazo_veloz"
-character = &"maestro"
-display_name = "Chi concentrado"
-description = "El Bastonazo se carga {v} más rápido"
-stat = &""
-amount = 0.0
-max_stacks = 3
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-levels = PackedFloat32Array(0.15, 0.3, 0.45)
-value_format = "pct"
-
-[sub_resource type="Resource" id="u_4"]
-script = ExtResource("2")
-id = &"stewie_refugio_largo"
-character = &"maestro"
-display_name = "Caparazón cómodo"
-description = "El Refugio de Stewie dura {v} s más"
-stat = &""
-amount = 0.0
-max_stacks = 3
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-levels = PackedFloat32Array(0.5, 1.0, 1.5)
-value_format = "num"
-
-[sub_resource type="Resource" id="u_5"]
-script = ExtResource("2")
-id = &"senda_stewie_basic_caparazon"
-character = &"maestro"
-display_name = "Stewie: Caparazonazo"
-description = "Senda Caparazón (golpe común): Golpe lento que empuja y atrae a los enemigos"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"basic"
-senda_path = &"caparazon"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_6"]
-script = ExtResource("2")
-id = &"senda_stewie_basic_embestida"
-character = &"maestro"
-display_name = "Stewie: Mordiscos"
-description = "Senda Embestida (golpe común): Combo rápido de 3; el tercero es crítico"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"basic"
-senda_path = &"embestida"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_7"]
-script = ExtResource("2")
-id = &"senda_stewie_basic_espiritu"
-character = &"maestro"
-display_name = "Stewie: Burbuja"
-description = "Senda Espíritu (golpe común): Escupe agua a media distancia; daña y cura al aliado que atraviesa"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"basic"
-senda_path = &"espiritu"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_8"]
-script = ExtResource("2")
-id = &"senda_stewie_ability_caparazon"
-character = &"maestro"
-display_name = "Stewie: Fortaleza"
-description = "Senda Caparazón (habilidad fuerte): Refugio que provoca a los cercanos y devuelve 30% del daño"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"ability"
-senda_path = &"caparazon"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_9"]
-script = ExtResource("2")
-id = &"senda_stewie_ability_embestida"
-character = &"maestro"
-display_name = "Stewie: Caparazón Bala"
-description = "Senda Embestida (habilidad fuerte): Sale girando y rebota entre hasta 5 enemigos"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"ability"
-senda_path = &"embestida"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_10"]
-script = ExtResource("2")
-id = &"senda_stewie_ability_espiritu"
-character = &"maestro"
-display_name = "Stewie: Manantial"
-description = "Senda Espíritu (habilidad fuerte): Charco que cura a los aliados durante 5 s"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"ability"
-senda_path = &"espiritu"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_11"]
-script = ExtResource("2")
-id = &"senda_stewie_dodge_caparazon"
-character = &"maestro"
-display_name = "Stewie: Rodar Blindado"
-description = "Senda Caparazón (esquiva): Nada lo frena y empuja lo que toca"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"dodge"
-senda_path = &"caparazon"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_12"]
-script = ExtResource("2")
-id = &"senda_stewie_dodge_embestida"
-character = &"maestro"
-display_name = "Stewie: Rodar Filoso"
-description = "Senda Embestida (esquiva): Daña todo lo que atraviesa"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"dodge"
-senda_path = &"embestida"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_13"]
-script = ExtResource("2")
-id = &"senda_stewie_dodge_espiritu"
-character = &"maestro"
-display_name = "Stewie: Estela"
-description = "Senda Espíritu (esquiva): Deja un rastro que acelera y cura de a poco"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"stewie"
-senda_slot = &"dodge"
-senda_path = &"espiritu"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_14"]
-script = ExtResource("2")
-id = &"senda_maestro_basic_guia"
-character = &"maestro"
-display_name = "Maestro: Golpe Guía"
-description = "Senda Guía (golpe común): Cada golpe marca: Stewie y los aliados hacen +15% a los marcados"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"basic"
-senda_path = &"guia"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_15"]
-script = ExtResource("2")
-id = &"senda_maestro_basic_combate"
-character = &"maestro"
-display_name = "Maestro: Bastón Danzante"
-description = "Senda Combate (golpe común): Suma un cuarto y un quinto golpe giratorio"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"basic"
-senda_path = &"combate"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_16"]
-script = ExtResource("2")
-id = &"senda_maestro_basic_niebla"
-character = &"maestro"
-display_name = "Maestro: Bastón Nublado"
-description = "Senda Niebla (golpe común): Los golpes ralentizan 20%"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"basic"
-senda_path = &"niebla"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_17"]
-script = ExtResource("2")
-id = &"senda_maestro_ability_guia"
-character = &"maestro"
-display_name = "Maestro: Bendición"
-description = "Senda Guía (habilidad fuerte): Escudo y +20% de daño por 6 s a Stewie o a un aliado"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"ability"
-senda_path = &"guia"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_18"]
-script = ExtResource("2")
-id = &"senda_maestro_ability_combate"
-character = &"maestro"
-display_name = "Maestro: Torbellino"
-description = "Senda Combate (habilidad fuerte): Gira el bastón 2 s y le pega a todo alrededor"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"ability"
-senda_path = &"combate"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_19"]
-script = ExtResource("2")
-id = &"senda_maestro_ability_niebla"
-character = &"maestro"
-display_name = "Maestro: Niebla de los Valles"
-description = "Senda Niebla (habilidad fuerte): Zona donde los enemigos van lentos y fallan más"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"ability"
-senda_path = &"niebla"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_20"]
-script = ExtResource("2")
-id = &"senda_maestro_dodge_guia"
-character = &"maestro"
-display_name = "Maestro: Garrocha al Rescate"
-description = "Senda Guía (esquiva): Si cae al lado de un aliado, le da escudo"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"dodge"
-senda_path = &"guia"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_21"]
-script = ExtResource("2")
-id = &"senda_maestro_dodge_combate"
-character = &"maestro"
-display_name = "Maestro: Garrocha Caída"
-description = "Senda Combate (esquiva): Golpe en área al caer"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"dodge"
-senda_path = &"combate"
-shop_only = false
-exclusive_group = &""
-
-[sub_resource type="Resource" id="u_22"]
-script = ExtResource("2")
-id = &"senda_maestro_dodge_niebla"
-character = &"maestro"
-display_name = "Maestro: Garrocha de Niebla"
-description = "Senda Niebla (esquiva): Deja una nube que oculta a los aliados"
-stat = &""
-amount = 0.0
-max_stacks = 2
-senda_body = &"maestro"
-senda_slot = &"dodge"
-senda_path = &"niebla"
-shop_only = false
-exclusive_group = &""
-
 [sub_resource type="Resource" id="u_23"]
 script = ExtResource("2")
 id = &"tali_racha_suerte"
@@ -1207,21 +854,6 @@ senda_path = &""
 shop_only = true
 exclusive_group = &""
 
-[sub_resource type="Resource" id="u_76"]
-script = ExtResource("2")
-id = &"duo_vinculo_eterno"
-character = &"maestro"
-display_name = "Vínculo eterno"
-description = "El Vínculo llega hasta 14 m (antes 8) y da +15% (antes +10%)"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = true
-exclusive_group = &""
-
 [sub_resource type="Resource" id="u_77"]
 script = ExtResource("2")
 id = &"pipo_blaster_reglamentado"
@@ -1810,22 +1442,6 @@ shop_only = true
 exclusive_group = &""
 relic_rarity = 3
 
-[sub_resource type="Resource" id="u_112"]
-script = ExtResource("2")
-id = &"maestro_bastonazo_triple"
-character = &"maestro"
-display_name = "Bastonazo en abanico"
-description = "La onda de chi del Bastonazo sale de a tres, en abanico"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = true
-exclusive_group = &""
-relic_rarity = 3
-
 [sub_resource type="Resource" id="u_113"]
 script = ExtResource("2")
 id = &"pipo_torretas_patas"
@@ -1954,6 +1570,206 @@ shop_only = true
 exclusive_group = &""
 relic_rarity = 2
 
+[sub_resource type="Resource" id="u_m1"]
+script = ExtResource("2")
+id = &"maestro_baston_devastador"
+character = &"maestro"
+display_name = "Bastón devastador"
+description = "El cuarto golpe del bastón pega {v} más"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.15, 0.3, 0.45)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m2"]
+script = ExtResource("2")
+id = &"maestro_corte_carmesi"
+character = &"maestro"
+display_name = "Corte carmesí"
+description = "El Kanji Rojo pega {v} más"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.15, 0.3, 0.45)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m3"]
+script = ExtResource("2")
+id = &"maestro_kanji_serenidad"
+character = &"maestro"
+display_name = "Kanji de la serenidad"
+description = "Desbloquea el Kanji Verde para toda la partida. Desde el Lv 2, devuelve {v} más de daño"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.0, 0.3, 0.6)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m4"]
+script = ExtResource("2")
+id = &"maestro_kanji_vendaval"
+character = &"maestro"
+display_name = "Kanji del vendaval"
+description = "Desbloquea el Kanji Azul para toda la partida. Desde el Lv 2, el remolino pega {v} más"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.0, 0.3, 0.6)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m5"]
+script = ExtResource("2")
+id = &"maestro_alma_persistente"
+character = &"maestro"
+display_name = "Alma persistente"
+description = "Los enemigos que rematás dan {v} más de almas"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.1, 0.2, 0.3)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m6"]
+script = ExtResource("2")
+id = &"maestro_impacto_ancestral"
+character = &"maestro"
+display_name = "Impacto ancestral"
+description = "Al caer del Salto de Bastón pegás {v} alrededor"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(20.0, 35.0, 50.0)
+value_format = "num"
+
+[sub_resource type="Resource" id="u_m7"]
+script = ExtResource("2")
+id = &"maestro_segundo_impulso"
+character = &"maestro"
+display_name = "Segundo impulso"
+description = "+1 carga de Salto de Bastón"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+
+[sub_resource type="Resource" id="u_m8"]
+script = ExtResource("2")
+id = &"maestro_caparazon_reforzado"
+character = &"maestro"
+display_name = "Caparazón reforzado"
+description = "La tortuga invocada tiene {v} más de vida"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.15, 0.3, 0.45)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m9"]
+script = ExtResource("2")
+id = &"maestro_proteccion_tortuga"
+character = &"maestro"
+display_name = "Protección de la tortuga"
+description = "Los aliados cerca de la tortuga reciben {v} menos de daño mientras está"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(0.1, 0.2, 0.3)
+value_format = "pct"
+
+[sub_resource type="Resource" id="u_m10"]
+script = ExtResource("2")
+id = &"maestro_aparicion_imponente"
+character = &"maestro"
+display_name = "Aparición imponente"
+description = "Al aparecer, la tortuga pega {v} a los cercanos"
+stat = &""
+amount = 0.0
+max_stacks = 3
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = false
+exclusive_group = &""
+levels = PackedFloat32Array(30.0, 45.0, 60.0)
+value_format = "num"
+
+[sub_resource type="Resource" id="u_m11"]
+script = ExtResource("2")
+id = &"maestro_kanji_oculto"
+character = &"maestro"
+display_name = "Kanji oculto"
+description = "Mientras el Kanji Místico está listo, tenés 20% más de velocidad de ataque"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = true
+exclusive_group = &""
+relic_rarity = 1
+
+[sub_resource type="Resource" id="u_m12"]
+script = ExtResource("2")
+id = &"maestro_trazo_certero"
+character = &"maestro"
+display_name = "Trazo certero"
+description = "Cada enemigo que matás con un kanji le baja 1 s al Kanji Místico"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = true
+exclusive_group = &""
+relic_rarity = 3
+
 [resource]
 script = ExtResource("1")
-upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1"), SubResource("u_t1"), SubResource("u_k1"), SubResource("u_a1"), SubResource("u_p1")])
+upgrades = Array[ExtResource("2")]([SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1"), SubResource("u_t1"), SubResource("u_k1"), SubResource("u_a1"), SubResource("u_p1"), SubResource("u_m1"), SubResource("u_m2"), SubResource("u_m3"), SubResource("u_m4"), SubResource("u_m5"), SubResource("u_m6"), SubResource("u_m7"), SubResource("u_m8"), SubResource("u_m9"), SubResource("u_m10"), SubResource("u_m11"), SubResource("u_m12")])

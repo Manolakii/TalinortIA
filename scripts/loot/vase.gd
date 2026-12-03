@@ -113,13 +113,13 @@ func smash(breaker: PlayerCharacter = null) -> void:
 	cleanup.tween_callback(queue_free)
 
 
-## Quién la rompió: el jugador, o el dueño del compañero del dúo (o de un señuelo).
+## Quién la rompió: el jugador, o el dueño de la tortuga del Maestro.
 func _breaker_of(attacker: Node) -> PlayerCharacter:
 	if not is_instance_valid(attacker):
 		return null
 	if attacker is PlayerCharacter:
 		return attacker
-	if attacker is DuoCompanion and is_instance_valid(attacker.kit):
+	if attacker is SpiritTurtle and is_instance_valid(attacker.kit):
 		return (attacker.kit as CharacterKit).player
 	return null
 

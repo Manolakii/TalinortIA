@@ -60,6 +60,8 @@ var party: Dictionary[int, Dictionary] = {}
 var shop_state: Dictionary[int, Dictionary] = {}
 ## Mazo de boletos de la Mystery Box de cada jugador (ver ShopConfig.draw_box).
 var box_bags: Dictionary[int, Array] = {}
+## Almas del Maestro Uwey (Vasija de espíritus), con decimales.
+var souls: Dictionary[int, float] = {}
 ## Mímico (reliquia): qué copia cada jugador ("objeto:<id>" o "reliquia:<id>").
 var mimic: Dictionary[int, String] = {}
 ## Fuente: quién ya se curó en esta visita.
@@ -109,6 +111,7 @@ func start_run(new_seed: int = 0) -> void:
 	shop_state.clear()
 	box_bags.clear()
 	mimic.clear()
+	souls.clear()
 	fountain_used.clear()
 	scenarios_cleared = 0
 	elites_killed = 0
@@ -141,6 +144,14 @@ func add_gold(slot_index: int, amount: int) -> void:
 
 func get_bonus(slot_index: int, key: StringName) -> int:
 	return _bonuses.get("%d:%s" % [slot_index, key], 0)
+
+
+func get_souls(slot_index: int) -> float:
+	return souls.get(slot_index, 0.0)
+
+
+func set_souls(slot_index: int, amount: float) -> void:
+	souls[slot_index] = amount
 
 
 func set_bonus(slot_index: int, key: StringName, value: int) -> void:
@@ -310,14 +321,14 @@ func add_stat(slot_index: int, key: StringName, amount: float) -> void:
 		Achievements.unlock("el_mas_torpe")
 
 
-## El jugador de un golpe (o de su compañero, como Stewie), o -1.
+## El jugador de un golpe (o de su invocación, como la tortuga del Maestro), o -1.
 static func _slot_of(node: Variant) -> int:
 	if not is_instance_valid(node):
 		return -1
 	if node is PlayerCharacter and (node as PlayerCharacter).slot != null:
 		return (node as PlayerCharacter).slot.index
-	if node is DuoCompanion:
-		var kit: CharacterKit = (node as DuoCompanion).kit as CharacterKit
+	if node is SpiritTurtle:
+		var kit: CharacterKit = (node as SpiritTurtle).kit as CharacterKit
 		if kit != null and is_instance_valid(kit.player) and kit.player.slot != null:
 			return kit.player.slot.index
 	return -1

@@ -263,10 +263,6 @@ func _place_players() -> void:
 		player.velocity = Vector3.ZERO
 		player.knockback_velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
-		var duo := player.kit as MaestroKit
-		if duo != null and is_instance_valid(duo.companion):
-			duo.companion.global_position = player.global_position + Vector3(1.4, 0, 1.0)
-			duo.companion.reset_physics_interpolation()
 	_camera.snap_to_targets()
 
 
@@ -789,10 +785,6 @@ func return_from_challenge() -> void:
 		player.velocity = Vector3.ZERO
 		player.knockback_velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
-		var duo := player.kit as MaestroKit
-		if duo != null and is_instance_valid(duo.companion):
-			duo.companion.global_position = player.global_position + Vector3(1.4, 0, 1.0)
-			duo.companion.reset_physics_interpolation()
 	_camera.snap_to_targets()
 	Sound.music(Sound.scenario_track(RunState.scenario))
 	show_banner("¡Volvieron! Elijan una puerta con E / X.", -1.0)
@@ -806,7 +798,7 @@ func return_from_challenge() -> void:
 ## a la sala siguiente (pedido del grupo). Viven al lado de los jugadores, no en la sala.
 func _clear_leftovers() -> void:
 	for child: Node in _players_root.get_children():
-		if child is PlayerCharacter or child is DuoCompanion:
+		if child is PlayerCharacter:
 			continue
 		_players_root.remove_child(child)
 		child.queue_free()

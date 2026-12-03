@@ -582,6 +582,11 @@ func _modify_incoming(info: DamageInfo) -> void:
 				and ally.global_position.distance_to(global_position) <= (ally.kit as ChampakaKit).dad_radius():
 			info.amount *= 1.0 - (ally.kit as ChampakaKit).dad_reduction()
 			break
+	# Protección de la tortuga (mejora del Maestro): cerca de su tortuga se recibe menos daño.
+	for node: Node in get_tree().get_nodes_in_group(&"players"):
+		var maestro := node as PlayerCharacter
+		if maestro != null and maestro.kit is MaestroKit:
+			info.amount *= 1.0 - (maestro.kit as MaestroKit).turtle_protection_for(self)
 
 
 func _on_loadout_changed(slot_index: int) -> void:

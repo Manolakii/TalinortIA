@@ -136,7 +136,7 @@ func _trample(from: Vector3, to: Vector3) -> void:
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(hurtbox.global_position, from, reach)
 		info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1
 		info.hitstop = Balance.combat.hitstop_heavy
-		if hurtbox.receiver is PlayerCharacter or hurtbox.receiver is DuoCompanion:
+		if hurtbox.receiver is PlayerCharacter or hurtbox.receiver is SpiritTurtle:
 			info.shake = Balance.combat.shake_heavy * 0.4
 		else:
 			# A los enemigos los atropella "de verdad": el golpe cuenta como de los jugadores.

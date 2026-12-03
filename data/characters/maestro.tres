@@ -8,8 +8,8 @@
 script = ExtResource("1")
 id = &"maestro"
 initials = "MS"
-display_name = "Maestro Uwey y Stewie"
-blurb = "Dos cuerpos, un jugador. El Maestro desconfía de la tecnología; Stewie, de todo."
+display_name = "Maestro Uwey"
+blurb = "Junta almas en una vasija y escribe kanjis en el aire. Desconfía de la tecnología, no de los fantasmas."
 max_health = 110.0
 move_speed = 5.6
 crit_chance = 0.05
