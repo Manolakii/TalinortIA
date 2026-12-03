@@ -14,6 +14,10 @@ const BOLT_COLOR := Color(0.85, 1.0, 0.75)
 const RETREAT_LINES: Array[String] = ["No es huir, es reposicionarse.", "Repliegue táctico.",
 		"¡Retirada estratégica! Que no es lo mismo."]
 
+## Tamaño de los tiros del Bláster y cuánto lo agranda el Mega bláster (+200%).
+const BOLT_RADIUS := 0.25
+const MEGA_BLASTER_SCALE := 3.0
+
 var kd: PipoKitData
 var turret_cooldown: AbilityCooldown
 var turrets: Array[PipoTurret] = []
@@ -85,7 +89,9 @@ func _fire() -> void:
 	var muzzle: Vector3 = kd.blaster_muzzle_offset
 	var from: Vector3 = (player.global_position + Vector3.UP * muzzle.y + player.aim_direction * muzzle.z
 			+ player.aim_direction.cross(Vector3.UP) * muzzle.x)
-	_bolts.fire(from, player.aim_direction, kd.blaster_speed, kd.blaster_range, 0.25, info,
+	# Mega bláster (reliquia): tiros 200% más grandes.
+	var size: float = BOLT_RADIUS * (MEGA_BLASTER_SCALE if has_upgrade(&"pipo_mega_blaster") else 1.0)
+	_bolts.fire(from, player.aim_direction, kd.blaster_speed, kd.blaster_range, size, info,
 			DamageInfo.Team.ENEMIES, _on_bolt_hit, _on_bolt_missed)
 
 
@@ -208,7 +214,7 @@ func do_dodge() -> void:
 	var move: Vector2 = player.get_move_input()
 	if move.length() > 0.3:
 		away = Vector3(move.x, 0.0, move.y).normalized()
-	player.start_dodge(away, kd.retreat_distance * (1.0 + upgrade_value(&"pipo_repliegue_largo")), kd.retreat_duration)
+	player.start_dodge(away, kd.retreat_distance, kd.retreat_duration)
 	var mine := PipoMine.new()
 	_world().add_child(mine)
 	mine.global_position = Vector3(start.x, 0.0, start.z)
@@ -279,6 +285,12 @@ func _bombard(center: Vector3) -> void:
 		return
 	var spots: Array[Vector3] = []
 	var impacts: int = kd.bomb_impacts + int(upgrade_value(&"pipo_bombardeo_mas"))
+	# Acelerador Espiritual (reliquia): cada tiro cubre toda la zona (mismos tiros y daño).
+	if RunState.has_special(player.slot.index, &"acelerador_espiritual"):
+		for i: int in impacts:
+			var big: SceneTreeTimer = player.get_tree().create_timer(i * 0.3, false)
+			big.timeout.connect(_impact.bind(center, bomb_radius()))
+		return
 	for i: int in impacts - 1:
 		var angle: float = randf() * TAU
 		var radius: float = sqrt(randf()) * bomb_radius() * 0.85
@@ -290,17 +302,18 @@ func _bombard(center: Vector3) -> void:
 		timer.timeout.connect(_impact.bind(spots[i]))
 
 
-func _impact(at: Vector3) -> void:
+func _impact(at: Vector3, radius: float = -1.0) -> void:
 	if not is_instance_valid(player):
 		return
+	var area: float = kd.bomb_impact_radius if radius <= 0.0 else radius
 	var info: DamageInfo = make_hit(kd.bomb_damage)
 	info.origin = at
 	info.knockback = 6.0
 	info.is_melee = false
 	info.hitstop = Balance.combat.hitstop_light
-	Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, kd.bomb_impact_radius))
-	Fx.beam(_world(), at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, 0.5, Color(1.0, 0.9, 0.7), 0.25)
-	Fx.ring_burst(_world(), at, kd.bomb_impact_radius, Color(1.0, 0.8, 0.5), 0.3)
+	Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, area))
+	Fx.beam(_world(), at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, maxf(0.5, area * 0.5), Color(1.0, 0.9, 0.7), 0.25)
+	Fx.ring_burst(_world(), at, area, Color(1.0, 0.8, 0.5), 0.3)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.35)
 	Sound.play("explosion", -5.0)
 

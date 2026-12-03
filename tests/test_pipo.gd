@@ -42,10 +42,10 @@ func test_streak_has_a_cap() -> void:
 	_kit.streak = 40
 	assert_almost_eq(_kit.streak_bonus(), 0.5, 0.001, "Tope: +50% del daño base")
 	RunState.add_upgrade(0, &"pipo_racha_alta")
-	assert_almost_eq(_kit.streak_bonus(), 0.6, 0.001, "Racha de veterano Lv 1: +60%")
+	assert_almost_eq(_kit.streak_bonus(), 0.7, 0.001, "Racha de veterano Lv 1: +70%")
 	RunState.add_upgrade(0, &"pipo_racha_alta")
 	RunState.add_upgrade(0, &"pipo_racha_alta")
-	assert_almost_eq(_kit.streak_bonus(), 0.8, 0.001, "Lv 3: +80%")
+	assert_almost_eq(_kit.streak_bonus(), 1.2, 0.001, "Lv 3: +120%")
 
 
 func test_missing_with_steady_pulse_halves_the_streak() -> void:
@@ -183,3 +183,20 @@ func test_the_gun_charges_up_with_the_streak() -> void:
 	assert_almost_eq(glow.level, 1.0, 0.01, "Con la racha llena, cargada del todo")
 	assert_gt(glow._energy[0].emission_energy_multiplier, 2.0, "Las bobinas brillan")
 	assert_true(bolts_seen, "Saltan rayos")
+
+
+# --- Tablas del grupo (2026-12-03) ---
+
+func test_bomb_turrets_explode_when_broken() -> void:
+	var kit := _player.kit as PipoKit
+	RunState.add_upgrade(0, &"pipo_repliegue_largo")
+	var turret := PipoTurret.new()
+	add_child_autofree(turret)
+	turret.global_position = Vector3(0, 0, -3)
+	turret.setup(kit)
+	var enemy := enemy_at(Vector3(0, 0, -4), 1000.0)
+	var kill := DamageInfo.new()
+	kill.amount = 99999.0
+	kill.attacker_team = DamageInfo.Team.ENEMIES
+	turret.health.apply_damage(kill)
+	assert_lt(enemy.health.current, 1000.0, "La torreta explota al romperse")

@@ -28,7 +28,22 @@ func setup(owner_kit: PipoKit) -> void:
 	_last_position = global_position
 	setup_combatant(DamageInfo.Team.PLAYERS, kit.turret_health(), 0.45, 1.2, _visual)
 	add_to_group(&"enemy_targets")
-	health.died.connect(func(_info: DamageInfo) -> void: dismantle())
+	health.died.connect(func(_info: DamageInfo) -> void:
+		# Torretas bomba (mejora): al romperse, explota como la mina.
+		if is_instance_valid(kit) and kit.has_upgrade(&"pipo_repliegue_largo"):
+			_explode()
+		dismantle())
+
+
+func _explode() -> void:
+	var info: DamageInfo = kit.make_hit(kit.mine_damage())
+	info.origin = global_position
+	info.knockback = 7.0
+	info.is_melee = false
+	info.source = &"mejora:torretas_bomba"
+	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.kd.mine_radius))
+	Fx.ring_burst(get_parent(), global_position, kit.kd.mine_radius, Color(1.0, 0.85, 0.55), 0.3)
+	Sound.play("explosion", -6.0)
 
 
 func can_be_targeted_by_enemies() -> bool:
@@ -48,7 +63,9 @@ func _modify_incoming(info: DamageInfo) -> void:
 func _physics_process(delta: float) -> void:
 	if _done or not is_instance_valid(kit):
 		return
-	_time_left -= delta
+	# Torretas con patas (reliquia): solo desaparecen si las rompen.
+	if not kit.has_upgrade(&"pipo_torretas_patas"):
+		_time_left -= delta
 	if _time_left <= 0.0:
 		dismantle()
 		return
