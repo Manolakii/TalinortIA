@@ -27,7 +27,7 @@ func test_shop_has_four_specials_kit_upgrade_reroll_and_leave() -> void:
 	assert_eq(kinds.count(&"kit"), 2, "Croco: Contrato doble y el kit de Yole (Señuelo pistolero)")
 	var yole: Dictionary = shop.rows()[kinds.find(&"kit")]
 	assert_eq(yole["id"], &"croco_senuelo_pistolero")
-	assert_eq(yole["price"], 550, "Las reliquias legendarias de personaje cuestan 550")
+	assert_eq(yole["price"], 600, "Las reliquias legendarias de personaje cuestan 600")
 	assert_true(kinds.has(&"reroll"))
 	assert_true(kinds.has(&"leave"))
 	assert_true(_player.menu_locked, "Mientras compra no se mueve")
@@ -50,12 +50,13 @@ func test_mystery_box_bag_keeps_the_odds() -> void:
 	rng.seed = 3
 	var bag: Array = []
 	var counts: Dictionary = {}
-	for i: int in 50:
+	for i: int in 80:
 		var rarity: int = Balance.shop.draw_box(bag, rng)
 		counts[rarity] = counts.get(rarity, 0) + 1
-	assert_eq(counts.get(SpecialItem.Rarity.CURSED, 0), 10, "De cada 25: 5 malditas")
-	assert_eq(counts.get(SpecialItem.Rarity.RARE, 0), 36, "18 raras")
-	assert_eq(counts.get(SpecialItem.Rarity.LEGENDARY, 0), 4, "2 legendarias")
+	assert_eq(counts.get(SpecialItem.Rarity.CURSED, 0), 16, "De cada 40: 8 malditas")
+	assert_eq(counts.get(SpecialItem.Rarity.RARE, 0), 56, "28 raras")
+	assert_eq(counts.get(SpecialItem.Rarity.EPIC, 0), 6, "3 épicas")
+	assert_eq(counts.get(SpecialItem.Rarity.LEGENDARY, 0), 2, "1 legendaria")
 
 
 func test_mystery_box_only_gives_your_own_character_relics() -> void:

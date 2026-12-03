@@ -32,9 +32,9 @@ func test_stock_has_four_items_not_owned() -> void:
 
 
 func test_prices_follow_rarity() -> void:
-	assert_eq(Balance.shop.price_of(Balance.shop.get_item(&"piedra_suerte")), 75, "Común 75")
+	assert_eq(Balance.shop.price_of(Balance.shop.get_item(&"piedra_suerte")), 62, "Común 62")
 	assert_eq(Balance.shop.price_of(Balance.shop.get_item(&"statik")), 150, "Rara 150")
-	assert_eq(Balance.shop.price_of(Balance.shop.get_item(&"corona_lider")), 550, "Legendaria 550")
+	assert_eq(Balance.shop.price_of(Balance.shop.get_item(&"corona_lider")), 600, "Legendaria 600")
 	assert_lt(Balance.economy.starting_gold, 150, "Al arrancar no alcanza para una rara")
 
 
@@ -42,7 +42,7 @@ func test_kit_shop_upgrade_variants_are_exclusive() -> void:
 	var rng := RandomNumberGenerator.new()
 	for i: int in 20:
 		rng.seed = i
-		var offered: CharacterUpgrade = Balance.upgrades.shop_upgrade_for(&"tali", [&"tali_entiende_gronk"], rng, true)
+		var offered: CharacterUpgrade = Balance.upgrades.shop_upgrade_for(&"tali", [&"tali_entiende_gronk"], rng, [SpecialItem.Rarity.LEGENDARY])
 		assert_false(String(offered.id).begins_with("tali_entiende_"), "Con una variante comprada, ya no hay más")
 	var normal: Array[CharacterUpgrade] = Balance.upgrades.available_for(&"tali", [])
 	for upgrade: CharacterUpgrade in normal:
@@ -211,12 +211,13 @@ func test_yole_cape_shields_once_per_room() -> void:
 func test_mystery_box_odds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var counts: Array[int] = [0, 0, 0, 0]
-	for i: int in 2000:
+	var counts: Array[int] = [0, 0, 0, 0, 0]
+	for i: int in 4000:
 		counts[Balance.shop.roll_box(rng)] += 1
-	assert_between(counts[SpecialItem.Rarity.CURSED], 320, 480, "~20% maldita")
-	assert_between(counts[SpecialItem.Rarity.RARE], 1340, 1540, "~72% rara")
-	assert_between(counts[SpecialItem.Rarity.LEGENDARY], 100, 230, "~8% legendaria")
+	assert_between(counts[SpecialItem.Rarity.CURSED], 680, 920, "~20% maldita")
+	assert_between(counts[SpecialItem.Rarity.RARE], 2680, 2920, "~70% rara")
+	assert_between(counts[SpecialItem.Rarity.EPIC], 220, 390, "~7,5% épica")
+	assert_between(counts[SpecialItem.Rarity.LEGENDARY], 60, 150, "~2,5% legendaria")
 	assert_eq(Balance.shop.mystery_box_price, Balance.economy.starting_gold, "Vale lo que el oro inicial")
 
 

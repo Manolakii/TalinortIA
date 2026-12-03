@@ -110,11 +110,13 @@ func _roll() -> void:
 	var stock: Array[SpecialItem] = Balance.shop.roll_stock(RunState.get_specials(player.slot.index),
 			RunState.visit, RunState.rng)
 	state["items"] = stock.map(func(item: SpecialItem) -> StringName: return item.id)
+	# Dos reliquias del personaje: una rara o épica y una legendaria.
 	var kit: CharacterUpgrade = Balance.upgrades.shop_upgrade_for(player.data.id,
-			RunState.get_upgrades(player.slot.index), RunState.rng)
+			RunState.get_upgrades(player.slot.index), RunState.rng,
+			[SpecialItem.Rarity.RARE, SpecialItem.Rarity.EPIC])
 	state["kit"] = kit.id if kit != null else &""
 	var yole: CharacterUpgrade = Balance.upgrades.shop_upgrade_for(player.data.id,
-			RunState.get_upgrades(player.slot.index), RunState.rng, true)
+			RunState.get_upgrades(player.slot.index), RunState.rng, [SpecialItem.Rarity.LEGENDARY])
 	state["yole"] = yole.id if yole != null else &""
 	state["sold"] = []
 	_build_rows()
@@ -139,17 +141,15 @@ func _build_rows() -> void:
 		if state.get(key, &"") == &"":
 			continue
 		var upgrade: CharacterUpgrade = Balance.upgrades.get_upgrade(state[key])
-		var legendary: bool = key == "yole"
-		var kit_price: int = Balance.shop.character_legendary_price if legendary else Balance.shop.kit_upgrade_price
 		# Reliquias de personaje: solo le salen a ese personaje y nunca como premio.
-		_rows.append({"kind": &"kit", "id": upgrade.id, "price": kit_price,
-				"label": "[%s de %s] %s" % ["Legendaria" if legendary else "Rara", player.data.display_name,
-						upgrade.display_name],
+		_rows.append({"kind": &"kit", "id": upgrade.id, "price": Balance.shop.price_for(upgrade.relic_rarity),
+				"label": "[%s de %s] %s" % [SpecialItem.RARITY_NAMES[upgrade.relic_rarity],
+						player.data.display_name, upgrade.display_name],
 				"desc": upgrade.description + " (solo se consigue acá)",
-				"color": SpecialItem.RARITY_COLORS[SpecialItem.Rarity.LEGENDARY if legendary else SpecialItem.Rarity.RARE],
+				"color": SpecialItem.RARITY_COLORS[upgrade.relic_rarity],
 				"sold": sold.has(upgrade.id)})
 	_rows.append({"kind": &"box", "id": &"mystery_box", "price": Balance.shop.mystery_box_price,
-			"label": "Mystery Box", "desc": "Una reliquia al azar: casi siempre rara, a veces legendaria... y a veces maldita",
+			"label": "Mystery Box", "desc": "Una reliquia al azar: casi siempre rara, a veces épica o legendaria... y a veces maldita",
 			"color": BOX_COLOR, "sold": false})
 	_rows.append({"kind": &"reroll", "id": &"", "price": reroll_price(), "label": "Volver a tirar el stock",
 			"desc": "Yole busca otra cosa en el fondo del puesto", "color": Color(0.8, 0.8, 0.85), "sold": false})
@@ -178,7 +178,7 @@ func _buy(row: Dictionary) -> void:
 	else:
 		RunState.add_upgrade(index, row["id"])
 		var bought: CharacterUpgrade = Balance.upgrades.get_upgrade(row["id"])
-		if bought != null and bought.price > 0:
+		if bought != null and bought.is_legendary_relic():
 			Achievements.unlock("cliente_vip")
 	(_state()["sold"] as Array).append(row["id"])
 	_say(Dialogue.line("yole_compra"))
@@ -186,8 +186,8 @@ func _buy(row: Dictionary) -> void:
 	_refresh()
 
 
-## Mystery Box (documento del grupo): 20% maldita, 72% rara, 8% legendaria, sacadas de un mazo
-## por jugador. La rara y la legendaria pueden ser generales o de SU personaje (nunca de otro).
+## Mystery Box: 20% maldita, 70% rara, 7,5% épica y 2,5% legendaria (2026-12-03), sacadas de un
+## mazo por jugador. Las que no son malditas pueden ser generales o de SU personaje (nunca de otro).
 ## Devuelve el id de lo que salió.
 func open_box() -> StringName:
 	var index: int = player.slot.index
@@ -199,9 +199,9 @@ func open_box() -> StringName:
 	# y la del personaje no entraba nunca).
 	var options: Array = []
 	options.append_array(Balance.shop.pool(rarity, owned))
-	if rarity == SpecialItem.Rarity.LEGENDARY or rarity == SpecialItem.Rarity.RARE:
+	if rarity != SpecialItem.Rarity.CURSED:
 		var mine: CharacterUpgrade = Balance.upgrades.shop_upgrade_for(player.data.id,
-				RunState.get_upgrades(index), RunState.rng, rarity == SpecialItem.Rarity.LEGENDARY)
+				RunState.get_upgrades(index), RunState.rng, [rarity])
 		if mine != null and mine.character == player.data.id:
 			options.append(mine)
 	if options.is_empty():
@@ -214,7 +214,7 @@ func open_box() -> StringName:
 	if prize is CharacterUpgrade:
 		var upgrade := prize as CharacterUpgrade
 		RunState.add_upgrade(index, upgrade.id)
-		shown_rarity = SpecialItem.Rarity.LEGENDARY if upgrade.price > 0 else SpecialItem.Rarity.RARE
+		shown_rarity = upgrade.relic_rarity
 		title = "[%s de %s] %s" % [SpecialItem.RARITY_NAMES[shown_rarity], player.data.display_name,
 				upgrade.display_name]
 	else:

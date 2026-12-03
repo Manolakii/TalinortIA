@@ -45,11 +45,10 @@ static func relics(index: int) -> Array[Dictionary]:
 		var upgrade: CharacterUpgrade = Balance.upgrades.get_upgrade(id)
 		if upgrade == null or not upgrade.shop_only:
 			continue
-		var legendary: bool = upgrade.price > 0
-		var rarity: int = SpecialItem.Rarity.LEGENDARY if legendary else SpecialItem.Rarity.RARE
+		var rarity: int = upgrade.relic_rarity
 		var color: Color = SpecialItem.RARITY_COLORS[rarity]
 		result.append({"title": upgrade.display_name,
-				"tag": "Reliquia %s de tu personaje" % ("legendaria" if legendary else "rara"),
+				"tag": "Reliquia %s de tu personaje" % SpecialItem.RARITY_NAMES[rarity].to_lower(),
 				"color": color, "description": upgrade.description, "icon_color": color.darkened(0.45),
 				"letters": ItemIcon.letters_of(upgrade.display_name), "badge": "", "border": color})
 	return result

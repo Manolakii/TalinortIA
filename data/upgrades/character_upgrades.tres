@@ -648,7 +648,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &"tali_entiende"
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_40"]
 script = ExtResource("2")
@@ -664,7 +664,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &"tali_entiende"
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_41"]
 script = ExtResource("2")
@@ -680,7 +680,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &"tali_entiende"
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_42"]
 script = ExtResource("2")
@@ -1825,7 +1825,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_110"]
 script = ExtResource("2")
@@ -1841,7 +1841,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_111"]
 script = ExtResource("2")
@@ -1857,7 +1857,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_112"]
 script = ExtResource("2")
@@ -1873,7 +1873,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_113"]
 script = ExtResource("2")
@@ -1889,7 +1889,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_114"]
 script = ExtResource("2")
@@ -1905,7 +1905,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [sub_resource type="Resource" id="u_115"]
 script = ExtResource("2")
@@ -1921,7 +1921,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = true
 exclusive_group = &""
-price = 550
+relic_rarity = 3
 
 [resource]
 script = ExtResource("1")

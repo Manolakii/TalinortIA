@@ -20,9 +20,9 @@ extends Resource
 @export var senda_path: StringName = &""
 ## Solo se compra en la tienda de Yole Sajor (la "Mejora en Birig Bamba" de cada kit).
 @export var shop_only: bool = false
-## Precio en la tienda de Yole (0 = el precio de siempre de la mejora de kit). Los "kits de
-## Yole" transformadores cuestan más (pedido del grupo: que sean más especiales).
-@export var price: int = 0
+## Rareza de la reliquia de personaje (SpecialItem.Rarity: 1 rara, 2 épica, 3 legendaria). El
+## precio sale de la rareza, como las reliquias generales (tablas del grupo, 2026-12-03).
+@export var relic_rarity: int = 1
 ## Valor de cada nivel (si tiene). Su largo es el nivel máximo. La descripción usa {v}.
 @export var levels: PackedFloat32Array = PackedFloat32Array()
 ## Cómo se muestra {v}: "pct" (porcentaje) o "num" (número).
@@ -33,6 +33,10 @@ extends Resource
 
 func max_level() -> int:
 	return levels.size() if not levels.is_empty() else max_stacks
+
+
+func is_legendary_relic() -> bool:
+	return shop_only and relic_rarity == SpecialItem.Rarity.LEGENDARY
 
 
 func is_unique() -> bool:

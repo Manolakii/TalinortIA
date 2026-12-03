@@ -4,23 +4,22 @@ extends Resource
 ## 2026-11-20). Reliquias generales, reliquias de personaje y la Mystery Box.
 
 @export var items: Array[SpecialItem] = []
-## Precio por rareza: Común, Rara, Legendaria (las malditas no se venden).
-@export var rarity_prices: Array[int] = [75, 150, 550]
-## Chance de cada rareza en el stock según la visita (común, rara, legendaria).
+## Precio por rareza: Común, Rara, Épica, Legendaria (las malditas no se venden). Las reliquias de
+## personaje cuestan lo mismo que las generales de su rareza (tablas del grupo, 2026-12-03).
+@export var rarity_prices: Array[int] = [62, 150, 400, 600]
+## Chance de cada rareza en el stock según la visita (común, rara, épica, legendaria).
 @export var visit_chances: Array[PackedFloat32Array] = []
 ## Reliquias generales en el stock de cada jugador.
 @export var stock_size: int = 4
-## Reliquias de personaje: la rara (las mejoras de tienda suaves) y la legendaria (cambian el kit).
-@export var kit_upgrade_price: int = 150
-@export var character_legendary_price: int = 550
 ## Mystery Box: vale lo que el oro inicial y da una reliquia al azar.
 @export var mystery_box_price: int = 125
-## Chances de la Mystery Box: maldita, rara, legendaria.
-@export var mystery_box_odds: PackedFloat32Array = PackedFloat32Array([0.2, 0.72, 0.08])
-## La Mystery Box sale de un "mazo" de boletos por jugador (con las chances de arriba: de 25,
-## 5 malditas, 18 raras y 2 legendarias) que se mezcla y se vuelve a armar al vaciarse. Así las
-## chances se cumplen de verdad (2026-11-20: el grupo tiró varias y nunca salió una maldita).
-@export var mystery_box_bag_size: int = 25
+## Chances de la Mystery Box: maldita, rara, épica, legendaria (2026-12-03: legendaria 2,5% y se
+## suma la épica; la proporción épica/legendaria es parecida a la de los objetos de sala).
+@export var mystery_box_odds: PackedFloat32Array = PackedFloat32Array([0.2, 0.7, 0.075, 0.025])
+## La Mystery Box sale de un "mazo" de boletos por jugador (con las chances de arriba: de 40,
+## 8 malditas, 28 raras, 3 épicas y 1 legendaria) que se mezcla y se vuelve a armar al vaciarse.
+## Así las chances se cumplen de verdad (2026-11-20: el grupo tiró varias y nunca salió una maldita).
+@export var mystery_box_bag_size: int = 40
 ## Volver a tirar el stock: cuesta esto, y sube esto cada vez (por jugador y por visita).
 @export var reroll_base: int = 25
 @export var reroll_step: int = 25
@@ -34,7 +33,11 @@ func get_item(id: StringName) -> SpecialItem:
 
 
 func price_of(item: SpecialItem) -> int:
-	return rarity_prices[mini(item.rarity, rarity_prices.size() - 1)]
+	return price_for(item.rarity)
+
+
+func price_for(rarity: int) -> int:
+	return rarity_prices[mini(rarity, rarity_prices.size() - 1)]
 
 
 ## Reliquias de esa rareza que el jugador no tiene.
@@ -61,7 +64,8 @@ func roll_stock(owned: Array, visit: int, rng: RandomNumberGenerator) -> Array[S
 	return result
 
 
-const BOX_RARITIES: Array[int] = [SpecialItem.Rarity.CURSED, SpecialItem.Rarity.RARE, SpecialItem.Rarity.LEGENDARY]
+const BOX_RARITIES: Array[int] = [SpecialItem.Rarity.CURSED, SpecialItem.Rarity.RARE, SpecialItem.Rarity.EPIC,
+		SpecialItem.Rarity.LEGENDARY]
 
 
 ## Qué sale de la Mystery Box (una rareza de SpecialItem), sacando un boleto del mazo `bag`.
