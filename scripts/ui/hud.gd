@@ -26,6 +26,9 @@ class AbilitySlot:
 	var icon: Texture2D
 	var frame: Color = Color(0.3, 0.3, 0.32)
 	var glow: bool = false
+	## Marco de imagen del tema (y el que se ve cuando está lista, si lo tiene).
+	var frame_tex: Texture2D
+	var ready_tex: Texture2D
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(84, 40)
@@ -49,10 +52,15 @@ class AbilitySlot:
 		var box := Rect2(Vector2.ZERO, Vector2(side, side))
 		if glow and ratio <= 0.0:
 			draw_rect(box.grow(3.0), Color(accent, 0.55))
-		draw_texture_rect(icon, box, false, Color.WHITE if ratio <= 0.0 else Color(0.55, 0.55, 0.58))
+		var inner: Rect2 = box.grow(-side * 0.08) if frame_tex != null else box
+		draw_texture_rect(icon, inner, false, Color.WHITE if ratio <= 0.0 else Color(0.55, 0.55, 0.58))
 		if ratio > 0.0:
-			draw_rect(Rect2(0, 0, side, side * ratio), Color(0, 0, 0, 0.6))
-		draw_rect(box, frame if ratio > 0.0 or not glow else accent, false, 3.0)
+			draw_rect(Rect2(inner.position, Vector2(inner.size.x, inner.size.y * ratio)), Color(0, 0, 0, 0.6))
+		if frame_tex != null:
+			var lit: bool = ratio <= 0.0 and glow and ready_tex != null
+			draw_texture_rect(ready_tex if lit else frame_tex, box, false)
+		else:
+			draw_rect(box, frame if ratio > 0.0 or not glow else accent, false, 3.0)
 		var font: Font = get_theme_default_font()
 		if text != "":
 			draw_string_outline(font, Vector2(0, side * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, side, 22, 6,
@@ -76,6 +84,9 @@ class Bar:
 	var shield: float = 0.0
 	var trough: Color = Color(0.12, 0.12, 0.16, 0.95)
 	var border: Color = Color(0, 0, 0, 0)
+	## Barra con arte del tema: fondo (vacía) y relleno (se recorta según el valor).
+	var bg_tex: Texture2D
+	var fill_tex: Texture2D
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(0, 18)
@@ -85,6 +96,9 @@ class Bar:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
+		if bg_tex != null and fill_tex != null:
+			_draw_textured(r)
+			return
 		draw_rect(r, trough)
 		var fill_color: Color = color
 		if pulse:
@@ -103,6 +117,32 @@ class Bar:
 				Color(0, 0, 0, 0.8))
 		draw_string(font, Vector2(6, 14), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 12, 13, Color.WHITE)
 
+	## Fondo de la barra entero y el relleno recortado hasta el valor (por dentro del marco).
+	func _draw_textured(r: Rect2) -> void:
+		draw_texture_rect(bg_tex, r, false)
+		var inner := Rect2(r.position + Vector2(r.size.x * 0.025, r.size.y * 0.2),
+				Vector2(r.size.x * 0.95, r.size.y * 0.6))
+		var amount: float = clampf(value, 0.0, 1.0)
+		if amount > 0.0:
+			var fs: Vector2 = fill_tex.get_size()
+			var src := Rect2(fs.x * 0.02, fs.y * 0.18, fs.x * 0.96 * amount, fs.y * 0.64)
+			var tint: Color = Color.WHITE
+			if pulse:
+				tint = Color.WHITE.lightened(0.0) * (1.0 + 0.25 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)))
+			draw_texture_rect_region(fill_tex, Rect2(inner.position, Vector2(inner.size.x * amount, inner.size.y)),
+					src, tint)
+		if shield > 0.0:
+			var w: float = inner.size.x * clampf(shield, 0.0, 1.0)
+			draw_rect(Rect2(inner.position, Vector2(w, inner.size.y * 0.35)), Color(0.72, 0.88, 1.0, 0.9))
+		for mark: float in marks:
+			var x: float = inner.position.x + inner.size.x * mark
+			draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(1, 1, 1, 0.7), 2.0)
+		var font: Font = get_theme_default_font()
+		var y: float = r.size.y * 0.5 + 5.0
+		draw_string_outline(font, Vector2(r.size.x * 0.05, y), label, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.9, 13, 4,
+				Color(0, 0, 0, 0.85))
+		draw_string(font, Vector2(r.size.x * 0.05, y), label, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.9, 13, Color.WHITE)
+
 
 class PlayerPanel:
 	var player: PlayerCharacter
@@ -120,6 +160,13 @@ class PlayerPanel:
 	var portrait: TextureRect
 	var style: StyleBoxFlat
 	var basic_slot: AbilitySlot
+	## Panel con arte: marco de fondo, contenido (lo que se atenúa al caer), aro, retrato y columna.
+	var background: NinePatchRect
+	var content: Control
+	var holder: Control
+	var ring: TextureRect
+	var column: VBoxContainer
+	var coin: TextureRect
 
 
 var _panels: Array[PlayerPanel] = []
@@ -303,60 +350,50 @@ func _make_panel(player: PlayerCharacter) -> PlayerPanel:
 	return panel
 
 
-## Panel con el arte del personaje (prueba con los diseños del grupo). Mismo contenido que el de
-## siempre, con retrato redondo, íconos y los colores del tema. La vida va en el color del jugador
-## (P1 azul, P2 rojo...) para que en co-op se sepa de quién es cada panel.
+## Panel con el arte del personaje (piezas del grupo, 2026-12-03): marco de fondo, retrato en el
+## aro, barras y huecos con sus imágenes. La vida va en la barra del tema y el número del jugador
+## (P1, P2...) en su color, para que en co-op se sepa de quién es cada panel.
 func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	var panel := PlayerPanel.new()
 	panel.player = player
 	var color: Color = player.slot.color
 	panel.root = PanelContainer.new()
-	panel.root.custom_minimum_size = Vector2(440, 0)
-	panel.style = StyleBoxFlat.new()
-	panel.style.set_border_width_all(4)
-	panel.style.set_corner_radius_all(6)
-	panel.style.set_content_margin_all(10)
-	panel.style.content_margin_left = 6
-	panel.style.shadow_size = 10
-	panel.root.add_theme_stylebox_override("panel", panel.style)
+	panel.root.custom_minimum_size = HudThemes.PANEL_SIZE
+	panel.root.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_row.add_child(panel.root)
+	panel.background = NinePatchRect.new()
+	panel.background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.root.add_child(panel.background)
+	panel.content = Control.new()
+	panel.content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.root.add_child(panel.content)
 
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 10)
-	panel.root.add_child(hbox)
-
-	# Retrato redondo con aro.
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(104, 104)
-	holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	hbox.add_child(holder)
+	# Retrato redondo dentro del aro.
+	panel.holder = Control.new()
+	panel.content.add_child(panel.holder)
 	panel.portrait = TextureRect.new()
 	panel.portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.portrait.offset_left = 5.0
-	panel.portrait.offset_top = 5.0
-	panel.portrait.offset_right = -5.0
-	panel.portrait.offset_bottom = -5.0
 	panel.portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	panel.portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var mask := ShaderMaterial.new()
 	mask.shader = CIRCLE_SHADER
 	panel.portrait.material = mask
-	holder.add_child(panel.portrait)
-	var ring := Panel.new()
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ring.set_meta(&"ring", true)
-	holder.add_child(ring)
+	panel.holder.add_child(panel.portrait)
+	panel.ring = TextureRect.new()
+	panel.ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel.ring.stretch_mode = TextureRect.STRETCH_SCALE
+	panel.ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.holder.add_child(panel.ring)
 
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 5)
-	hbox.add_child(column)
+	panel.column = VBoxContainer.new()
+	panel.column.add_theme_constant_override("separation", 4)
+	panel.content.add_child(panel.column)
 
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
 	var tag := Label.new()
 	tag.text = "%s · " % player.slot.label
-	tag.add_theme_font_size_override("font_size", 20)
+	tag.add_theme_font_size_override("font_size", 18)
 	tag.add_theme_color_override("font_color", color.lightened(0.25))
 	_outline(tag)
 	top.add_child(tag)
@@ -364,29 +401,34 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	panel.name_label.text = player.data.display_name
 	panel.name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.name_label.clip_text = true
-	panel.name_label.add_theme_font_size_override("font_size", 20)
+	panel.name_label.add_theme_font_size_override("font_size", 18)
 	_outline(panel.name_label)
 	top.add_child(panel.name_label)
 	panel.crown_label = Label.new()
-	panel.crown_label.text = "Corona lista "
+	panel.crown_label.text = "Corona "
 	panel.crown_label.add_theme_font_size_override("font_size", 13)
 	panel.crown_label.add_theme_color_override("font_color", GOLD_COLOR)
 	panel.crown_label.visible = false
 	top.add_child(panel.crown_label)
+	panel.coin = TextureRect.new()
+	panel.coin.custom_minimum_size = Vector2(24, 24)
+	panel.coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel.coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(panel.coin)
 	panel.gold_label = Label.new()
-	panel.gold_label.add_theme_font_size_override("font_size", 20)
+	panel.gold_label.add_theme_font_size_override("font_size", 18)
 	panel.gold_label.add_theme_color_override("font_color", GOLD_COLOR)
 	_outline(panel.gold_label)
 	top.add_child(panel.gold_label)
-	column.add_child(top)
+	panel.column.add_child(top)
 
 	panel.health = Bar.new()
-	panel.health.custom_minimum_size = Vector2(0, 22)
+	panel.health.custom_minimum_size = Vector2(0, 26)
 	panel.health.color = color.lightened(0.1)
-	column.add_child(panel.health)
+	panel.column.add_child(panel.health)
 	panel.chips = HBoxContainer.new()
 	panel.chips.add_theme_constant_override("separation", 4)
-	column.add_child(panel.chips)
+	panel.column.add_child(panel.chips)
 	for chip_name: String in player.kit.hud_chips():
 		var chip := Label.new()
 		chip.text = chip_name
@@ -399,18 +441,18 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 		chip.add_theme_stylebox_override("normal", chip_style)
 		panel.chips.add_child(chip)
 	panel.special = Bar.new()
-	panel.special.custom_minimum_size = Vector2(0, 20)
-	column.add_child(panel.special)
+	panel.special.custom_minimum_size = Vector2(0, 22)
+	panel.column.add_child(panel.special)
 
 	var slots_row := HBoxContainer.new()
-	slots_row.add_theme_constant_override("separation", 8)
-	column.add_child(slots_row)
+	slots_row.add_theme_constant_override("separation", 6)
+	panel.column.add_child(slots_row)
 	panel.basic_slot = AbilitySlot.new()
-	panel.basic_slot.custom_minimum_size = Vector2(64, 82)
+	panel.basic_slot.custom_minimum_size = Vector2(58, 76)
 	slots_row.add_child(panel.basic_slot)
 	for i: int in 3:
 		var slot := AbilitySlot.new()
-		slot.custom_minimum_size = Vector2(64, 82)
+		slot.custom_minimum_size = Vector2(58, 76)
 		slot.glow = i == 2
 		slots_row.add_child(slot)
 		panel.slots.append(slot)
@@ -428,36 +470,56 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	return panel
 
 
-## Pone los colores, el retrato y los íconos del tema (también al cambiar, como Tali en Furia).
+## Pone el arte del tema (también al cambiar, como Tali en Furia): marco, aro, retrato, barras,
+## huecos e íconos, y acomoda el retrato en el hueco del marco.
 func _apply_theme(panel: PlayerPanel, state: String) -> void:
 	panel.theme_state = state
 	var theme: Dictionary = HudThemes.THEMES[state]
-	panel.style.bg_color = Color(theme["bg"], 0.94)
-	panel.style.border_color = theme["border"]
-	panel.style.shadow_color = theme["glow"]
+	var size: Vector2 = HudThemes.PANEL_SIZE
 	panel.name_label.add_theme_color_override("font_color", theme["title"])
-	panel.health.trough = theme["trough"]
-	panel.health.border = (theme["border"] as Color).darkened(0.2)
-	panel.special.trough = theme["trough"]
-	panel.special.border = (theme["border"] as Color).darkened(0.2)
+	var margins: Array = theme["margins"]
+	panel.background.texture = HudThemes.piece(state, "panel")
+	panel.background.patch_margin_left = margins[0]
+	panel.background.patch_margin_top = margins[1]
+	panel.background.patch_margin_right = margins[2]
+	panel.background.patch_margin_bottom = margins[3]
+	# Retrato: en el hueco dibujado en el marco, o arriba a la izquierda.
+	var center := Vector2(78, 80)
+	var radius: float = 58.0
+	if theme.has("hole"):
+		var hole: Array = theme["hole"]
+		center = Vector2(hole[0], hole[1])
+		radius = hole[2]
+	panel.holder.position = center - Vector2(radius, radius)
+	panel.holder.size = Vector2(radius, radius) * 2.0
+	var inset: float = radius * 0.12
+	panel.portrait.offset_left = inset
+	panel.portrait.offset_top = inset
+	panel.portrait.offset_right = -inset
+	panel.portrait.offset_bottom = -inset
 	panel.portrait.texture = HudThemes.portrait(state)
-	var holder: Control = panel.portrait.get_parent()
-	for child: Node in holder.get_children():
-		if child.has_meta(&"ring"):
-			var ring_style := StyleBoxFlat.new()
-			ring_style.draw_center = false
-			ring_style.border_color = (theme["border"] as Color).lightened(0.15)
-			ring_style.set_border_width_all(5)
-			ring_style.set_corner_radius_all(52)
-			ring_style.shadow_color = theme["glow"]
-			ring_style.shadow_size = 6
-			(child as Panel).add_theme_stylebox_override("panel", ring_style)
+	panel.ring.texture = HudThemes.piece(state, "ring")
+	panel.ring.position = Vector2(-radius, -radius) * 0.08
+	panel.ring.size = panel.holder.size * 1.08
+	var left: float = center.x + radius + 10.0
+	panel.column.position = Vector2(left, 18.0)
+	panel.column.size = Vector2(size.x - left - 22.0, size.y - 36.0)
+	panel.coin.texture = HudThemes.piece(state, "coin")
+	for bar: Bar in [panel.health, panel.special]:
+		bar.trough = theme["trough"]
+		bar.border = (theme["border"] as Color).darkened(0.2)
+	panel.health.bg_tex = HudThemes.piece(state, "health_bg")
+	panel.health.fill_tex = HudThemes.piece(state, "health_fill")
+	panel.special.bg_tex = HudThemes.piece(state, "special_bg")
+	panel.special.fill_tex = HudThemes.piece(state, "special_fill")
 	var frame: Color = (theme["border"] as Color).darkened(0.1)
 	var all_slots: Array = [panel.basic_slot] + panel.slots
 	for i: int in all_slots.size():
 		var slot: AbilitySlot = all_slots[i]
 		slot.icon = HudThemes.icon(state, i)
 		slot.frame = frame
+		slot.frame_tex = HudThemes.piece(state, "slot")
+		slot.ready_tex = HudThemes.piece(state, "slot_ready")
 		slot.accent = (theme["glow"] as Color).lightened(0.2) if (theme["glow"] as Color).a > 0.0 \
 				else (theme["border"] as Color).lightened(0.3)
 		slot.queue_redraw()
@@ -472,7 +534,7 @@ func _outline(label: Label) -> void:
 func _update_panel(panel: PlayerPanel) -> void:
 	var player: PlayerCharacter = panel.player
 	var kit: CharacterKit = player.kit
-	panel.gold_label.text = "● %d" % RunState.get_gold(player.slot.index)
+	panel.gold_label.text = ("%d" if panel.coin != null else "● %d") % RunState.get_gold(player.slot.index)
 	panel.crown_label.visible = player.crown_ready()
 	panel.health.value = player.health.ratio()
 	panel.health.label = "%d / %d" % [roundi(player.health.current), roundi(player.health.max_health)]
@@ -496,7 +558,7 @@ func _update_panel(panel: PlayerPanel) -> void:
 		panel.special.label = bar.get("label", "")
 		panel.special.pulse = bar.get("pulse", false)
 		panel.special.marks = bar.get("marks", [])
-		if panel.theme_state != "" and not panel.special.pulse:
+		if panel.theme_state != "" and not panel.special.pulse and panel.special.fill_tex == null:
 			panel.special.color = HudThemes.THEMES[panel.theme_state]["special"]
 
 	if panel.theme_state != "":
@@ -516,7 +578,8 @@ func _update_panel(panel: PlayerPanel) -> void:
 	# Caído o afuera
 	panel.status_label.visible = player.is_downed() or player.is_out()
 	# Caído o afuera: el resto del panel se atenúa para que el cartel se lea limpio.
-	(panel.root.get_child(0) as Control).modulate.a = 0.25 if panel.status_label.visible else 1.0
+	var dimmed: Control = panel.content if panel.content != null else panel.root.get_child(0) as Control
+	dimmed.modulate.a = 0.25 if panel.status_label.visible else 1.0
 	if panel.status_label.visible:
 		if player.is_out():
 			panel.status_label.text = "AFUERA"

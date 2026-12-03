@@ -17,7 +17,7 @@ const GOLD := Color(1.0, 0.8, 0.25)
 const BRONZE_LIGHT := Color(0.95, 0.75, 0.45)
 ## Alto que ocupan los paneles del HUD abajo (más un respiro): lo que se abre arriba de ellos
 ## (elegir mejora, tienda, diálogos) se apoya acá.
-const HUD_CLEARANCE := 205.0
+const HUD_CLEARANCE := 240.0
 
 ## Márgenes de cada pieza (izquierda, arriba, derecha, abajo) y los del contenido.
 const PIECES: Dictionary = {
