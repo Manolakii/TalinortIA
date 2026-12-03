@@ -229,3 +229,17 @@ func test_falling_cancels_the_contract_charge() -> void:
 	_pump(2)
 	assert_false(_kit._charging, "Al caer se corta la carga")
 	assert_eq(enemy.health.current, 1000.0, "No dispara desde el piso")
+
+
+# --- Tablas del grupo (2026-12-03) ---
+
+func test_unstable_booster_blasts_after_the_rail() -> void:
+	RunState.add_upgrade(0, &"croco_potenciador")
+	var near := enemy_at(Vector3(0, 0, -1.5), 1000.0)
+	var far := enemy_at(Vector3(0, 0, -3.0), 1000.0)
+	_kit._end_rail()
+	assert_true(_player.status.has(StatusEffects.HIDDEN), "Invisible mientras carga")
+	await wait_seconds(1.2)
+	assert_almost_eq(1000.0 - near.health.current, 100.0, 1.0, "Anillo de adentro: 100")
+	assert_true(near.status.has(StatusEffects.STUN), "Y aturde")
+	assert_almost_eq(1000.0 - far.health.current, 75.0, 1.0, "Anillo del medio: 75")

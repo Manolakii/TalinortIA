@@ -25,6 +25,8 @@ var data: EnemyData
 var health_multiplier: float = -1.0
 var damage_multiplier: float = -1.0
 var is_elite: bool = false
+## Cuánto daño extra recibe mientras está vulnerable (el más alto que le pusieron).
+var vulnerable_bonus: float = 0.0
 ## Quién le dio el último golpe (lo llena al morir; lo usan las mejoras de "rematar").
 var last_hitter: Node3D
 ## Los invocados (por ejemplo, por un boss) no sueltan oro.
@@ -236,6 +238,14 @@ static func _root_data() -> ChampakaKitData:
 	return Balance.get_character(&"champaka").kit_data as ChampakaKitData
 
 
+## Recibe `bonus` más de daño por `seconds` (si ya tenía uno más alto, se queda con ese).
+func make_vulnerable(bonus: float, seconds: float) -> void:
+	if not status.has(StatusEffects.VULNERABLE):
+		vulnerable_bonus = 0.0
+	vulnerable_bonus = maxf(vulnerable_bonus, bonus)
+	status.apply(StatusEffects.VULNERABLE, seconds)
+
+
 ## Velocidad con modificadores: dificultad, élite Veloz, aura del Chamán.
 func speed_multiplier() -> float:
 	var multiplier: float = Scaling.current_enemy_speed()
@@ -394,6 +404,8 @@ func _modify_incoming(info: DamageInfo) -> void:
 	# Ojo de cazador (mejora del Croco): más daño al élite con Recompensa.
 	if has_bounty and hitter != null and hitter.kit is CrocoKit:
 		info.amount *= 1.0 + hitter.kit.upgrade_value(&"croco_ojo_cazador")
+	if status.has(StatusEffects.VULNERABLE) and info.attacker_team == DamageInfo.Team.PLAYERS:
+		info.amount *= 1.0 + vulnerable_bonus
 	if status.has(StatusEffects.MARKED) and info.attacker_team == DamageInfo.Team.PLAYERS \
 			and not info.has_tag(&"guide"):
 		info.amount *= 1.15

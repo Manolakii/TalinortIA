@@ -90,12 +90,22 @@ func test_tali_revoleo_shield_decays() -> void:
 func test_croco_upgrades() -> void:
 	make_player(&"croco")
 	var kit := _player.kit as CrocoKit
-	RunState.add_upgrade(0, &"croco_ruta_extra")
-	assert_eq(kit.dodge_cooldown.max_charges, 3, "+1 carga de Ruta de Escape")
 	RunState.add_upgrade(0, &"croco_bonus_cambio")
-	assert_almost_eq(kit._switch_bonus(), 0.4, 0.0001, "Lv 1: +40%")
+	assert_almost_eq(kit._switch_bonus(), 0.5, 0.0001, "Lv 1: +50%")
 	RunState.add_upgrade(0, &"croco_bonus_cambio")
-	assert_almost_eq(kit._switch_bonus(), 0.5, 0.0001, "Lv 2: +50%")
+	assert_almost_eq(kit._switch_bonus(), 0.85, 0.0001, "Lv 2: +85%")
+	assert_null(Balance.upgrades.get_upgrade(&"croco_ruta_extra"), "Plan B se eliminó")
+
+
+func test_croco_reinforced_bullet_makes_enemies_take_more() -> void:
+	make_player(&"croco")
+	var enemy := enemy_at(Vector3(0, 0, -3), 1000.0)
+	enemy.make_vulnerable(0.2, 4.0)
+	var info: DamageInfo = _player.kit.make_hit(100.0)
+	info.is_crit = false
+	info.amount = 100.0
+	enemy.receive_hit(info)
+	assert_almost_eq(1000.0 - enemy.health.current, 120.0, 0.5, "+20% mientras está vulnerable")
 
 
 func test_agucci_upgrades() -> void:

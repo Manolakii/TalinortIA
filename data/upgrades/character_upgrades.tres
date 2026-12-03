@@ -705,8 +705,8 @@ value_format = "num"
 script = ExtResource("2")
 id = &"croco_punteria_rifle"
 character = &"croco"
-display_name = "Puntería de rifle"
-description = "Las balas del rifle tienen +{v} de chance de crítico"
+display_name = "Puntería de pistola"
+description = "Los tiros de la pistola tienen +{v} de chance de crítico"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -722,8 +722,8 @@ value_format = "pct"
 script = ExtResource("2")
 id = &"croco_pistola_pesada"
 character = &"croco"
-display_name = "Revólver pesado"
-description = "La pistola pega {v} más"
+display_name = "Rifle pesado"
+description = "Las balas del rifle pegan {v} más"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -749,15 +749,15 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.4, 0.5, 0.6)
+levels = PackedFloat32Array(0.5, 0.85, 1.25)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_48"]
 script = ExtResource("2")
 id = &"croco_contrato_rapido"
 character = &"croco"
-display_name = "Mira rápida"
-description = "El Tiro por Contrato se carga en {v} s (en vez de 1,5)"
+display_name = "Bala reforzada"
+description = "Los enemigos que toca el Tiro por Contrato reciben {v} más de daño por 4 s"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -766,8 +766,8 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(1.3, 1.15, 1.0)
-value_format = "num"
+levels = PackedFloat32Array(0.15, 0.2, 0.35)
+value_format = "pct"
 
 [sub_resource type="Resource" id="u_49"]
 script = ExtResource("2")
@@ -792,23 +792,6 @@ id = &"croco_contrato_escape"
 character = &"croco"
 display_name = "Salida rápida"
 description = "Si el Tiro por Contrato mata, recuperás una carga de Ruta de Escape"
-stat = &""
-amount = 0.0
-max_stacks = 1
-senda_body = &""
-senda_slot = &""
-senda_path = &""
-shop_only = false
-exclusive_group = &""
-levels = PackedFloat32Array(1.0)
-value_format = "pct"
-
-[sub_resource type="Resource" id="u_51"]
-script = ExtResource("2")
-id = &"croco_ruta_extra"
-character = &"croco"
-display_name = "Plan B"
-description = "+1 carga de Ruta de Escape"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -851,15 +834,15 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.5, 1.0, 1.5)
+levels = PackedFloat32Array(1.0, 1.5, 2.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_54"]
 script = ExtResource("2")
 id = &"croco_rastro_largo"
 character = &"croco"
-display_name = "Rastro largo"
-description = "El rastro de la Ruta de Escape dura {v} más"
+display_name = "Rastro llameante"
+description = "El rastro de la Ruta de Escape dura {v} más y quema a los enemigos que lo pisan (3% de su vida actual por segundo)"
 stat = &""
 amount = 0.0
 max_stacks = 3
@@ -885,7 +868,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(10.0, 18.0, 25.0)
+levels = PackedFloat32Array(10.0, 15.0, 20.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_56"]
@@ -902,7 +885,7 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.15, 0.25, 0.35)
+levels = PackedFloat32Array(0.2, 0.4, 0.65)
 value_format = "pct"
 
 [sub_resource type="Resource" id="u_57"]
@@ -919,15 +902,15 @@ senda_slot = &""
 senda_path = &""
 shop_only = false
 exclusive_group = &""
-levels = PackedFloat32Array(0.75, 1.5, 2.25)
+levels = PackedFloat32Array(1.0, 2.0, 3.0)
 value_format = "num"
 
 [sub_resource type="Resource" id="u_58"]
 script = ExtResource("2")
 id = &"croco_riel_frio"
 character = &"croco"
-display_name = "Riel refrigerado"
-description = "Después del Riel el arma no se recalienta"
+display_name = "Riel potenciador"
+description = "Los aliados que pasan por el Riel pegan 20% más por 4 s"
 stat = &""
 amount = 0.0
 max_stacks = 1
@@ -1923,6 +1906,22 @@ shop_only = true
 exclusive_group = &""
 relic_rarity = 2
 
+[sub_resource type="Resource" id="u_k1"]
+script = ExtResource("2")
+id = &"croco_potenciador"
+character = &"croco"
+display_name = "Potenciador inestable"
+description = "Al terminar el Riel quedás invisible y quieto 1 s y después explotás en tres anillos: afuera 50, en el medio 75 y adentro 100 con aturdimiento (y a los aliados de adentro les pega 25 y los aturde)"
+stat = &""
+amount = 0.0
+max_stacks = 1
+senda_body = &""
+senda_slot = &""
+senda_path = &""
+shop_only = true
+exclusive_group = &""
+relic_rarity = 2
+
 [resource]
 script = ExtResource("1")
-upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_51"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1"), SubResource("u_t1")])
+upgrades = Array[ExtResource("2")]([SubResource("u_0"), SubResource("u_1"), SubResource("u_2"), SubResource("u_3"), SubResource("u_4"), SubResource("u_5"), SubResource("u_6"), SubResource("u_7"), SubResource("u_8"), SubResource("u_9"), SubResource("u_10"), SubResource("u_11"), SubResource("u_12"), SubResource("u_13"), SubResource("u_14"), SubResource("u_15"), SubResource("u_16"), SubResource("u_17"), SubResource("u_18"), SubResource("u_19"), SubResource("u_20"), SubResource("u_21"), SubResource("u_22"), SubResource("u_23"), SubResource("u_24"), SubResource("u_25"), SubResource("u_26"), SubResource("u_27"), SubResource("u_28"), SubResource("u_29"), SubResource("u_30"), SubResource("u_31"), SubResource("u_32"), SubResource("u_33"), SubResource("u_34"), SubResource("u_35"), SubResource("u_36"), SubResource("u_37"), SubResource("u_38"), SubResource("u_41"), SubResource("u_42"), SubResource("u_43"), SubResource("u_44"), SubResource("u_45"), SubResource("u_46"), SubResource("u_47"), SubResource("u_48"), SubResource("u_49"), SubResource("u_50"), SubResource("u_52"), SubResource("u_53"), SubResource("u_54"), SubResource("u_55"), SubResource("u_56"), SubResource("u_57"), SubResource("u_58"), SubResource("u_59"), SubResource("u_60"), SubResource("u_61"), SubResource("u_62"), SubResource("u_63"), SubResource("u_64"), SubResource("u_65"), SubResource("u_66"), SubResource("u_67"), SubResource("u_68"), SubResource("u_69"), SubResource("u_70"), SubResource("u_71"), SubResource("u_72"), SubResource("u_73"), SubResource("u_74"), SubResource("u_75"), SubResource("u_76"), SubResource("u_77"), SubResource("u_78"), SubResource("u_79"), SubResource("u_80"), SubResource("u_81"), SubResource("u_82"), SubResource("u_83"), SubResource("u_84"), SubResource("u_85"), SubResource("u_86"), SubResource("u_87"), SubResource("u_88"), SubResource("u_89"), SubResource("u_90"), SubResource("u_91"), SubResource("u_92"), SubResource("u_93"), SubResource("u_94"), SubResource("u_95"), SubResource("u_96"), SubResource("u_97"), SubResource("u_98"), SubResource("u_99"), SubResource("u_100"), SubResource("u_101"), SubResource("u_102"), SubResource("u_103"), SubResource("u_104"), SubResource("u_105"), SubResource("u_106"), SubResource("u_107"), SubResource("u_108"), SubResource("u_109"), SubResource("u_110"), SubResource("u_111"), SubResource("u_112"), SubResource("u_113"), SubResource("u_114"), SubResource("u_115"), SubResource("u_c1"), SubResource("u_t1"), SubResource("u_k1")])

@@ -10,6 +10,17 @@ var _time_left: float = 2.0
 var _duration: float = 2.0
 var _owner_player: Node
 var _material: StandardMaterial3D
+## Rastro llameante (mejora del Croco): quema a los enemigos que lo pisan.
+var _burn_kit: CharacterKit
+var _burn_ratio: float = 0.0
+var _burn_tick: float = 0.0
+const BURN_TICK := 0.5
+
+
+func burn_with(kit: CharacterKit, ratio_per_second: float) -> void:
+	_burn_kit = kit
+	_burn_ratio = ratio_per_second
+	_material.albedo_color = Color(1.0, 0.5, 0.2, 0.35)
 
 
 func setup(owner_player: Node, from: Vector3, to: Vector3, width: float, duration: float,
@@ -50,5 +61,17 @@ func _physics_process(delta: float) -> void:
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(p, _from, _to)
 		if p.distance_to(closest) <= _width * 0.5:
 			player.status.apply(StatusEffects.HASTE, _haste)
+	if _burn_kit != null and is_instance_valid(_burn_kit):
+		_burn_tick -= delta
+		if _burn_tick <= 0.0:
+			_burn_tick = BURN_TICK
+			for hurtbox: Hurtbox in CombatQuery.in_line(get_tree(), DamageInfo.Team.ENEMIES, _from, _to, _width):
+				var enemy := hurtbox.receiver as Combatant
+				if enemy == null:
+					continue
+				var info: DamageInfo = _burn_kit.make_tick(enemy.health.current * _burn_ratio * BURN_TICK)
+				info.is_melee = false
+				info.source = &"mejora:rastro_llameante"
+				hurtbox.take_hit(info)
 	if _time_left <= 0.0:
 		queue_free()

@@ -525,6 +525,9 @@ func outgoing_damage_multiplier(info: DamageInfo = null) -> float:
 	# Armadura del gigante (reliquia): +60% con todo.
 	if is_giant():
 		mult *= 1.6
+	# Riel potenciador (mejora del Croco de un aliado): +20% un rato.
+	if status.has(StatusEffects.RAIL_BOOST):
+		mult *= 1.2
 	# Bombito de Birig Bamba (reliquia de un aliado): +10% de daño un rato.
 	if status.has(StatusEffects.BOMBITO):
 		mult *= 1.1

@@ -24,6 +24,10 @@ const MAILMAN: StringName = &"mailman"
 ## Esporas de la Floración: el enemigo se confunde y les pega a los suyos (ya no lo usa la
 ## Floración desde el rework de 2026-12-03).
 const CONFUSED: StringName = &"confused"
+## Riel potenciador (mejora del Croco): el aliado pega 20% más.
+const RAIL_BOOST: StringName = &"rail_boost"
+## Recibe más daño (Bala reforzada del Croco, Sombra debilitante de Agucci). El cuánto lo guarda Enemy.
+const VULNERABLE: StringName = &"vulnerable"
 ## Enraizado por la Floración de Champaka: lento, pega menos y ataca más lento.
 const ROOTED: StringName = &"rooted"
 

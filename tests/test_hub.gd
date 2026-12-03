@@ -98,8 +98,10 @@ func test_kit_upgrade_from_the_shop() -> void:
 	for i: int in shop.rows().size():
 		if shop.rows()[i]["kind"] == &"kit":
 			index = i
+	var bought: StringName = shop.rows()[index]["id"]
 	shop.choose(index)
-	assert_true(RunState.has_upgrade(0, &"croco_contrato_doble"))
+	assert_true(RunState.has_upgrade(0, bought), "Compró la reliquia del Croco (Contrato doble o Potenciador inestable)")
+	assert_true([&"croco_contrato_doble", &"croco_potenciador"].has(bought))
 
 
 func test_stock_stays_the_same_during_the_visit() -> void:

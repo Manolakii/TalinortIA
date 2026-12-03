@@ -21,6 +21,21 @@ const RINGS_OUTER_MARGIN := 2.0
 ## Que el cartel con el nombre del arma no aparezca más seguido que esto.
 const MODE_TEXT_COOLDOWN := 0.6
 
+## Bala reforzada (mejora): cuánto dura el daño extra que reciben.
+const REINFORCED_TIME := 4.0
+## Rastro llameante (mejora): % de la vida actual por segundo.
+const TRAIL_BURN := 0.03
+## Riel potenciador (mejora): cuánto dura el +20% de los aliados.
+const RAIL_BOOST_TIME := 4.0
+## Acelerador Espiritual (reliquia): cura por enemigo que muere con el Riel.
+const ACCELERATOR_HEAL := 2.0
+## Potenciador inestable (reliquia): anillos de adentro hacia afuera.
+const BLAST_DELAY := 1.0
+const BLAST_RADII: Array[float] = [2.0, 4.0, 6.0]
+const BLAST_DAMAGE: Array[float] = [100.0, 75.0, 50.0]
+const BLAST_STUN := 1.0
+const BLAST_ALLY_DAMAGE := 25.0
+
 var kd: CrocoKitData
 var mode: Mode = Mode.PISTOL
 var contract_cooldown: AbilityCooldown
@@ -51,6 +66,7 @@ var _marker_material: ShaderMaterial
 
 
 func _setup() -> void:
+	Events.enemy_died.connect(_on_enemy_died)
 	kd = data.kit_data as CrocoKitData
 	dodge_cooldown = AbilityCooldown.new(kd.dodge_recharge, kd.dodge_charges)
 	contract_cooldown = AbilityCooldown.new(kd.contract_cooldown)
@@ -205,7 +221,12 @@ func _fire() -> void:
 			Sound.play("gun_pistol", -6.0)
 			_attack_timer = kd.pistol_interval / attack_speed()
 			player.start_action(0.14, 0.8)
-			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")), DamageInfo.Kind.BASIC)
+			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus, DamageInfo.Kind.BASIC)
+			# Puntería de pistola (mejora): más chance de crítico (se vuelve a tirar con la chance nueva).
+			var extra_crit: float = upgrade_value(&"croco_punteria_rifle")
+			if extra_crit > 0.0 and not shot.is_crit and Combat.roll(extra_crit):
+				shot.is_crit = true
+				shot.amount *= player.crit_multiplier()
 			shot.knockback = kd.pistol_knockback
 			_shoot(shot, player.aim_direction, kd.pistol_speed, kd.pistol_range)
 			Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.6)
@@ -219,12 +240,9 @@ func _fire() -> void:
 
 func _rifle_bullet(bonus: float) -> void:
 	Sound.play("gun_rifle", -9.0)
-	var info: DamageInfo = make_hit(kd.rifle_damage * bonus, DamageInfo.Kind.BASIC)
-	# Puntería de rifle: más chance de crítico (se vuelve a tirar con la chance nueva).
-	var extra_crit: float = upgrade_value(&"croco_punteria_rifle")
-	if extra_crit > 0.0 and not info.is_crit and Combat.roll(extra_crit):
-		info.is_crit = true
-		info.amount *= player.crit_multiplier()
+	# Rifle pesado (mejora): las balas del rifle pegan más.
+	var info: DamageInfo = make_hit(kd.rifle_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")),
+			DamageInfo.Kind.BASIC)
 	_shoot(info, player.aim_direction, kd.rifle_speed, kd.rifle_range)
 
 
@@ -275,6 +293,12 @@ func _fire_contract() -> void:
 	var targets: Array[Hurtbox] = CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES,
 			from, to, kd.contract_width)
 	Combat.deliver(info, targets)
+	# Bala reforzada (mejora): los que toca reciben más daño un rato.
+	if has_upgrade(&"croco_contrato_rapido"):
+		for hurtbox: Hurtbox in targets:
+			var enemy := hurtbox.receiver as Enemy
+			if enemy != null and not enemy.health.is_dead:
+				enemy.make_vulnerable(upgrade_value(&"croco_contrato_rapido"), REINFORCED_TIME)
 	Fx.beam(_world(), from, player.aim_direction, kd.contract_length, kd.contract_width * 0.5,
 			BEAM_COLOR)
 	player.start_action(0.2, 0.3)
@@ -321,6 +345,9 @@ func do_dodge() -> void:
 	_world().add_child(trail)
 	trail.setup(player, start, start + direction * kd.dodge_distance, kd.trail_width,
 			kd.trail_duration * (1.0 + upgrade_value(&"croco_rastro_largo")), kd.haste_duration, player.slot.color)
+	# Rastro llameante (mejora): además quema a los enemigos que lo pisan.
+	if has_upgrade(&"croco_rastro_largo"):
+		trail.burn_with(self, TRAIL_BURN)
 
 
 ## Señuelo pistolero (kit de Yole): un tiro de pistola desde el señuelo.
@@ -368,6 +395,16 @@ func _update_rail(delta: float) -> void:
 	_rail_tick -= delta
 	if _rail_tick <= 0.0:
 		_rail_tick += kd.rail_tick
+		# Riel potenciador (mejora): los aliados que pasan por el Riel pegan más.
+		if has_upgrade(&"croco_riel_frio"):
+			for node: Node in player.get_tree().get_nodes_in_group(&"players"):
+				var ally := node as PlayerCharacter
+				if ally == null or ally == player or ally.health.is_dead:
+					continue
+				var p := Vector3(ally.global_position.x, from.y, ally.global_position.z)
+				var closest: Vector3 = Geometry3D.get_closest_point_to_segment(p, from, from + _rail_direction * kd.rail_length)
+				if p.distance_to(closest) <= kd.rail_width:
+					ally.status.apply(StatusEffects.RAIL_BOOST, RAIL_BOOST_TIME)
 		var info: DamageInfo = make_tick(kd.rail_dps * kd.rail_tick)
 		info.is_melee = false
 		info.hitstop = 0.0
@@ -377,9 +414,83 @@ func _update_rail(delta: float) -> void:
 		if Combat.deliver(info, targets) > 0:
 			Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.5)
 	if _rail_time <= 0.0:
-		_rail_beam.visible = false
-		_overheat = 0.0 if has_upgrade(&"croco_riel_frio") else kd.overheat_duration
-		say("¡Recalentada!", Color(0.85, 0.85, 0.9))
+		_end_rail()
+
+
+func _end_rail() -> void:
+	_rail_time = 0.0
+	_rail_beam.visible = false
+	_overheat = kd.overheat_duration
+	say("¡Recalentada!", Color(0.85, 0.85, 0.9))
+	if has_upgrade(&"croco_potenciador"):
+		_unstable_blast()
+
+
+## Acelerador Espiritual (reliquia): apretar la definitiva de nuevo corta el Riel y devuelve la
+## barra en proporción a lo que faltaba.
+func _handle_ultimate() -> void:
+	if _rail_time > 0.0 and RunState.has_special(player.slot.index, &"acelerador_espiritual") \
+			and player.has_buffered(PlayerInput.Action.ULTIMATE):
+		player.consume_buffered(PlayerInput.Action.ULTIMATE)
+		var left: float = _rail_time / _rail_duration()
+		_end_rail()
+		ult_charge = clampf(100.0 * left, 0.0, 100.0)
+		say("¡Corto acá!", Color(0.85, 0.9, 1.0))
+		return
+	super._handle_ultimate()
+
+
+## Acelerador Espiritual: cada enemigo que muere con el Riel le cura 2.
+func _on_enemy_died(enemy: Node3D) -> void:
+	var victim := enemy as Enemy
+	if victim == null or victim.last_hitter != player or _rail_time <= 0.0 or player.health.is_dead:
+		return
+	if RunState.has_special(player.slot.index, &"acelerador_espiritual"):
+		player.health.heal(ACCELERATOR_HEAL)
+
+
+## Potenciador inestable (reliquia): invisible y quieto 1 s, y después una explosión en tres anillos.
+func _unstable_blast() -> void:
+	player.status.apply(StatusEffects.HIDDEN, BLAST_DELAY)
+	player.start_action(BLAST_DELAY, 0.0)
+	player.visual.visible = false
+	say("Uh...", Color(0.85, 0.85, 0.9))
+	# Con un timer (no con schedule): si algo cancela las acciones, igual vuelve a verse y explota.
+	player.get_tree().create_timer(BLAST_DELAY, false).timeout.connect(func() -> void:
+		if not is_instance_valid(player):
+			return
+		player.visual.visible = true
+		var center: Vector3 = player.global_position
+		var rings: Array = [[BLAST_RADII[2], BLAST_DAMAGE[2], 0.0], [BLAST_RADII[1], BLAST_DAMAGE[1], 0.0],
+				[BLAST_RADII[0], BLAST_DAMAGE[0], BLAST_STUN]]
+		var hit: Array[Node] = []
+		# Del centro hacia afuera: cada enemigo recibe el anillo en el que está.
+		for i: int in range(rings.size() - 1, -1, -1):
+			var ring: Array = rings[i]
+			for hurtbox: Hurtbox in CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, ring[0]):
+				if hit.has(hurtbox.receiver):
+					continue
+				hit.append(hurtbox.receiver)
+				var info: DamageInfo = make_hit(ring[1])
+				info.origin = center
+				info.is_melee = false
+				info.knockback = 6.0
+				info.stun = ring[2]
+				hurtbox.take_hit(info)
+		for node: Node in player.get_tree().get_nodes_in_group(&"players"):
+			var ally := node as PlayerCharacter
+			if ally == null or ally == player or ally.health.is_dead:
+				continue
+			if Vector2(ally.global_position.x - center.x, ally.global_position.z - center.z).length() <= BLAST_RADII[0]:
+				var burn := DamageInfo.new()
+				burn.amount = BLAST_ALLY_DAMAGE
+				burn.attacker_team = DamageInfo.Team.ENEMIES
+				ally.health.apply_damage(burn)
+				ally.status.apply(StatusEffects.STUN, BLAST_STUN)
+		for radius: float in BLAST_RADII:
+			Fx.ring_burst(_world(), center, radius, Color(0.75, 0.9, 1.0), 0.45)
+		Sound.play("explosion", -2.0)
+		Events.camera_shake_requested.emit(Balance.combat.shake_heavy))
 
 
 ## Al caer: se corta la carga del Contrato (sin disparar) y el Riel.
@@ -503,11 +614,11 @@ func _switch_bonus() -> float:
 
 
 func _full_charge() -> float:
-	return upgrade_value(&"croco_contrato_rapido", kd.contract_full_charge)
+	return kd.contract_full_charge
 
 
 func apply_upgrade_stats(_mods: StatModifiers) -> void:
-	dodge_cooldown.max_charges = kd.dodge_charges + (1 if has_upgrade(&"croco_ruta_extra") else 0)
+	dodge_cooldown.max_charges = kd.dodge_charges
 	contract_cooldown.max_charges = 2 if has_upgrade(&"croco_contrato_doble") else 1
 
 
