@@ -22,6 +22,8 @@ const KANJI_NAMES: Array[String] = ["¡Kanji Rojo!", "¡Kanji Verde!", "¡Kanji 
 const KANJI_COLORS: Array[Color] = [Color(0.95, 0.25, 0.2), Color(0.35, 0.95, 0.55), Color(0.35, 0.65, 1.0),
 		Color(0.12, 0.1, 0.14)]
 const SOUL_COLOR := Color(0.75, 0.95, 1.0)
+## Animaciones del modelo para cada golpe de la secuencia (el quinto es el giratorio).
+const STAFF_ANIMS: Array[StringName] = [&"Attack1", &"Attack2", &"Attack3", &"Fan", &"Spin"]
 
 var kd: MaestroKitData
 var kanji_cooldown: AbilityCooldown
@@ -185,6 +187,7 @@ func _staff_step() -> void:
 	player.start_action(duration, 0.4)
 	basic_recovery = false
 	Sound.play("swing_heavy" if index >= 3 else "swing", -7.0)
+	player.play_model_action(STAFF_ANIMS[index], duration)
 	schedule(0.08, _staff_hit.bind(index))
 
 
@@ -254,6 +257,7 @@ func current_kanji() -> int:
 func _start_kanji() -> void:
 	kanji_time = 0.0
 	player.face_aim_now()
+	player.play_model_action(&"Kanji", 0.6)
 	_kanji_label.visible = true
 	_refresh_kanji_label()
 	Sound.play("ui_move", -6.0)
@@ -309,6 +313,7 @@ func _red_kanji() -> void:
 	var direction: Vector3 = player.aim_direction
 	var from: Vector3 = player.global_position
 	player.start_dodge(direction, kd.red_dash_distance, kd.red_dash_time)
+	player.play_model_action(&"Dash", kd.red_dash_time + 0.15)
 	player.health.make_invulnerable(kd.red_dash_time)
 	var bonus: float = 1.0 + upgrade_value(&"maestro_corte_carmesi")
 	schedule(kd.red_dash_time, func() -> void:
@@ -330,6 +335,7 @@ func _red_kanji() -> void:
 func _green_kanji() -> void:
 	_reflecting = kd.green_duration
 	player.start_action(kd.green_duration, 0.0)
+	player.play_model_action(&"Channel", kd.green_duration)
 	player.glow(KANJI_COLORS[Kanji.GREEN], 1.2)
 
 
@@ -366,6 +372,7 @@ func _blue_kanji() -> void:
 	whirl.global_position = Vector3(center.x, 0.0, center.z)
 	whirl.setup(self, kd.blue_dps * (1.0 + upgrade_value(&"maestro_kanji_vendaval")))
 	player.start_action(0.3, 0.3)
+	player.play_model_action(&"Kanji", 0.4)
 
 
 ## Negro: dos cortes enormes en abanico.
@@ -373,6 +380,7 @@ func _black_kanji() -> void:
 	player.start_action(kd.black_gap * 2.0 + 0.2, 0.0)
 	for i: int in 2:
 		schedule(0.1 + i * kd.black_gap, func() -> void:
+			player.play_model_action(&"Attack1" if i == 0 else &"Attack2", kd.black_gap)
 			var direction: Vector3 = player.aim_direction
 			var info: DamageInfo = _kanji_hit(kd.black_damage, Kanji.BLACK)
 			info.knockback = 4.0
@@ -434,6 +442,7 @@ func do_dodge() -> void:
 func _pole_jump(direction: Vector3) -> void:
 	player.start_dodge(direction, kd.pole_distance, kd.pole_duration)
 	player.health.make_invulnerable(kd.pole_duration)
+	player.play_model_action(&"Pole", kd.pole_duration)
 	var tween: Tween = player.create_tween()
 	tween.tween_property(player.visual, "position:y", 1.2, kd.pole_duration * 0.5)
 	tween.tween_property(player.visual, "position:y", 0.0, kd.pole_duration * 0.5)
@@ -485,6 +494,7 @@ func _use_ultimate() -> bool:
 		say("¡El alma de la tortuga está conmigo!", SOUL_COLOR, 1.3)
 		Fx.ring_burst(_world(), player.global_position, 3.0, SOUL_COLOR, 0.5)
 		return true
+	player.play_model_action(&"Summon", 0.8)
 	var spawn: Vector3 = player.global_position + player.aim_direction * 2.0
 	turtle = SpiritTurtle.new()
 	_world().add_child(turtle)

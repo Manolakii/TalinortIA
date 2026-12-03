@@ -9,7 +9,10 @@ extends Combatant
 ## Los enemigos la pueden atacar. La barra de la definitiva no se carga mientras está.
 
 const SPIRIT := Color(0.55, 0.9, 1.0)
-const WATER := Color(0.45, 0.75, 1.0, 0.8)
+## Modelo de Stewie (Blender, 2026-12-03) y su alto en el juego.
+const MODEL_PATH := "res://assets/models/characters/maestro/stewie_prueba.glb"
+const MODEL_HEIGHT := 2.1
+const WATER := Color(0.3, 0.6, 1.0, 0.35)
 const WATER_TICK := 0.25
 
 enum Special { TAUNT, WATER, SHELL }
@@ -27,6 +30,8 @@ var _water_beam: MeshInstance3D
 var _facing: Vector3 = Vector3.FORWARD
 var _visual: Node3D
 var _done: bool = false
+var _model: PlayerModel
+var _last_position: Vector3
 
 
 func setup(owner_kit: MaestroKit) -> void:
@@ -69,7 +74,12 @@ func _physics_process(delta: float) -> void:
 	if _time_left <= 0.0:
 		_vanish()
 		return
-	_visual.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.003) * 0.12
+	if _model != null:
+		var moved: float = Vector2(global_position.x - _last_position.x, global_position.z - _last_position.z).length()
+		_model.update(minf(moved / maxf(delta, 0.0001), 3.0), false, delta)
+		_last_position = global_position
+	else:
+		_visual.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.003) * 0.12
 	var target: Hurtbox = CombatQuery.nearest(get_tree(), DamageInfo.Team.ENEMIES, global_position, 14.0)
 	if target != null and _special != Special.WATER:
 		var to_target: Vector3 = target.global_position - global_position
@@ -118,6 +128,7 @@ func _basic_attack() -> void:
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, center, kd.turtle_attack_radius))
 	Fx.ring_burst(get_parent(), center, kd.turtle_attack_radius, SPIRIT, 0.25)
 	Sound.play("hit_heavy", -8.0)
+	_animate(&"Attack", 0.6)
 	var tween: Tween = create_tween()
 	tween.tween_property(_visual, "scale", Vector3(1.1, 0.9, 1.1), 0.08)
 	tween.tween_property(_visual, "scale", Vector3.ONE, 0.15)
@@ -156,6 +167,7 @@ func _start_special(special: int) -> void:
 				if enemy != null:
 					enemy.focus_target = self
 			glow(SPIRIT, 2.0)
+			_animate(&"Taunt", kd.taunt_duration)
 			_say("¡Acá, cobardes!")
 			Sound.play("roar", -6.0)
 			# Golpes contra el piso para que se note.
@@ -169,6 +181,7 @@ func _start_special(special: int) -> void:
 			_special_left = kd.water_duration
 			_water_tick = 0.0
 			_water_beam.visible = true
+			_animate(&"Water", kd.water_duration)
 			_say("¡Caudal de Agua!")
 		Special.SHELL:
 			_special_left = 0.6
@@ -178,6 +191,7 @@ func _start_special(special: int) -> void:
 						and ally.global_position.distance_to(global_position) <= kd.shell_radius:
 					ally.health.add_shield(ally.health.shield + kd.shell_shield)
 			Fx.ring_burst(get_parent(), global_position, kd.shell_radius, SPIRIT, 0.5)
+			_animate(&"Shell", 0.7)
 			_say("¡Caparazón!")
 
 
@@ -246,14 +260,30 @@ func _vanish() -> void:
 	tween.tween_callback(queue_free)
 
 
+func _animate(animation: StringName, duration: float) -> void:
+	if _model != null:
+		_model.play_action(animation, duration)
+
+
 func _say(text: String) -> void:
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.8, text, SPIRIT)
 
 
-## Placeholder: una tortuga grande y translúcida (caparazón, cabeza y patas).
+## Modelo de Stewie; si no carga, una tortuga translúcida de placeholder.
 func _build() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
+	_model = PlayerModel.new()
+	_visual.add_child(_model)
+	if _model.setup(MODEL_PATH, MODEL_HEIGHT):
+		for material: StandardMaterial3D in _model.materials:
+			register_flash_material(material)
+		_model.play_action(&"Spawn", 0.6)
+		_last_position = global_position
+		_build_water_beam()
+		return
+	_model.queue_free()
+	_model = null
 	var material := Fx.flat_material(Color(SPIRIT, 0.55), 1.4)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var shell := MeshInstance3D.new()
@@ -284,9 +314,13 @@ func _build() -> void:
 		leg.material_override = material
 		_visual.add_child(leg)
 	register_flash_material(material)
+	_build_water_beam()
+
+
+func _build_water_beam() -> void:
 	_water_beam = MeshInstance3D.new()
 	var beam := BoxMesh.new()
-	beam.size = Vector3(kd.water_width, 0.5, 1.0)
+	beam.size = Vector3(kd.water_width, 0.25, 1.0)
 	_water_beam.mesh = beam
 	var water := Fx.flat_material(WATER, 1.0)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
