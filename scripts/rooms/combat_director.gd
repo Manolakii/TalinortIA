@@ -53,8 +53,9 @@ var _wave_types: Array[StringName] = []
 func _ready() -> void:
 	add_to_group(&"combat_director")
 	rng.seed = RunState.room_seed(&"director")
-	# La primera tanda ya está en la sala cuando entran.
-	_timer = 0.0 if waves.first_wave_waits else waves.wave_delay
+	# La primera tanda ya está en la sala cuando entran (un instante después, para que las paredes
+	# recién armadas ya existan para la física y nadie quede adentro de una).
+	_timer = 0.1 if waves.first_wave_waits else waves.wave_delay
 	Events.hit_landed.connect(_on_noise)
 	if template != null:
 		for tree: RoomProp in template.watch_trees():
@@ -282,8 +283,8 @@ func _place_camps() -> void:
 		var center: Vector3 = centers[i % camps]
 		var angle: float = rng.randf() * TAU
 		var spot: Vector3 = center + Vector3(cos(angle), 0.0, sin(angle)) * rng.randf_range(1.2, 2.4)
-		if _is_blocked(spot):
-			spot = center
+		if not _is_free(spot):
+			spot = _free_spot_near(center, 1.8)
 		spec["position"] = spot
 		spec["waiting"] = true
 		# Mirando hacia el centro del puesto (acampando) o hacia la entrada (de guardia).
@@ -298,7 +299,7 @@ func _place_camps() -> void:
 ## como la torre que se cae).
 func _on_first_alert() -> void:
 	if _alert_all_left < 0.0:
-		_alert_all_left = waves.alert_all_after
+		_alert_all_left = waves.alert_all_after if waves.alert_all_after > 0.0 else 0.0
 		if template != null:
 			for feature: RoomEventFeature in template.room_events():
 				feature.on_first_alert()
@@ -341,8 +342,8 @@ func _place_on_posts() -> void:
 			var angle: float = TAU * k / maxf(group.size(), 1.0) + rng.randf_range(-0.3, 0.3)
 			var spot: Vector3 = post.global_position + Vector3(cos(angle), 0.0, sin(angle)) \
 					* (0.0 if group.size() == 1 else post.spread)
-			if _is_blocked(spot):
-				spot = post.global_position
+			if not _is_free(spot):
+				spot = _free_spot_near(post.global_position, post.spread)
 			spec["position"] = spot
 			var face: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(-post.facing_deg))
 			if post.kind == &"camp":
@@ -485,6 +486,31 @@ func _pick_position() -> Vector3:
 
 
 ## ¿Hay una roca o pared ahí? (para no hacer aparecer enemigos adentro).
+## Lugar donde puede pararse un enemigo: sin roca ni pared, y fuera del agua honda y del vacío.
+func _is_free(point: Vector3) -> bool:
+	if _is_blocked(point):
+		return false
+	if template != null:
+		for zone: RoomZone in template.find_children("*", "RoomZone", true, false):
+			if zone.kind in [&"void", &"water"] and zone.contains(point):
+				return false
+	return true
+
+
+## El lugar libre más cercano alrededor de `center`, en anillos cada vez más grandes.
+func _free_spot_near(center: Vector3, start: float) -> Vector3:
+	var radius: float = maxf(start, 1.0)
+	for ring: int in 8:
+		var offset: float = rng.randf() * TAU
+		for k: int in 12:
+			var angle: float = offset + TAU * k / 12.0
+			var spot: Vector3 = center + Vector3(cos(angle), 0.0, sin(angle)) * radius
+			if _is_free(spot):
+				return spot
+		radius += 1.5
+	return _pick_position()
+
+
 func _is_blocked(point: Vector3) -> bool:
 	if not is_inside_tree():
 		return false

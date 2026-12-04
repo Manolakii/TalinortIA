@@ -47,7 +47,7 @@ var asleep: bool = false
 ## lo despierta un compañero.
 var waiting: bool = false
 var alert_radius: float = 8.0
-var group_alert_radius: float = 9.0
+var group_alert_radius: float = 5.0
 ## Entra caminando desde el borde (refuerzos): sin el "pop" de aparecer.
 var arrives_walking: bool = false
 signal alerted

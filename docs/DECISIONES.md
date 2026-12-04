@@ -430,3 +430,8 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
   - Refugiados: 4 con 70 de vida. Si se salvan todos, la sala da un objeto extra.
   - Gronks dormidos: el ruido de la pelea a 9 m los puede despertar (15% por golpe), igual que pasarles a menos de 3,5 m.
 - Fotos desde arriba en `docs/referencias/salas_2026-12-03/`.
+
+**Arreglos de salas tras la prueba del grupo (2026-12-03)**
+- Despertar: solo se despiertan los enemigos que te cruzás (o les pegás) y los de su mismo grupo, a 5 m o menos. Se sacó la alerta a toda la sala (`alert_all_after` = 0 en `RoomWaves`).
+- Pozo sin fondo: ahora es un agujero redondo que se oscurece hasta el negro, con borde de piedras y sin pasto encima. Si un jugador cae, se hunde, desaparece y a los 2 s vuelve al borde más cercano con 15% menos de vida máxima (estilo juegos de Lego). Los enemigos que caen se pierden. Lo mismo vale para los barrancos.
+- Los enemigos nunca se colocan encima de paredes, carretas, agua ni agujeros: si el lugar está ocupado, se busca el lugar libre más cercano. Se movieron los puestos de la sala de la carreta.

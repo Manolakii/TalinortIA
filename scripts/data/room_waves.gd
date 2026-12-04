@@ -25,10 +25,12 @@ extends Resource
 @export var camp_max_distance: float = 12.5
 ## Se despiertan si un jugador se acerca a esta distancia...
 @export var alert_radius: float = 8.0
-## ...y despiertan a los de su puesto y a los cercanos.
-@export var group_alert_radius: float = 9.0
-## Cuando se despierta el primero, el resto de la sala se suma después de este tiempo.
-@export var alert_all_after: float = 4.0
+## ...y despiertan a los de su mismo grupo (2026-12-03, pedido del grupo: los demás se despiertan
+## cuando te los cruzás o les pegás, no todos de golpe).
+@export var group_alert_radius: float = 5.0
+## Si es mayor a 0, cuando se despierta el primero el resto de la sala se suma después de este
+## tiempo. Apagado por pedido del grupo (2026-12-03).
+@export var alert_all_after: float = 0.0
 
 
 class Entry:

@@ -5,15 +5,20 @@ extends Node3D
 ##   water: agua honda; no se puede pasar (como una pared baja).
 ##   ford: agua baja; se cruza, pero frena.
 ##   mud: barro; frena a todos, jugadores y enemigos.
-##   void: vacío. Los enemigos que caen se pierden; los jugadores vuelven al borde con un poco
-##         de daño. Los puentes (bridges) son franjas seguras por encima.
+##   void: vacío (un agujero que se oscurece hasta el negro). Los enemigos que caen se pierden.
+##         Los jugadores caen, desaparecen y a los 2 s vuelven al borde con menos vida (2026-12-03,
+##         pedido del grupo: como en los juegos de Lego). Los puentes (bridges) son franjas seguras.
 ##   grass: pasto alto; esconde a los enemigos que esperan adentro hasta que te acercás.
 
 const COLORS := {&"water": Color(0.16, 0.42, 0.52, 0.92), &"ford": Color(0.25, 0.52, 0.6, 0.75),
 		&"mud": Color(0.33, 0.22, 0.11, 0.95), &"void": Color(0.02, 0.02, 0.02, 1.0)}
 const TICK := 0.25
-## Al caer al vacío: parte de la vida que se pierde.
-const FALL_DAMAGE_RATIO := 0.12
+## Al caer al vacío: parte de la vida que se pierde, cuánto tarda en volver y a qué distancia del
+## borde reaparece.
+const FALL_DAMAGE_RATIO := 0.15
+const FALL_TIME := 2.0
+const RESPAWN_MARGIN := 1.4
+const PIT_SHADER: Shader = preload("res://assets/shaders/pit.gdshader")
 ## Pasto alto: a esta distancia de un jugador, el escondido se ve.
 const GRASS_REVEAL := 4.5
 
@@ -24,12 +29,20 @@ const GRASS_REVEAL := 4.5
 @export var bridges: Array[Rect2] = []
 
 var _tick: float = 0.0
-## Último lugar seguro de cada jugador (para volver del vacío).
-var _safe: Dictionary = {}
+## Los que están cayendo (para no hacerlos caer de nuevo).
+var _falling: Dictionary = {}
 
 
 func _ready() -> void:
 	_build()
+
+
+## ¿El punto está sobre la zona? (sin contar los puentes; para sacar el pasto).
+func covers(point: Vector3) -> bool:
+	var local := Vector2(point.x - global_position.x, point.z - global_position.z)
+	if radius > 0.0:
+		return local.length() <= radius + 0.3
+	return absf(local.x) <= size.x * 0.5 + 0.3 and absf(local.y) <= size.y * 0.5 + 0.3
 
 
 func contains(point: Vector3) -> bool:
@@ -71,41 +84,89 @@ func _slow_inside() -> void:
 func _void_tick() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead:
+		if player == null or player.health.is_dead or _falling.has(player.get_instance_id()):
 			continue
-		if not contains(player.global_position):
-			_safe[player.get_instance_id()] = player.global_position
-		elif not player.is_dodging():
+		if contains(player.global_position) and not player.is_dodging():
 			_fall_player(player)
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy != null and not enemy.health.is_dead and not enemy.is_controlled \
+				and not _falling.has(enemy.get_instance_id()) \
 				and not enemy.is_in_group(&"boss") and contains(enemy.global_position):
 			_fall_enemy(enemy)
 
 
+## Cae: se hunde y desaparece; a los 2 s vuelve al borde más cercano con menos vida.
 func _fall_player(player: PlayerCharacter) -> void:
-	var back: Vector3 = _safe.get(player.get_instance_id(), Vector3(0, 0, 10.5))
-	player.global_position = back
+	var id: int = player.get_instance_id()
+	_falling[id] = true
 	player.velocity = Vector3.ZERO
 	player.knockback_velocity = Vector3.ZERO
-	var info := DamageInfo.new()
-	info.amount = player.health.max_health * FALL_DAMAGE_RATIO
-	info.attacker_team = DamageInfo.Team.ENEMIES
-	info.source = &"vacio"
-	player.health.apply_damage(info)
-	player.health.make_invulnerable(0.8)
-	Events.floating_text_requested.emit(back + Vector3.UP * 2.6, "¡Casi!", Color(0.85, 0.85, 0.9))
+	player.start_action(FALL_TIME + 0.1, 0.0)
+	player.health.make_invulnerable(FALL_TIME + 0.8)
+	Sound.play("dodge", -4.0)
+	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6, "¡Aaaah!", Color(0.85, 0.85, 0.9))
+	var visual: Node3D = player.visual
+	var sink: Tween = player.create_tween()
+	sink.tween_property(visual, "position:y", -3.0, 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	sink.parallel().tween_property(visual, "scale", Vector3.ONE * 0.3, 0.6)
+	sink.tween_callback(func() -> void: visual.visible = false)
+	sink.tween_interval(FALL_TIME - 0.6)
+	sink.tween_callback(func() -> void:
+		_falling.erase(id)
+		if not is_instance_valid(player):
+			return
+		var back: Vector3 = respawn_point(player.global_position)
+		player.global_position = back
+		player.reset_physics_interpolation()
+		player.velocity = Vector3.ZERO
+		visual.position.y = 0.0
+		visual.scale = Vector3.ONE
+		visual.visible = true
+		player.health.make_invulnerable(0.8)
+		Fx.ring_burst(get_parent(), back, 1.2, Color(0.85, 0.85, 0.9), 0.3)
+		var info := DamageInfo.new()
+		info.amount = player.health.max_health * FALL_DAMAGE_RATIO
+		info.attacker_team = DamageInfo.Team.ENEMIES
+		info.source = &"vacio"
+		player.health.apply_damage(info)
+		Events.floating_text_requested.emit(back + Vector3.UP * 2.6, "¡Volví!", Color(0.85, 0.85, 0.9)))
 
 
+## El borde más cercano, del lado de afuera del agujero.
+func respawn_point(from: Vector3) -> Vector3:
+	var local := Vector3(from.x - global_position.x, 0.0, from.z - global_position.z)
+	if radius > 0.0:
+		var dir: Vector3 = local.normalized() if local.length_squared() > 0.01 else Vector3.BACK
+		return global_position + dir * (radius + RESPAWN_MARGIN)
+	var half: Vector2 = size * 0.5
+	var to_x: float = half.x - absf(local.x)
+	var to_z: float = half.y - absf(local.z)
+	var out := local
+	if to_z <= to_x or half.x > 20.0:
+		out.z = signf(local.z if absf(local.z) > 0.01 else 1.0) * (half.y + RESPAWN_MARGIN)
+	else:
+		out.x = signf(local.x if absf(local.x) > 0.01 else 1.0) * (half.x + RESPAWN_MARGIN)
+	return Vector3(global_position.x + out.x, 0.0, global_position.z + out.z)
+
+
+## Enemigo: se hunde y se pierde.
 func _fall_enemy(enemy: Enemy) -> void:
-	var info := DamageInfo.new()
-	info.amount = enemy.health.current + enemy.health.shield + 1.0
-	info.attacker_team = DamageInfo.Team.PLAYERS
-	info.tags.append(&"fall")
-	info.source = &"vacio"
-	enemy.receive_hit(info)
+	_falling[enemy.get_instance_id()] = true
+	enemy.set_controlled(true)
 	Events.floating_text_requested.emit(enemy.global_position + Vector3.UP * 2.4, "¡Al vacío!", Color(1, 1, 1))
+	var sink: Tween = enemy.create_tween()
+	sink.tween_property(enemy.visual, "position:y", -3.0, 0.5).set_ease(Tween.EASE_IN)
+	sink.parallel().tween_property(enemy.visual, "scale", Vector3.ONE * 0.3, 0.5)
+	sink.tween_callback(func() -> void:
+		if not is_instance_valid(enemy) or enemy.health.is_dead:
+			return
+		var info := DamageInfo.new()
+		info.amount = enemy.health.current + enemy.health.shield + 1.0
+		info.attacker_team = DamageInfo.Team.PLAYERS
+		info.tags.append(&"fall")
+		info.source = &"vacio"
+		enemy.health.apply_damage(info))
 
 
 func _grass_tick() -> void:
@@ -142,6 +203,27 @@ func _build() -> void:
 		var plane := BoxMesh.new()
 		plane.size = Vector3(size.x, 0.04, size.y)
 		mesh.mesh = plane
+	if kind == &"void":
+		var pit := ShaderMaterial.new()
+		pit.shader = PIT_SHADER
+		pit.set_shader_parameter("size_m", Vector2(radius * 2.0, radius * 2.0) if radius > 0.0 else size)
+		pit.set_shader_parameter("round_shape", radius > 0.0)
+		if radius > 0.0:
+			var disc := PlaneMesh.new()
+			disc.size = Vector2(radius * 2.0, radius * 2.0)
+			mesh.mesh = disc
+		else:
+			var plane := PlaneMesh.new()
+			plane.size = size
+			mesh.mesh = plane
+		mesh.material_override = pit
+		mesh.position.y = 0.04
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)
+		_build_void_edge()
+		for bridge: Rect2 in bridges:
+			_build_bridge(bridge)
+		return
 	var material := StandardMaterial3D.new()
 	material.albedo_color = COLORS.get(kind, Color.GRAY)
 	material.roughness = 0.15 if kind in [&"water", &"ford"] else 0.95
@@ -177,23 +259,45 @@ func _build_island(rect: Rect2) -> void:
 	patch.global_position = Vector3(rect.get_center().x, 0.06, rect.get_center().y)
 
 
-## Borde de piedra alrededor del vacío, para que se lea que ahí se cae.
+## Borde de piedras alrededor del vacío, para que se lea dónde termina el piso.
 func _build_void_edge() -> void:
-	var edge := MeshInstance3D.new()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.32, 0.3, 0.27)
+	var rock_material: Material = preload("res://assets/materials/rock_material.tres")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position)
+	var spots: Array[Vector3] = []
 	if radius > 0.0:
-		var torus := TorusMesh.new()
-		torus.inner_radius = radius - 0.15
-		torus.outer_radius = radius + 0.25
-		edge.mesh = torus
+		var count: int = maxi(int(TAU * radius / 1.1), 8)
+		for i: int in count:
+			var angle: float = TAU * i / count
+			spots.append(Vector3(cos(angle), 0.0, sin(angle)) * (radius + 0.15))
 	else:
-		var frame := BoxMesh.new()
-		frame.size = Vector3(size.x + 0.4, 0.08, size.y + 0.4)
-		edge.mesh = frame
-		edge.position.y = 0.0
-	edge.material_override = material
-	add_child(edge)
+		# Solo en los bordes largos que dan al piso (los cortos suelen ser las paredes de la sala).
+		var half: Vector2 = size * 0.5
+		var count: int = maxi(int(size.x / 1.1), 4)
+		for side: float in [-1.0, 1.0]:
+			for i: int in count:
+				var x: float = -half.x + (i + 0.5) * size.x / count
+				spots.append(Vector3(x, 0.0, side * (half.y + 0.15)))
+	for spot: Vector3 in spots:
+		var world := Vector2(global_position.x + spot.x, global_position.z + spot.z)
+		var on_bridge: bool = false
+		for bridge: Rect2 in bridges:
+			if bridge.grow(0.4).has_point(world):
+				on_bridge = true
+		if on_bridge:
+			continue
+		var stone := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = rng.randf_range(0.35, 0.55)
+		sphere.height = sphere.radius * 1.3
+		sphere.radial_segments = 10
+		sphere.rings = 5
+		sphere.material = rock_material
+		stone.mesh = sphere
+		stone.position = spot + Vector3(0, 0.12, 0)
+		stone.rotation.y = rng.randf() * TAU
+		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(stone)
 
 
 func _build_water_walls() -> void:

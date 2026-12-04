@@ -91,6 +91,17 @@ func hide_grass_in(area: Rect2) -> void:
 			_grass.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), origin))
 
 
+## Saca el pasto donde `inside` (un punto del mundo) dé true: agujeros, agua y barro de las salas
+## hechas a mano. restore_grass() lo devuelve.
+func hide_grass_where(inside: Callable) -> void:
+	if _grass == null:
+		return
+	for i: int in _transforms.size():
+		var world: Vector3 = to_global(_transforms[i].origin)
+		if inside.call(world):
+			_grass.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), _transforms[i].origin))
+
+
 func restore_grass() -> void:
 	if _grass == null:
 		return

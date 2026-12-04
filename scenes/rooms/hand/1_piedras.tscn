@@ -4,67 +4,67 @@
 [ext_resource type="Script" path="res://scripts/rooms/rock_prop.gd" id="2_i22y3"]
 [ext_resource type="Script" path="res://scripts/rooms/room_post.gd" id="3_03uh8"]
 
-[node name="RoomTemplate" type="Node3D" unique_id=376238934]
+[node name="RoomTemplate" type="Node3D" unique_id=1239332677]
 script = ExtResource("1_u1usb")
 template_name = "Piedras paradas"
 hand_made = true
 
-[node name="Rocks" type="Node3D" parent="." unique_id=1864816287]
+[node name="Rocks" type="Node3D" parent="." unique_id=921180752]
 
-[node name="StaticBody3D" type="StaticBody3D" parent="Rocks" unique_id=482122575]
+[node name="StaticBody3D" type="StaticBody3D" parent="Rocks" unique_id=795657775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.5)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D2" type="StaticBody3D" parent="Rocks" unique_id=1868585223]
+[node name="StaticBody3D2" type="StaticBody3D" parent="Rocks" unique_id=145413656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, -6.5)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D3" type="StaticBody3D" parent="Rocks" unique_id=654472449]
+[node name="StaticBody3D3" type="StaticBody3D" parent="Rocks" unique_id=1942692120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0, 0.5)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D4" type="StaticBody3D" parent="Rocks" unique_id=1735692229]
+[node name="StaticBody3D4" type="StaticBody3D" parent="Rocks" unique_id=1817383803]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 6)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D5" type="StaticBody3D" parent="Rocks" unique_id=777727357]
+[node name="StaticBody3D5" type="StaticBody3D" parent="Rocks" unique_id=955501447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 6)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D6" type="StaticBody3D" parent="Rocks" unique_id=514192509]
+[node name="StaticBody3D6" type="StaticBody3D" parent="Rocks" unique_id=409026154]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, 0.5)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="StaticBody3D7" type="StaticBody3D" parent="Rocks" unique_id=1015769243]
+[node name="StaticBody3D7" type="StaticBody3D" parent="Rocks" unique_id=1510107874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, -6.5)
 script = ExtResource("2_i22y3")
 size = Vector3(1.6, 3.4, 1.6)
 
-[node name="Features" type="Node3D" parent="." unique_id=1117732201]
+[node name="Features" type="Node3D" parent="." unique_id=2046182626]
 
-[node name="Posts" type="Node3D" parent="." unique_id=1819880595]
+[node name="Posts" type="Node3D" parent="." unique_id=1460555020]
 
-[node name="Marker3D" type="Marker3D" parent="Posts" unique_id=440008093]
+[node name="Marker3D" type="Marker3D" parent="Posts" unique_id=652006502]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -8.5)
 script = ExtResource("3_03uh8")
 kind = &"perch"
 size = 1
 prefer = &"ranged"
 
-[node name="Marker3D2" type="Marker3D" parent="Posts" unique_id=1489395113]
+[node name="Marker3D2" type="Marker3D" parent="Posts" unique_id=974820141]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -8.5)
 script = ExtResource("3_03uh8")
 kind = &"perch"
 size = 1
 prefer = &"ranged"
 
-[node name="Marker3D3" type="Marker3D" parent="Posts" unique_id=1005662384]
+[node name="Marker3D3" type="Marker3D" parent="Posts" unique_id=360800640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 2)
 script = ExtResource("3_03uh8")
 kind = &"perch"
@@ -72,7 +72,7 @@ size = 1
 prefer = &"ranged"
 facing_deg = -90.0
 
-[node name="Marker3D4" type="Marker3D" parent="Posts" unique_id=1959816135]
+[node name="Marker3D4" type="Marker3D" parent="Posts" unique_id=542249274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 2)
 script = ExtResource("3_03uh8")
 kind = &"perch"
@@ -80,55 +80,55 @@ size = 1
 prefer = &"ranged"
 facing_deg = 90.0
 
-[node name="Marker3D5" type="Marker3D" parent="Posts" unique_id=843235180]
+[node name="Marker3D5" type="Marker3D" parent="Posts" unique_id=740076122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
 script = ExtResource("3_03uh8")
 prefer = &"melee"
 
-[node name="Arrivals" type="Node3D" parent="." unique_id=518798247]
+[node name="Arrivals" type="Node3D" parent="." unique_id=729069877]
 
-[node name="Marker3D" type="Marker3D" parent="Arrivals" unique_id=604568528]
+[node name="Marker3D" type="Marker3D" parent="Arrivals" unique_id=16433032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, -6)
 
-[node name="Marker3D2" type="Marker3D" parent="Arrivals" unique_id=1082946271]
+[node name="Marker3D2" type="Marker3D" parent="Arrivals" unique_id=404743735]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, -6)
 
-[node name="Marker3D3" type="Marker3D" parent="Arrivals" unique_id=862365193]
+[node name="Marker3D3" type="Marker3D" parent="Arrivals" unique_id=747776125]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -15)
 
-[node name="Marker3D4" type="Marker3D" parent="Arrivals" unique_id=1129308761]
+[node name="Marker3D4" type="Marker3D" parent="Arrivals" unique_id=910985062]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -15)
 
-[node name="VaseSpots" type="Node3D" parent="." unique_id=727816544]
+[node name="VaseSpots" type="Node3D" parent="." unique_id=33893451]
 
-[node name="Marker3D" type="Marker3D" parent="VaseSpots" unique_id=676968611]
+[node name="Marker3D" type="Marker3D" parent="VaseSpots" unique_id=1298076247]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 10)
 
-[node name="Marker3D2" type="Marker3D" parent="VaseSpots" unique_id=1871664461]
+[node name="Marker3D2" type="Marker3D" parent="VaseSpots" unique_id=393393325]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 10)
 
-[node name="Marker3D3" type="Marker3D" parent="VaseSpots" unique_id=417793111]
+[node name="Marker3D3" type="Marker3D" parent="VaseSpots" unique_id=1441877402]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -12)
 
-[node name="Marker3D4" type="Marker3D" parent="VaseSpots" unique_id=2138699575]
+[node name="Marker3D4" type="Marker3D" parent="VaseSpots" unique_id=1433716286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -12)
 
-[node name="Marker3D5" type="Marker3D" parent="VaseSpots" unique_id=2127957632]
+[node name="Marker3D5" type="Marker3D" parent="VaseSpots" unique_id=6114824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 
-[node name="Marker3D6" type="Marker3D" parent="VaseSpots" unique_id=942106006]
+[node name="Marker3D6" type="Marker3D" parent="VaseSpots" unique_id=104949651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -4)
 
-[node name="FeatureSpots" type="Node3D" parent="." unique_id=669773533]
+[node name="FeatureSpots" type="Node3D" parent="." unique_id=2060966336]
 
-[node name="Marker3D" type="Marker3D" parent="FeatureSpots" unique_id=1066557703]
+[node name="Marker3D" type="Marker3D" parent="FeatureSpots" unique_id=1735641422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 12)
 
-[node name="Marker3D2" type="Marker3D" parent="FeatureSpots" unique_id=1501773610]
+[node name="Marker3D2" type="Marker3D" parent="FeatureSpots" unique_id=2022400413]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 12)
 
-[node name="Marker3D3" type="Marker3D" parent="FeatureSpots" unique_id=1411431483]
+[node name="Marker3D3" type="Marker3D" parent="FeatureSpots" unique_id=21553211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -12)
 
-[node name="Marker3D4" type="Marker3D" parent="FeatureSpots" unique_id=1796744860]
+[node name="Marker3D4" type="Marker3D" parent="FeatureSpots" unique_id=280456305]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -12)

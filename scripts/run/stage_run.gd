@@ -147,6 +147,7 @@ func build_room(type: int) -> void:
 	var rng: RandomNumberGenerator = RunState.room_rng(&"layout")
 	template = _pick_template(type, rng).instantiate()
 	_room_root.add_child(template)
+	_clear_grass_in_zones()
 	_place_players()
 	# Reliquias que actúan al empezar cada sala (Trago Bamba).
 	for player: PlayerCharacter in players:
@@ -253,6 +254,27 @@ func build_room(type: int) -> void:
 		show_banner(HINTS[type], 6.0)
 	else:
 		show_banner("", 0.0)
+
+
+## Sin pasto adentro de los agujeros, el agua y el barro (si no, crece por encima y no se lee).
+func _clear_grass_in_zones() -> void:
+	var grounds: Array[Node] = find_children("*", "GroundWithGrass", true, false)
+	if grounds.is_empty():
+		return
+	var ground := grounds[0] as GroundWithGrass
+	ground.restore_grass()
+	var zones: Array[RoomZone] = []
+	for node: Node in template.find_children("*", "RoomZone", true, false):
+		var zone := node as RoomZone
+		if zone.kind in [&"void", &"water", &"ford", &"mud"]:
+			zones.append(zone)
+	if zones.is_empty():
+		return
+	ground.hide_grass_where(func(point: Vector3) -> bool:
+		for zone: RoomZone in zones:
+			if zone.covers(point):
+				return true
+		return false)
 
 
 ## Las salas de pelea usan las hechas a mano del escenario (sin repetir la última); el resto,

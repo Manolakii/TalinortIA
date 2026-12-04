@@ -264,15 +264,18 @@ func test_enemy_stays_on_the_ground() -> void:
 func test_waiting_enemy_wakes_when_a_player_gets_close() -> void:
 	var enemy := _spawn(&"talinorteano_cegado", Vector3(0, 0, -20)) as Enemy
 	var buddy := _spawn(&"talinorteano_cegado", Vector3(2, 0, -20)) as Enemy
+	var far := _spawn(&"talinorteano_cegado", Vector3(-12, 0, -20)) as Enemy
 	enemy.waiting = true
 	buddy.waiting = true
-	_run([enemy, buddy], 10)
+	far.waiting = true
+	_run([enemy, buddy, far], 10)
 	assert_true(enemy.waiting, "Lejos: sigue esperando")
 	enemy.global_position = Vector3(0, 0, -7.5)
-	buddy.global_position = Vector3(6, 0, -12)
-	_run([enemy, buddy], 2)
+	buddy.global_position = Vector3(3, 0, -10)
+	_run([enemy, buddy, far], 2)
 	assert_false(enemy.waiting, "Cerca: se despierta")
-	assert_false(buddy.waiting, "Y despierta al de al lado")
+	assert_false(buddy.waiting, "Y despierta al de al lado (su grupo)")
+	assert_true(far.waiting, "El de otro grupo sigue esperando")
 
 
 func test_gronk_hits_up_close_alternating_swipe_and_stomp() -> void:
@@ -281,3 +284,20 @@ func test_gronk_hits_up_close_alternating_swipe_and_stomp() -> void:
 	_run([gronk], 90)
 	assert_lt(_player.health.current, start, "De cerca te pega (no solo carga)")
 	assert_true(gronk._stomp_next or gronk._melee_cooldown > -10.0, "Alterna los golpes")
+
+
+func test_pit_fall_respawns_at_the_edge_with_less_health() -> void:
+	var zone := RoomZone.new()
+	zone.kind = &"void"
+	zone.radius = 4.0
+	add_child_autofree(zone)
+	zone.global_position = Vector3(0, 0, -6)
+	_player.global_position = Vector3(0, 0, -6)
+	var start: float = _player.health.current
+	zone._void_tick()
+	assert_true(zone._falling.has(_player.get_instance_id()), "Se cae")
+	zone._void_tick()
+	await wait_seconds(2.2)
+	assert_false(zone.contains(_player.global_position), "Vuelve al borde, afuera del pozo")
+	assert_lt(_player.health.current, start, "Con menos vida")
+	assert_gt(_player.health.current, start * 0.8, "Una sola caída")
