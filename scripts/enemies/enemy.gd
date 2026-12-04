@@ -367,12 +367,18 @@ func flat_direction_to(point: Vector3) -> Vector3:
 
 ## Se mueve hacia `direction` a `speed`, girando de a poco y separándose de los demás.
 func steer(direction: Vector3, speed: float, delta: float) -> void:
-	var wanted: Vector3 = (direction + _separation() * 1.2).normalized() * speed \
+	var wanted: Vector3 = _navigate((direction + _separation() * 1.2).normalized()) * speed \
 			if direction != Vector3.ZERO else Vector3.ZERO
 	_move_velocity = _move_velocity.move_toward(wanted, 20.0 * delta)
 	if wanted != Vector3.ZERO:
 		turn_towards(wanted.normalized(), delta)
 	move_with_knockback(_move_velocity)
+
+
+## Esquiva agujeros, agua y paredes de la sala, y busca los puentes (RoomNav).
+func _navigate(direction: Vector3) -> Vector3:
+	var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	return RoomNav.adjust(self, direction, side)
 
 
 func stop(delta: float) -> void:
@@ -775,7 +781,7 @@ func approach_direction(target: Node3D) -> Vector3:
 
 ## Se mueve hacia `direction` pero mirando hacia `look` (para retroceder o rodear de frente).
 func move_looking(direction: Vector3, speed: float, look: Vector3, delta: float) -> void:
-	var wanted: Vector3 = (direction + _separation() * 1.2).normalized() * speed
+	var wanted: Vector3 = _navigate((direction + _separation() * 1.2).normalized()) * speed
 	_move_velocity = _move_velocity.move_toward(wanted, 20.0 * delta)
 	turn_towards(look, delta)
 	move_with_knockback(_move_velocity)

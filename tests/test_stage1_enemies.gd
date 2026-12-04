@@ -301,3 +301,64 @@ func test_pit_fall_respawns_at_the_edge_with_less_health() -> void:
 	assert_false(zone.contains(_player.global_position), "Vuelve al borde, afuera del pozo")
 	assert_lt(_player.health.current, start, "Con menos vida")
 	assert_gt(_player.health.current, start * 0.8, "Una sola caída")
+
+
+# --- Navegación en salas hechas a mano (2026-12-03) ---
+
+func _chase(enemy: Enemy, frames: int) -> void:
+	# Camina a 0,1 m por paso hacia el jugador, con la dirección corregida por la navegación
+	# (sin física, así no depende del delta del motor).
+	for i: int in frames:
+		var dir: Vector3 = enemy.flat_direction_to(_player.global_position)
+		enemy.global_position += enemy._navigate(dir) * 0.1
+
+
+func test_enemy_walks_around_the_pit() -> void:
+	var zone := RoomZone.new()
+	zone.kind = &"void"
+	zone.radius = 4.0
+	add_child_autofree(zone)
+	zone.global_position = Vector3(0, 0, -6)
+	_player.global_position = Vector3(0, 0, 0)
+	var enemy := _spawn(&"talinorteano_cegado", Vector3(0.3, 0, -12))
+	var touched: bool = false
+	var closest: float = INF
+	for i: int in 30:
+		_chase(enemy, 10)
+		touched = touched or zone.contains(enemy.global_position)
+		closest = minf(closest, enemy.flat_distance_to(_player.global_position))
+	assert_false(touched, "Nunca pisa el agujero")
+	assert_lt(closest, 2.0, "Lo rodea y llega al jugador")
+
+
+func test_enemy_crosses_the_river_by_the_bridge() -> void:
+	var zone := RoomZone.new()
+	zone.kind = &"void"
+	zone.size = Vector2(40, 4)
+	zone.bridges = [Rect2(8, -8.5, 4, 5)]
+	add_child_autofree(zone)
+	zone.global_position = Vector3(0, 0, -6)
+	_player.global_position = Vector3(0, 0, 0)
+	var enemy := _spawn(&"talinorteano_cegado", Vector3(0, 0, -12))
+	var touched: bool = false
+	var closest: float = INF
+	for i: int in 40:
+		_chase(enemy, 10)
+		touched = touched or zone.contains(enemy.global_position)
+		closest = minf(closest, enemy.flat_distance_to(_player.global_position))
+	assert_false(touched, "No se tira, va por el puente")
+	assert_lt(closest, 2.0, "Cruza y llega al jugador")
+
+
+func test_enemy_walks_around_a_wall() -> void:
+	var wall := RoomWall.new()
+	wall.size = Vector3(6, 2, 1)
+	add_child_autofree(wall)
+	wall.global_position = Vector3(0, 0, -6)
+	_player.global_position = Vector3(0, 0, 0)
+	var enemy := _spawn(&"talinorteano_cegado", Vector3(0.2, 0, -10))
+	var closest: float = INF
+	for i: int in 30:
+		_chase(enemy, 10)
+		closest = minf(closest, enemy.flat_distance_to(_player.global_position))
+	assert_lt(closest, 2.0, "Rodea la pared y llega")

@@ -34,7 +34,99 @@ var _falling: Dictionary = {}
 
 
 func _ready() -> void:
+	if kind in [&"void", &"water"]:
+		add_to_group(RoomNav.GROUP)
 	_build()
+
+
+# --- Para que los enemigos no se metan (RoomNav) ---
+
+## El eje que se cruza: 1 (z) si la franja es más ancha que alta, 0 (x) si no.
+func _cross_axis() -> int:
+	return 1 if size.y <= size.x else 0
+
+
+## Puentes que van de un lado al otro de la franja (los que no llegan son repisas).
+func _spanning_bridges() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var axis: int = _cross_axis()
+	var center := Vector2(global_position.x, global_position.z)
+	for bridge: Rect2 in bridges:
+		if bridge.position[axis] <= center[axis] - size[axis] * 0.5 + 0.1 \
+				and bridge.end[axis] >= center[axis] + size[axis] * 0.5 - 0.1:
+			out.append(bridge)
+	return out
+
+
+## Tapado para caminar: adentro (con margen) y fuera de los puentes (lejos de sus bordes).
+func _nav_blocked(point: Vector3) -> bool:
+	var local := Vector2(point.x - global_position.x, point.z - global_position.z)
+	if radius > 0.0:
+		if local.length() > radius + RoomNav.MARGIN:
+			return false
+	elif absf(local.x) > size.x * 0.5 + RoomNav.MARGIN or absf(local.y) > size.y * 0.5 + RoomNav.MARGIN:
+		return false
+	for bridge: Rect2 in bridges:
+		if bridge.grow(-0.35).has_point(Vector2(point.x, point.z)):
+			return false
+	return true
+
+
+func avoid_direction(from: Vector3, dir: Vector3, prefer: float) -> Vector3:
+	if not RoomNav.path_blocked(from, dir, _nav_blocked):
+		return dir
+	if radius > 0.0:
+		return RoomNav.around_circle(from, dir, global_position, radius, prefer)
+	var spot := Vector2(from.x, from.z)
+	var center := Vector2(global_position.x, global_position.z)
+	var half: Vector2 = size * 0.5
+	var axis: int = _cross_axis()
+	var other: int = 1 - axis
+	# Arriba de un puente o una repisa: seguir por el puente, sin irse por los costados.
+	for bridge: Rect2 in bridges:
+		if bridge.grow(0.2).has_point(spot):
+			var forward: float = signf(dir[axis] if axis == 0 else dir.z)
+			if not _spanning_bridges().has(bridge):
+				# Repisa: salir por el lado que da a tierra firme.
+				forward = 1.0 if bridge.end[axis] > center[axis] + half[axis] else -1.0
+			elif forward == 0.0:
+				forward = prefer
+			var lateral: float = clampf(bridge.get_center()[other] - spot[other], -1.0, 1.0) * 0.8
+			var go := Vector2.ZERO
+			go[axis] = forward
+			go[other] = lateral
+			go = go.normalized()
+			return Vector3(go.x, 0.0, go.y)
+	var crossings: Array[Rect2] = _spanning_bridges()
+	if crossings.is_empty():
+		var slide: Vector2 = RoomNav.around_box(spot - center, Vector2(dir.x, dir.z), half, prefer)
+		return Vector3(slide.x, 0.0, slide.y)
+	# Ir hasta la entrada del puente que más convenga y cruzar por ahí.
+	var side: float = 1.0 if spot[axis] >= center[axis] else -1.0
+	var goal: Vector2 = spot + Vector2(dir.x, dir.z) * 12.0
+	var best_entry := Vector2.ZERO
+	var best_bridge := Rect2()
+	var best_cost: float = INF
+	for bridge: Rect2 in crossings:
+		var entry := Vector2.ZERO
+		entry[other] = bridge.get_center()[other]
+		entry[axis] = center[axis] + side * (half[axis] + 1.0)
+		var exit := entry
+		exit[axis] = center[axis] - side * (half[axis] + 1.0)
+		var cost: float = spot.distance_to(entry) + exit.distance_to(goal)
+		if cost < best_cost:
+			best_cost = cost
+			best_entry = entry
+			best_bridge = bridge
+	var lined_up: bool = absf(spot[other] - best_entry[other]) < best_bridge.size[other] * 0.5 - 0.5
+	if lined_up and absf(spot[axis] - center[axis]) <= half[axis] + 1.3:
+		var go := Vector2.ZERO
+		go[axis] = -side
+		go[other] = clampf(best_entry[other] - spot[other], -1.0, 1.0) * 0.8
+		go = go.normalized()
+		return Vector3(go.x, 0.0, go.y)
+	var to_entry: Vector2 = (best_entry - spot).normalized()
+	return Vector3(to_entry.x, 0.0, to_entry.y)
 
 
 ## ¿El punto está sobre la zona? (sin contar los puentes; para sacar el pasto).

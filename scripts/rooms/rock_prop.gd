@@ -14,6 +14,8 @@ const ROCK_MATERIAL: Material = preload("res://assets/materials/rock_material.tr
 
 
 func _ready() -> void:
+	if not Engine.is_editor_hint():
+		add_to_group(RoomNav.GROUP)
 	collision_layer = 512
 	collision_mask = 0
 	_rebuild()
@@ -43,3 +45,8 @@ func _rebuild() -> void:
 	shape.position.y = size.y * 0.3
 	shape.set_meta(&"generated", true)
 	add_child(shape)
+
+
+## Para que los enemigos la rodeen en vez de quedarse empujando (RoomNav).
+func avoid_direction(from: Vector3, dir: Vector3, prefer: float) -> Vector3:
+	return RoomNav.avoid_box(self, Vector2(size.x, size.z) * 0.5, from, dir, prefer)

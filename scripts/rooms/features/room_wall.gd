@@ -17,6 +17,7 @@ const ROCK_MATERIAL: Material = preload("res://assets/materials/rock_material.tr
 
 
 func _ready() -> void:
+	add_to_group(RoomNav.GROUP)
 	collision_layer = 512
 	collision_mask = 0
 	var shape := CollisionShape3D.new()
@@ -127,3 +128,8 @@ func _logs(color: Color, pointed: bool) -> void:
 		if not pointed:
 			log.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))
 		add_child(log)
+
+
+## Para que los enemigos la rodeen en vez de quedarse empujando (RoomNav).
+func avoid_direction(from: Vector3, dir: Vector3, prefer: float) -> Vector3:
+	return RoomNav.avoid_box(self, Vector2(size.x, size.z) * 0.5, from, dir, prefer)
