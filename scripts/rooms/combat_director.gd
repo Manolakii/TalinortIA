@@ -372,8 +372,14 @@ static func _matches(id: StringName, prefer: StringName) -> bool:
 
 
 ## El ruido de la pelea despierta a los que duermen cerca (los Gronks del Abrevadero).
+## Al irse de la sala deja de escuchar los golpes (el laberinto y otros desafíos vienen después).
+func _exit_tree() -> void:
+	if Events.hit_landed.is_connected(_on_noise):
+		Events.hit_landed.disconnect(_on_noise)
+
+
 func _on_noise(_info: DamageInfo, target: Node3D) -> void:
-	if not is_instance_valid(target):
+	if not is_inside_tree() or not is_instance_valid(target):
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
