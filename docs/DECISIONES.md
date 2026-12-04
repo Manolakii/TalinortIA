@@ -445,3 +445,7 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 - Los huecos de habilidad con ícono ya no muestran el nombre abajo: son nombres largos, ocupan lugar y el grupo no los quiere. El número de cooldown y el "¡Lista!" siguen encima del ícono.
 - El marco del panel se dibuja al 72% (`HudThemes.BG_OPACITY`) para que se vea el juego detrás; retrato, barras e íconos siguen opacos.
 - Champaka: el nombre y las monedas bajan (`"top": 34` en su tema) para no taparse con los hongos del marco.
+- Mismo formato para todos los paneles con arte, como los diseños del grupo: retrato en el aro arriba a la izquierda, nombre y oro, barras más gruesas (vida 32 px, propia 26 px) y abajo los 4 íconos del mismo tamaño a lo ancho del panel (antes iban chiquitos al lado de las barras). Panel de 440×270; las medidas comunes están en `HudThemes`.
+- El marco se estira entero (antes era un nine-patch que lo deformaba); en Champaka y Tali, que traen el hueco del retrato dibujado, el aro se pone justo encima del hueco (`"hole"` y `"ring_inner"` medidos en las imágenes).
+- La definitiva se distingue con su marco propio y un brillo del color del personaje, que late cuando está lista.
+- Los íconos se recortan un 5% de borde (algunos traían su propio marquito) y el nombre largo achica la letra hasta entrar. Se limpiaron restos del fondo magenta en el marco de Champaka.

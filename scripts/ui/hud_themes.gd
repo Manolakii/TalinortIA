@@ -5,38 +5,51 @@ class_name HudThemes
 ## propia), hueco de habilidad (normal y listo), moneda y 4 íconos (golpe común, habilidad,
 ## esquiva, definitiva). Tali tiene dos: Normal y Furia (cambia solo).
 ## Los personajes sin tema (todavía sin arte) usan el panel de siempre.
+##
+## Todos los paneles van con el mismo formato, como los diseños del grupo (2026-12-03): retrato en
+## el aro arriba a la izquierda, nombre y oro, barras de vida y propia, y abajo los 4 íconos del
+## mismo tamaño a lo ancho; la definitiva lleva un brillo del color del personaje.
 
 const DIR := "res://assets/ui/hud/%s/"
-## Tamaño del panel con arte en pantalla.
-const PANEL_SIZE := Vector2(462, 225)
+## Tamaño del panel con arte en pantalla (más o menos la proporción de los marcos dibujados).
+const PANEL_SIZE := Vector2(440, 270)
 ## Cuánto se ve el marco del panel (1 = opaco): el juego se ve detrás; retrato, barras e íconos van opacos.
 const BG_OPACITY := 0.72
+## Formato común, en px del panel: centro y radio del retrato (si el marco no trae el hueco dibujado),
+## alto de las barras, dónde empiezan los íconos, margen a los costados y separación entre íconos.
+const PORTRAIT_CENTER := Vector2(72, 72)
+const PORTRAIT_RADIUS := 46.0
+const HEALTH_HEIGHT := 32.0
+const SPECIAL_HEIGHT := 26.0
+const SLOTS_TOP := 144.0
+const SIDE_MARGIN := 30.0
+const SLOT_GAP := 12.0
 
-## "margins": bordes del marco que no se estiran (izquierda, arriba, derecha, abajo, en px de la
-## imagen ya achicada). "hole": centro y radio del hueco del retrato si viene dibujado en el marco
-## (si no, el aro va arriba a la izquierda). "top": dónde empieza la columna de nombre y barras (18 si
-## no está; más abajo si el marco tiene adornos arriba, como los hongos de Champaka).
+## "ring_inner": centro y radio del círculo de adentro del aro (px de ring.png), para que el retrato
+## quede justo adentro. "hole": centro y radio del hueco del retrato si el marco lo trae dibujado
+## (px de panel.png); el aro se pone encima para taparlo. "top": dónde empieza la columna de nombre
+## y barras (18 si no está; más abajo si el marco tiene adornos arriba, como los hongos de Champaka).
 const THEMES: Dictionary = {
 	"champaka": {"bg": Color(0.22, 0.17, 0.11), "border": Color(0.36, 0.5, 0.24),
 			"glow": Color(0.35, 0.95, 0.75, 0.35), "title": Color(0.96, 0.9, 0.78),
 			"special": Color(0.5, 0.33, 0.18), "trough": Color(0.12, 0.08, 0.05), "basic": "Golpe",
-			"margins": [148, 155, 38, 35], "hole": [87, 92, 58], "top": 34.0},
+			"ring_inner": [152, 188, 105], "hole": [87, 94, 55], "top": 30.0},
 	"pipo": {"bg": Color(0.15, 0.16, 0.17), "border": Color(0.46, 0.42, 0.37),
 			"glow": Color(0.3, 0.9, 0.75, 0.25), "title": Color(0.92, 0.9, 0.85),
 			"special": Color(0.3, 0.68, 0.58), "trough": Color(0.08, 0.1, 0.1), "basic": "Bláster",
-			"margins": [27, 27, 27, 27]},
+			"ring_inner": [121, 108, 76]},
 	"agucci": {"bg": Color(0.08, 0.08, 0.11), "border": Color(0.24, 0.29, 0.52),
 			"glow": Color(0.9, 0.08, 0.12, 0.5), "title": Color(0.95, 0.9, 0.82),
 			"special": Color(0.62, 0.08, 0.12), "trough": Color(0.1, 0.03, 0.05), "basic": "Katana",
-			"margins": [24, 24, 24, 24]},
+			"ring_inner": [122, 113, 72]},
 	"tali": {"bg": Color(0.12, 0.14, 0.17), "border": Color(0.5, 0.38, 0.24),
 			"glow": Color(0.0, 0.0, 0.0, 0.0), "title": Color(0.95, 0.9, 0.8),
 			"special": Color(0.78, 0.32, 0.12), "trough": Color(0.12, 0.06, 0.04), "basic": "Piedrazo",
-			"margins": [139, 135, 30, 33], "hole": [76, 77, 59]},
+			"ring_inner": [102, 102, 72], "hole": [77, 72, 49]},
 	"tali_furia": {"bg": Color(0.11, 0.09, 0.09), "border": Color(0.5, 0.16, 0.1),
 			"glow": Color(0.95, 0.22, 0.1, 0.5), "title": Color(0.98, 0.88, 0.78),
 			"special": Color(0.9, 0.22, 0.12), "trough": Color(0.15, 0.04, 0.03), "basic": "Zarpazos",
-			"margins": [24, 24, 24, 24]},
+			"ring_inner": [125, 124, 87]},
 }
 
 static var _textures: Dictionary = {}
