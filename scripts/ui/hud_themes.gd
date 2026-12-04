@@ -9,15 +9,18 @@ class_name HudThemes
 const DIR := "res://assets/ui/hud/%s/"
 ## Tamaño del panel con arte en pantalla.
 const PANEL_SIZE := Vector2(462, 225)
+## Cuánto se ve el marco del panel (1 = opaco): el juego se ve detrás; retrato, barras e íconos van opacos.
+const BG_OPACITY := 0.72
 
 ## "margins": bordes del marco que no se estiran (izquierda, arriba, derecha, abajo, en px de la
 ## imagen ya achicada). "hole": centro y radio del hueco del retrato si viene dibujado en el marco
-## (si no, el aro va arriba a la izquierda).
+## (si no, el aro va arriba a la izquierda). "top": dónde empieza la columna de nombre y barras (18 si
+## no está; más abajo si el marco tiene adornos arriba, como los hongos de Champaka).
 const THEMES: Dictionary = {
 	"champaka": {"bg": Color(0.22, 0.17, 0.11), "border": Color(0.36, 0.5, 0.24),
 			"glow": Color(0.35, 0.95, 0.75, 0.35), "title": Color(0.96, 0.9, 0.78),
 			"special": Color(0.5, 0.33, 0.18), "trough": Color(0.12, 0.08, 0.05), "basic": "Golpe",
-			"margins": [148, 155, 38, 35], "hole": [87, 92, 58]},
+			"margins": [148, 155, 38, 35], "hole": [87, 92, 58], "top": 34.0},
 	"pipo": {"bg": Color(0.15, 0.16, 0.17), "border": Color(0.46, 0.42, 0.37),
 			"glow": Color(0.3, 0.9, 0.75, 0.25), "title": Color(0.92, 0.9, 0.85),
 			"special": Color(0.3, 0.68, 0.58), "trough": Color(0.08, 0.1, 0.1), "basic": "Bláster",

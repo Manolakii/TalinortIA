@@ -22,7 +22,7 @@ class AbilitySlot:
 	var ratio: float = 0.0
 	var text: String = ""
 	var accent: Color = Color.WHITE
-	## Con ícono (paneles con arte): cuadrado con la imagen y el nombre abajo.
+	## Con ícono (paneles con arte): cuadrado con la imagen, sin el nombre (el grupo no lo quiere).
 	var icon: Texture2D
 	var frame: Color = Color(0.3, 0.3, 0.32)
 	var glow: bool = false
@@ -66,10 +66,6 @@ class AbilitySlot:
 			draw_string_outline(font, Vector2(0, side * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, side, 22, 6,
 					Color(0, 0, 0, 0.95))
 			draw_string(font, Vector2(0, side * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, side, 22, Color.WHITE)
-		draw_string_outline(font, Vector2(0, side + 16), slot_name, HORIZONTAL_ALIGNMENT_CENTER, side, 13, 4,
-				Color(0, 0, 0, 0.9))
-		draw_string(font, Vector2(0, side + 16), slot_name, HORIZONTAL_ALIGNMENT_CENTER, side, 13,
-				Color(0.96, 0.92, 0.84))
 
 
 ## Barra con texto (vida, Furia, Hambre...). `marks` son rayitas (por ejemplo, el fin de la Lucidez).
@@ -448,11 +444,11 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	slots_row.add_theme_constant_override("separation", 6)
 	panel.column.add_child(slots_row)
 	panel.basic_slot = AbilitySlot.new()
-	panel.basic_slot.custom_minimum_size = Vector2(58, 76)
+	panel.basic_slot.custom_minimum_size = Vector2(58, 60)
 	slots_row.add_child(panel.basic_slot)
 	for i: int in 3:
 		var slot := AbilitySlot.new()
-		slot.custom_minimum_size = Vector2(58, 76)
+		slot.custom_minimum_size = Vector2(58, 60)
 		slot.glow = i == 2
 		slots_row.add_child(slot)
 		panel.slots.append(slot)
@@ -479,6 +475,8 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 	panel.name_label.add_theme_color_override("font_color", theme["title"])
 	var margins: Array = theme["margins"]
 	panel.background.texture = HudThemes.piece(state, "panel")
+	# El marco se ve semitransparente (se ve el juego detrás); retrato, barras e íconos, opacos.
+	panel.background.self_modulate.a = HudThemes.BG_OPACITY
 	panel.background.patch_margin_left = margins[0]
 	panel.background.patch_margin_top = margins[1]
 	panel.background.patch_margin_right = margins[2]
@@ -502,8 +500,9 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 	panel.ring.position = Vector2(-radius, -radius) * 0.08
 	panel.ring.size = panel.holder.size * 1.08
 	var left: float = center.x + radius + 10.0
-	panel.column.position = Vector2(left, 18.0)
-	panel.column.size = Vector2(size.x - left - 22.0, size.y - 36.0)
+	var top: float = theme.get("top", 18.0)
+	panel.column.position = Vector2(left, top)
+	panel.column.size = Vector2(size.x - left - 22.0, size.y - top - 18.0)
 	panel.coin.texture = HudThemes.piece(state, "coin")
 	for bar: Bar in [panel.health, panel.special]:
 		bar.trough = theme["trough"]

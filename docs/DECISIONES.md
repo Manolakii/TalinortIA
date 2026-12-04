@@ -439,3 +439,9 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 **Enemigos que no se tiran al vacío ni se traban (pedido del grupo, 2026-12-03)**
 - Los enemigos miran unos 2 m hacia adelante: si van a pisar un agujero o agua, lo rodean; si hay que cruzar un río o un barranco, van hasta el puente que más les conviene y cruzan por ahí. A las paredes y rocas las rodean por la esquina en vez de quedarse empujando (`scripts/rooms/room_nav.gd`).
 - Al vacío solo se caen si los empujás (un golpe con empuje, una estampida): tirarlos sigue siendo una jugada válida.
+
+## 2026-12-03 — Ajustes al HUD con piezas del grupo
+
+- Los huecos de habilidad con ícono ya no muestran el nombre abajo: son nombres largos, ocupan lugar y el grupo no los quiere. El número de cooldown y el "¡Lista!" siguen encima del ícono.
+- El marco del panel se dibuja al 72% (`HudThemes.BG_OPACITY`) para que se vea el juego detrás; retrato, barras e íconos siguen opacos.
+- Champaka: el nombre y las monedas bajan (`"top": 34` en su tema) para no taparse con los hongos del marco.
