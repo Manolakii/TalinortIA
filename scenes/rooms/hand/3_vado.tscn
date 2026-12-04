@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/rooms/room_template.gd" id="1_phhhc"]
+[ext_resource type="Script" path="res://scripts/rooms/features/room_zone.gd" id="2_22oq0"]
+[ext_resource type="Script" path="res://scripts/rooms/features/room_event_feature.gd" id="3_37d3c"]
+[ext_resource type="Script" path="res://scripts/rooms/features/room_wall.gd" id="4_mmdu8"]
+[ext_resource type="Script" path="res://scripts/rooms/room_post.gd" id="5_l3xf8"]
+
+[node name="RoomTemplate" type="Node3D" unique_id=1838491112]
+script = ExtResource("1_phhhc")
+template_name = "Vado con troncos"
+hand_made = true
+
+[node name="Rocks" type="Node3D" parent="." unique_id=2092484317]
+
+[node name="Features" type="Node3D" parent="." unique_id=805684597]
+
+[node name="Node3D" type="Node3D" parent="Features" unique_id=904823520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("2_22oq0")
+kind = &"ford"
+size = Vector2(47.2, 8)
+
+[node name="Node3D2" type="Node3D" parent="Features" unique_id=511492589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("3_37d3c")
+kind = &"logs"
+river = Rect2(-23.6, -5, 47.2, 8)
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Features" unique_id=1524518509]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 9)
+script = ExtResource("4_mmdu8")
+style = &"tree"
+size = Vector3(1.4, 4, 1.4)
+
+[node name="StaticBody3D2" type="StaticBody3D" parent="Features" unique_id=1162373539]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 10)
+script = ExtResource("4_mmdu8")
+style = &"tree"
+size = Vector3(1.4, 4, 1.4)
+
+[node name="Posts" type="Node3D" parent="." unique_id=1160520678]
+
+[node name="Marker3D" type="Marker3D" parent="Posts" unique_id=1563856645]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -9)
+script = ExtResource("5_l3xf8")
+prefer = &"melee"
+
+[node name="Marker3D2" type="Marker3D" parent="Posts" unique_id=839693155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -9)
+script = ExtResource("5_l3xf8")
+kind = &"perch"
+prefer = &"ranged"
+
+[node name="Marker3D3" type="Marker3D" parent="Posts" unique_id=2061696929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 6)
+script = ExtResource("5_l3xf8")
+kind = &"guard"
+size = 2
+
+[node name="Arrivals" type="Node3D" parent="." unique_id=1955613158]
+
+[node name="Marker3D" type="Marker3D" parent="Arrivals" unique_id=950480074]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, -6)
+
+[node name="Marker3D2" type="Marker3D" parent="Arrivals" unique_id=1463541491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0, -6)
+
+[node name="Marker3D3" type="Marker3D" parent="Arrivals" unique_id=246769724]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -15)
+
+[node name="Marker3D4" type="Marker3D" parent="Arrivals" unique_id=2080878759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -15)
+
+[node name="VaseSpots" type="Node3D" parent="." unique_id=1993799578]
+
+[node name="Marker3D" type="Marker3D" parent="VaseSpots" unique_id=991782053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 13)
+
+[node name="Marker3D2" type="Marker3D" parent="VaseSpots" unique_id=1146495761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 13)
+
+[node name="Marker3D3" type="Marker3D" parent="VaseSpots" unique_id=1523638221]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -13)
+
+[node name="Marker3D4" type="Marker3D" parent="VaseSpots" unique_id=860526427]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -13)
+
+[node name="Marker3D5" type="Marker3D" parent="VaseSpots" unique_id=2052007527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 6)
+
+[node name="Marker3D6" type="Marker3D" parent="VaseSpots" unique_id=1937548810]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -9)
+
+[node name="FeatureSpots" type="Node3D" parent="." unique_id=364012848]
+
+[node name="Marker3D" type="Marker3D" parent="FeatureSpots" unique_id=630796832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 12)
+
+[node name="Marker3D2" type="Marker3D" parent="FeatureSpots" unique_id=953513344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 12)
+
+[node name="Marker3D3" type="Marker3D" parent="FeatureSpots" unique_id=1256990452]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -12)
+
+[node name="Marker3D4" type="Marker3D" parent="FeatureSpots" unique_id=946625460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -12)

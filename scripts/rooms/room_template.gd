@@ -7,8 +7,52 @@ extends Node3D
 ##   FeatureSpots: lugares para eventos (jaulas, cofres sospechosos). Al menos 4.
 ##   RiddleSpot: el cartel del acertijo de Pipo.
 ## Los jugadores entran por el sur y las puertas aparecen en el norte: dejar libre esa franja.
+## Salas hechas a mano (estilo Hades, 2026-12-03), además:
+##   Posts: RoomPost, dónde espera cada grupo de la primera tanda.
+##   Arrivals: Marker3D por donde entran los refuerzos.
+##   y zonas, paredes, cosas y eventos (scripts/rooms/features).
 
 @export var template_name: String = ""
+## Sala hecha a mano (tools/rooms/generar_salas.gd): la decoración no le agrega cosas adentro.
+@export var hand_made: bool = false
+
+
+func posts() -> Array[RoomPost]:
+	var result: Array[RoomPost] = []
+	var parent: Node = get_node_or_null(^"Posts")
+	if parent != null:
+		for child: Node in parent.get_children():
+			if child is RoomPost:
+				result.append(child)
+	return result
+
+
+func arrival_spots() -> Array[Vector3]:
+	return _markers(&"Arrivals")
+
+
+## Cosas que reaccionan a la pelea (torre que se cae, refugiados...).
+func room_events() -> Array[RoomEventFeature]:
+	var result: Array[RoomEventFeature] = []
+	for node: Node in find_children("*", "RoomEventFeature", true, false):
+		result.append(node)
+	return result
+
+
+func watch_trees() -> Array[RoomProp]:
+	var result: Array[RoomProp] = []
+	for node: Node in find_children("*", "RoomProp", true, false):
+		if (node as RoomProp).kind == &"watch_tree":
+			result.append(node)
+	return result
+
+
+## Premio extra de la sala (refugiados a salvo).
+func bonus_earned() -> bool:
+	for feature: RoomEventFeature in room_events():
+		if feature.bonus_earned():
+			return true
+	return false
 
 
 func vase_spots() -> Array[Vector3]:

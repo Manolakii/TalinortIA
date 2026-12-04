@@ -14,6 +14,20 @@ extends Resource
 @export var boss_scenario_name: String = "1-4 · Gronk Gigante"
 ## Plantillas de sala: escenas con rocas y lugares para vasijas, cofres y eventos.
 @export var templates: Array[PackedScene] = []
+## Salas hechas a mano de cada escenario (estilo Hades, elegidas por el grupo el 2026-12-03), para
+## las salas de pelea (combate, élite y aguante). Los desafíos y el resto usan las de arriba.
+@export var combat_rooms_1: Array[PackedScene] = []
+@export var combat_rooms_2: Array[PackedScene] = []
+@export var combat_rooms_3: Array[PackedScene] = []
+
+
+## Salas hechas a mano para este escenario (vacío si no hay).
+func combat_rooms(scenario: int) -> Array[PackedScene]:
+	match scenario:
+		0: return combat_rooms_1
+		1: return combat_rooms_2
+		2: return combat_rooms_3
+	return []
 
 @export_group("Puertas y premios")
 ## Qué hay detrás de una puerta (sorpresa), en el orden de RoomKind.Type: Combate, Élite,

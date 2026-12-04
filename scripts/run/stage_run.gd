@@ -145,7 +145,7 @@ func build_room(type: int) -> void:
 	_room_root.name = "Room"
 	add_child(_room_root)
 	var rng: RandomNumberGenerator = RunState.room_rng(&"layout")
-	template = config.templates[rng.randi_range(0, config.templates.size() - 1)].instantiate()
+	template = _pick_template(type, rng).instantiate()
 	_room_root.add_child(template)
 	_place_players()
 	# Reliquias que actúan al empezar cada sala (Trago Bamba).
@@ -255,6 +255,24 @@ func build_room(type: int) -> void:
 		show_banner("", 0.0)
 
 
+## Las salas de pelea usan las hechas a mano del escenario (sin repetir la última); el resto,
+## las plantillas de siempre.
+var _last_room_path: String = ""
+
+
+func _pick_template(type: int, rng: RandomNumberGenerator) -> PackedScene:
+	var hand: Array[PackedScene] = config.combat_rooms(RunState.scenario)
+	if not in_challenge and type in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL] \
+			and not hand.is_empty():
+		var options: Array[PackedScene] = hand.filter(func(s: PackedScene) -> bool: return s.resource_path != _last_room_path)
+		if options.is_empty():
+			options = hand
+		var chosen: PackedScene = options[rng.randi_range(0, options.size() - 1)]
+		_last_room_path = chosen.resource_path
+		return chosen
+	return config.templates[rng.randi_range(0, config.templates.size() - 1)]
+
+
 func _place_players() -> void:
 	for player: PlayerCharacter in players:
 		if not is_instance_valid(player):
@@ -289,7 +307,7 @@ func _decorate(type: int, free_spots: Array[Vector3]) -> void:
 	avoid.append(template.chest_spot())
 	avoid.append_array(template.feature_spots())
 	var scenario: int = 2 if type == RoomKind.Type.BOSS else RunState.scenario
-	decor.decorate(scenario, RunState.room_rng(&"decor"), avoid, type == RoomKind.Type.BOSS)
+	decor.decorate(scenario, RunState.room_rng(&"decor"), avoid, type == RoomKind.Type.BOSS or template.hand_made)
 
 
 ## Dificultad del escenario actual para todos los enemigos que aparezcan en esta sala.
@@ -313,6 +331,7 @@ func _start_director(waves: RoomWaves) -> void:
 	director = CombatDirector.new()
 	director.name = "CombatDirector"
 	director.waves = waves
+	director.template = template
 	director.count_multiplier = 1.0 + config.count_bonus_per_scenario * RunState.scenario
 	_room_root.add_child(director)
 	director.room_cleared.connect(_on_combat_cleared)
@@ -372,7 +391,11 @@ func _on_combat_cleared() -> void:
 		RoomKind.Type.PRISONERS:
 			(_event as PrisonerEvent).finish_combat()
 		_:
-			_room_done()
+			# Salas hechas a mano con premio extra (refugiados a salvo).
+			var bonus: bool = template != null and template.bonus_earned()
+			if bonus:
+				show_banner("¡Salvaron a todos los refugiados! Objeto extra.", 4.0)
+			_room_done(false, bonus)
 
 
 # --- Terminar la sala: premios y puertas ---

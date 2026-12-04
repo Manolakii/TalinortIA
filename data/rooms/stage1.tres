@@ -16,6 +16,25 @@
 [ext_resource type="Resource" path="res://data/rooms/stage1_survival.tres" id="survival"]
 [ext_resource type="Resource" path="res://data/rooms/stage1_prisoners.tres" id="13"]
 [ext_resource type="Script" path="res://scripts/data/light_preset.gd" id="lp"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_abrevadero.tscn" id="hand1"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_pastizal.tscn" id="hand2"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_arroyo.tscn" id="hand3"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_piedras.tscn" id="hand4"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_lodazal.tscn" id="hand5"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_carreta.tscn" id="hand6"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_plaza.tscn" id="hand7"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_calle.tscn" id="hand8"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_torre.tscn" id="hand9"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_campamento.tscn" id="hand10"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_pozo.tscn" id="hand11"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_estatua.tscn" id="hand12"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_vigias.tscn" id="hand13"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_sendero.tscn" id="hand14"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_barranco.tscn" id="hand15"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_vado.tscn" id="hand16"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_refugio.tscn" id="hand17"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_hongos.tscn" id="hand18"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_lianas.tscn" id="hand19"]
 
 [sub_resource type="Resource" id="light_0"]
 script = ExtResource("lp")
@@ -71,6 +90,9 @@ scenario_lights = Array[ExtResource("lp")]([SubResource("light_0"), SubResource(
 boss_light = SubResource("light_boss")
 boss_scenario_name = "1-4 · Gronk Gigante"
 templates = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+combat_rooms_1 = Array[PackedScene]([ExtResource("hand1"), ExtResource("hand2"), ExtResource("hand3"), ExtResource("hand4"), ExtResource("hand5"), ExtResource("hand6")])
+combat_rooms_2 = Array[PackedScene]([ExtResource("hand7"), ExtResource("hand8"), ExtResource("hand9"), ExtResource("hand10"), ExtResource("hand11"), ExtResource("hand12")])
+combat_rooms_3 = Array[PackedScene]([ExtResource("hand13"), ExtResource("hand14"), ExtResource("hand15"), ExtResource("hand16"), ExtResource("hand17"), ExtResource("hand18"), ExtResource("hand19")])
 room_weights = Array[int]([50, 25, 0, 0, 0, 0, 0, 0, 0, 0, 25])
 reward_weights = Array[int]([0, 55, 45, 0])
 gold_reward = Vector2i(30, 42)

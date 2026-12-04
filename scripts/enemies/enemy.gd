@@ -110,6 +110,10 @@ func _physics_process(delta: float) -> void:
 	_age_time += delta
 	if asleep:
 		stop(delta)
+		# Dormido en un puesto: si un jugador le pasa muy cerca, se despierta.
+		if waiting and _player_within(SLEEPER_WAKE_RADIUS):
+			wake_up()
+			alert()
 		return
 	if waiting:
 		stop(delta)
@@ -463,6 +467,17 @@ func wake_up() -> void:
 	Dialogue.say("gronk_despierto" if enemy_id == &"gronk" else "cegados",
 			global_position + Vector3.UP * 3.0, Color(1.0, 0.6, 0.4))
 	woke_up.emit()
+
+
+const SLEEPER_WAKE_RADIUS := 3.5
+
+
+func _player_within(distance: float) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"players"):
+		var player := node as PlayerCharacter
+		if player != null and player.can_be_targeted_by_enemies() and flat_distance_to(player.global_position) <= distance:
+			return true
+	return false
 
 
 ## Esperando: si un jugador se acerca, se despierta.

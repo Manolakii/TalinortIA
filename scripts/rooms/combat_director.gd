@@ -11,6 +11,12 @@ enum Phase { WAITING, FIGHTING, CLEARED, FAILED }
 
 const SPAWN_GAP := 0.12
 
+## Dormidos: el ruido de la pelea a esta distancia los puede despertar (chance por golpe).
+const SLEEP_NOISE_RADIUS := 9.0
+const SLEEP_WAKE_CHANCE := 0.15
+## Árbol vigía: cuántos refuerzos llama.
+const ALARM_REINFORCEMENTS := 4
+
 var waves: RoomWaves
 var state: Phase = Phase.WAITING
 var wave_index: int = -1
@@ -38,6 +44,10 @@ var _gap: float = 0.0
 ## Salas estilo Hades: cuánto falta para que se despierte toda la primera tanda (-1 = nadie se
 ## despertó todavía).
 var _alert_all_left: float = -1.0
+## Sala hecha a mano (puestos y entradas de refuerzos), o null.
+var template: RoomTemplate
+## Tipos de la oleada actual (para los refuerzos que llaman los árboles vigías).
+var _wave_types: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -45,6 +55,10 @@ func _ready() -> void:
 	rng.seed = RunState.room_seed(&"director")
 	# La primera tanda ya está en la sala cuando entran.
 	_timer = 0.0 if waves.first_wave_waits else waves.wave_delay
+	Events.hit_landed.connect(_on_noise)
+	if template != null:
+		for tree: RoomProp in template.watch_trees():
+			tree.alarm.connect(_on_alarm)
 
 
 func _physics_process(delta: float) -> void:
@@ -182,7 +196,13 @@ func _start_wave(index: int) -> void:
 			_pending[0]["extra"] = true
 	_pending.shuffle()
 	_timer = 0.0
-	if index == 0 and waves.first_wave_waits:
+	_wave_types.clear()
+	for spec: Dictionary in _pending:
+		if not _wave_types.has(spec["id"]):
+			_wave_types.append(spec["id"])
+	if index == 0 and waves.first_wave_waits and template != null and not template.posts().is_empty():
+		_place_on_posts()
+	elif index == 0 and waves.first_wave_waits:
 		_place_camps()
 	elif waves.first_wave_waits:
 		for spec: Dictionary in _pending:
@@ -202,6 +222,8 @@ func _spawn(spec: Dictionary) -> void:
 	enemy.group_alert_radius = waves.group_alert_radius
 	if enemy.waiting:
 		enemy.alerted.connect(_on_first_alert)
+	if spec.get("sleep", false):
+		enemy.asleep = true
 	if spec["elite"]:
 		enemy.make_elite(Balance.difficulty.elite_affixes[RunState.difficulty], rng)
 		if not _bounty_given and _croco_in_team():
@@ -272,14 +294,119 @@ func _place_camps() -> void:
 	_pending.clear()
 
 
-## El primero que se despierta pone en marcha el reloj para el resto.
+## El primero que se despierta pone en marcha el reloj para el resto (y lo que pasa en la sala,
+## como la torre que se cae).
 func _on_first_alert() -> void:
 	if _alert_all_left < 0.0:
 		_alert_all_left = waves.alert_all_after
+		if template != null:
+			for feature: RoomEventFeature in template.room_events():
+				feature.on_first_alert()
 
 
-## Refuerzos: entran por un borde de la sala (arriba o los costados), lejos de los jugadores.
+## Sala hecha a mano: cada grupo va a su puesto. Los de distancia prefieren los puestos altos
+## (perch) y los Gronks los de dormir (sleep).
+func _place_on_posts() -> void:
+	var posts: Array[RoomPost] = template.posts()
+	var left: Array = _pending.duplicate()
+	_pending.clear()
+	var assigned: Array[Array] = []
+	for post: RoomPost in posts:
+		assigned.append([])
+	# Primero los que tienen preferencia.
+	for i: int in posts.size():
+		var post: RoomPost = posts[i]
+		if post.prefer == &"any":
+			continue
+		for spec: Variant in left.duplicate():
+			if assigned[i].size() >= post.size:
+				break
+			if _matches(spec["id"], post.prefer):
+				assigned[i].append(spec)
+				left.erase(spec)
+	# Después el resto, llenando los puestos en orden (si sobran, vuelven a empezar).
+	var round: int = 0
+	while not left.is_empty() and round < 6:
+		for i: int in posts.size():
+			if left.is_empty():
+				break
+			if assigned[i].size() < posts[i].size + round:
+				assigned[i].append(left.pop_front())
+		round += 1
+	for i: int in posts.size():
+		var post: RoomPost = posts[i]
+		var group: Array = assigned[i]
+		for k: int in group.size():
+			var spec: Dictionary = group[k]
+			var angle: float = TAU * k / maxf(group.size(), 1.0) + rng.randf_range(-0.3, 0.3)
+			var spot: Vector3 = post.global_position + Vector3(cos(angle), 0.0, sin(angle)) \
+					* (0.0 if group.size() == 1 else post.spread)
+			if _is_blocked(spot):
+				spot = post.global_position
+			spec["position"] = spot
+			var face: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(-post.facing_deg))
+			if post.kind == &"camp":
+				var to_center := Vector3(post.global_position.x - spot.x, 0.0, post.global_position.z - spot.z)
+				if to_center.length_squared() > 0.01:
+					face = to_center.normalized()
+			spec["facing"] = face
+			if post.kind == &"fight":
+				spec["waiting"] = false
+			else:
+				spec["waiting"] = true
+				spec["sleep"] = post.kind == &"sleep"
+			_spawn(spec)
+
+
+static func _matches(id: StringName, prefer: StringName) -> bool:
+	match prefer:
+		&"ranged":
+			return id in [&"hondero_cegado", &"tirador_agucci"]
+		&"gronk":
+			return id == &"gronk"
+		&"support":
+			return id == &"chaman_sombra"
+		&"melee":
+			return not (id in [&"hondero_cegado", &"tirador_agucci", &"gronk", &"chaman_sombra"])
+	return true
+
+
+## El ruido de la pelea despierta a los que duermen cerca (los Gronks del Abrevadero).
+func _on_noise(_info: DamageInfo, target: Node3D) -> void:
+	if not is_instance_valid(target):
+		return
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy.asleep and enemy.global_position.distance_to(target.global_position) <= SLEEP_NOISE_RADIUS \
+				and rng.randf() < SLEEP_WAKE_CHANCE:
+			enemy.wake_up()
+			enemy.alert()
+
+
+## Árbol vigía: grita y llegan refuerzos por las entradas de la sala.
+func _on_alarm() -> void:
+	var types: Array[StringName] = _wave_types if not _wave_types.is_empty() else [&"talinorteano_cegado"]
+	for i: int in ALARM_REINFORCEMENTS:
+		_pending.append({"id": types[rng.randi_range(0, types.size() - 1)], "elite": false, "edge": true, "extra": true})
+	Events.floating_text_requested.emit(_players_center() + Vector3.UP * 4.0, "¡Refuerzos!", Color(1.0, 0.6, 0.35))
+
+
+## Refuerzos: entran por las entradas de la sala hecha a mano, o por un borde (arriba o los
+## costados), lejos de los jugadores.
 func _edge_position() -> Vector3:
+	if template != null and not template.arrival_spots().is_empty():
+		var best_spot := Vector3.ZERO
+		var best_far: float = -1.0
+		for spot: Vector3 in template.arrival_spots():
+			var near: float = INF
+			for node: Node in get_tree().get_nodes_in_group(&"players"):
+				near = minf(near, spot.distance_to((node as Node3D).global_position))
+			# Un poco al azar para que no salgan todos del mismo lugar.
+			near += rng.randf_range(0.0, 6.0)
+			if near > best_far:
+				best_far = near
+				best_spot = spot
+		return best_spot
 	var half: Vector2 = waves.spawn_area * 0.5
 	var best := Vector3.ZERO
 	var best_distance: float = -1.0

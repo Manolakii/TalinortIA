@@ -551,6 +551,10 @@ func _update_range_visuals(delta: float) -> void:
 	_rings_material.set_shader_parameter("active_band", int(mode))
 	_rings.visible = _rings_strength > 0.01
 	var marked: Hurtbox = _lock_target if locked and is_instance_valid(_lock_target) else _aimed
+	# Al cambiar de sala, el que estaba apuntado ya no existe.
+	if marked != null and (not is_instance_valid(marked) or not marked.is_inside_tree()):
+		marked = null
+		_aimed = null
 	_marker.visible = marked != null and _rail_time <= 0.0
 	if _marker.visible:
 		_marker.global_position = marked.flat_position() + Vector3.UP * 0.06

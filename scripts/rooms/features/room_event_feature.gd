@@ -1,0 +1,201 @@
+class_name RoomEventFeature
+extends Node3D
+## Cosas que pasan durante la pelea en una sala hecha a mano (2026-12-03).
+##   tower: una torre inclinada que, un rato después de que empieza la pelea, se cae para el lado
+##          `fall_dir` (con aviso naranja). Pega a todos los que quedan abajo y deja escombros que
+##          parten la sala en dos.
+##   logs: troncos que bajan por el río (de izquierda a derecha o al revés) y empujan a todo el que
+##         esté en el agua, enemigos incluidos.
+##   refugees: refugiados del General Pipo que los Agucci ya están atacando cuando entrás. Si
+##             sobreviven todos, la sala da un objeto de premio extra.
+
+const WARN_TIME := 1.5
+
+@export var kind: StringName = &"tower"
+## Torre: alto, hacia dónde cae (en el piso) y cuánto después de la primera alerta.
+@export var height: float = 9.0
+@export var fall_dir: Vector3 = Vector3.RIGHT
+@export var fall_delay: float = 8.0
+@export var fall_damage_players: float = 25.0
+@export var fall_damage_enemies: float = 90.0
+## Troncos: franja del río (rectángulo en coordenadas de la sala) y cada cuánto baja uno.
+@export var river: Rect2 = Rect2(-23, -3, 46, 6)
+@export var log_interval: float = 3.2
+@export var log_speed: float = 7.0
+## Refugiados: cuántos y su vida.
+@export var refugees: int = 4
+@export var refugee_health: float = 70.0
+
+var _timer: float = -1.0
+var _fallen: bool = false
+var _tower: Node3D
+var _logs: Array[Dictionary] = []
+var _log_timer: float = 1.0
+var _refugees: Array[Combatant] = []
+
+
+func _ready() -> void:
+	add_to_group(&"room_events")
+	match kind:
+		&"tower":
+			_build_tower()
+		&"refugees":
+			_spawn_refugees.call_deferred()
+
+
+## Lo llama el director cuando se despierta el primer enemigo.
+func on_first_alert() -> void:
+	if kind == &"tower" and _timer < 0.0 and not _fallen:
+		_timer = fall_delay
+
+
+## ¿Ganaron el premio extra? (refugiados: todos vivos).
+func bonus_earned() -> bool:
+	if kind != &"refugees":
+		return false
+	for refugee: Combatant in _refugees:
+		if not is_instance_valid(refugee) or refugee.health.is_dead:
+			return false
+	return not _refugees.is_empty()
+
+
+func _physics_process(delta: float) -> void:
+	match kind:
+		&"tower":
+			if _timer > 0.0:
+				_timer -= delta
+				if _timer <= 0.0:
+					_warn_fall()
+		&"logs":
+			_tick_logs(delta)
+
+
+# --- Torre que se cae ---
+
+func _build_tower() -> void:
+	_tower = Node3D.new()
+	add_child(_tower)
+	var body := StaticBody3D.new()
+	body.collision_layer = 512
+	body.collision_mask = 0
+	_tower.add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.6, height, 2.6)
+	shape.shape = box
+	shape.position.y = height * 0.5
+	body.add_child(shape)
+	var mesh := MeshInstance3D.new()
+	var block := BoxMesh.new()
+	block.size = Vector3(2.6, height, 2.6)
+	block.material = preload("res://assets/materials/rock_material.tres")
+	mesh.mesh = block
+	mesh.position.y = height * 0.5
+	_tower.add_child(mesh)
+	# Inclinada para el lado en que va a caer: se lee que está por venirse abajo.
+	var axis: Vector3 = Vector3.UP.cross(fall_dir.normalized()).normalized()
+	_tower.basis = Basis(axis, deg_to_rad(8.0))
+
+
+func _warn_fall() -> void:
+	var warning := Telegraph.new()
+	add_child(warning)
+	warning.global_position = Vector3(global_position.x, 0.0, global_position.z)
+	warning.rotation.y = atan2(-fall_dir.x, -fall_dir.z)
+	warning.show_rect(height, 3.4, WARN_TIME)
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 4.0, "¡Se viene abajo!", Color(1.0, 0.55, 0.3))
+	Sound.play("warning", -4.0)
+	var axis: Vector3 = Vector3.UP.cross(fall_dir.normalized()).normalized()
+	var tween: Tween = create_tween()
+	tween.tween_interval(WARN_TIME * 0.6)
+	tween.tween_property(_tower, "basis", Basis(axis, deg_to_rad(88.0)), WARN_TIME * 0.4).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void:
+		warning.queue_free()
+		_land())
+
+
+func _land() -> void:
+	_fallen = true
+	var from := Vector3(global_position.x, 0.0, global_position.z)
+	var to: Vector3 = from + fall_dir.normalized() * height
+	for team: DamageInfo.Team in [DamageInfo.Team.PLAYERS, DamageInfo.Team.ENEMIES]:
+		for hurtbox: Hurtbox in CombatQuery.in_line(get_tree(), team, from, to, 3.4):
+			var info := DamageInfo.new()
+			info.amount = fall_damage_players if team == DamageInfo.Team.PLAYERS else fall_damage_enemies
+			info.attacker_team = DamageInfo.Team.ENEMIES if team == DamageInfo.Team.PLAYERS else DamageInfo.Team.PLAYERS
+			var closest: Vector3 = Geometry3D.get_closest_point_to_segment(hurtbox.global_position, from, to)
+			info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1
+			info.knockback = 9.0
+			info.stun = 0.6
+			info.source = &"torre"
+			hurtbox.take_hit(info)
+	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
+	Sound.play("explosion", -2.0)
+	Fx.ring_burst(get_parent(), to, 3.0, Color(0.6, 0.55, 0.5), 0.5)
+	# Escombros: una pared baja a lo largo de donde cayó.
+	_tower.queue_free()
+	var rubble := RoomWall.new()
+	rubble.style = &"ruin"
+	var length: float = height
+	rubble.size = Vector3(length, 1.2, 2.0)
+	get_parent().add_child(rubble)
+	rubble.global_position = (from + to) * 0.5
+	rubble.rotation.y = atan2(-fall_dir.z, fall_dir.x)
+
+
+# --- Troncos en el río ---
+
+func _tick_logs(delta: float) -> void:
+	_log_timer -= delta
+	if _log_timer <= 0.0:
+		_log_timer = log_interval
+		_launch_log()
+	for i: int in range(_logs.size() - 1, -1, -1):
+		var entry: Dictionary = _logs[i]
+		var node: Node3D = entry["node"]
+		var dir: float = entry["dir"]
+		node.global_position.x += dir * log_speed * delta
+		var hit: Array = entry["hit"]
+		for team: DamageInfo.Team in [DamageInfo.Team.PLAYERS, DamageInfo.Team.ENEMIES]:
+			for hurtbox: Hurtbox in CombatQuery.in_circle(get_tree(), team, node.global_position, 1.3):
+				if hit.has(hurtbox.receiver) or (hurtbox.receiver is RoomProp):
+					continue
+				hit.append(hurtbox.receiver)
+				var info := DamageInfo.new()
+				info.amount = 10.0 if team == DamageInfo.Team.PLAYERS else 25.0
+				info.attacker_team = DamageInfo.Team.ENEMIES if team == DamageInfo.Team.PLAYERS else DamageInfo.Team.PLAYERS
+				info.origin = node.global_position - Vector3(dir, 0, 0)
+				info.knockback = 9.0
+				info.source = &"tronco"
+				hurtbox.take_hit(info)
+		if absf(node.global_position.x) > absf(river.position.x) + 6.0:
+			node.queue_free()
+			_logs.remove_at(i)
+
+
+func _launch_log() -> void:
+	var dir: float = 1.0 if randf() < 0.5 else -1.0
+	var z: float = randf_range(river.position.y + 1.0, river.end.y - 1.0)
+	var log := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.45
+	cyl.bottom_radius = 0.45
+	cyl.height = 3.2
+	log.mesh = cyl
+	log.material_override = Fx.flat_material(Color(0.38, 0.25, 0.13))
+	log.rotation.x = PI * 0.5
+	add_child(log)
+	log.global_position = Vector3(-dir * (absf(river.position.x) + 4.0), 0.35, z)
+	_logs.append({"node": log, "dir": dir, "hit": []})
+
+
+# --- Refugiados ---
+
+func _spawn_refugees() -> void:
+	for i: int in refugees:
+		var refugee := Refugee.new()
+		get_parent().add_child(refugee)
+		var angle: float = TAU * i / refugees
+		refugee.global_position = global_position + Vector3(cos(angle), 0, sin(angle)) * 2.2
+		refugee.setup(refugee_health)
+		_refugees.append(refugee)

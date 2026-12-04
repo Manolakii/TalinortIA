@@ -412,3 +412,21 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 **Gronks (pedido del grupo, 2026-12-03)**
 - Estampida: cada carril se avisa 1,2 s antes en el piso, en naranja y a todo lo largo del carril, para que se vea aunque la manada arranque fuera de cámara. Cambia el "sin aviso" de antes.
 - Gronk de cerca: si estás a 3,4 m o menos, alterna un garrotazo en abanico (80% del daño) y un pisotón alrededor (100% y aturde 0,4 s). Avisa 0,6 s antes y espera 1,4 s entre golpes. Los números son míos; están en `data/enemies/gronk.tres`.
+
+**Salas hechas a mano del Stage 1 (elegidas por el grupo, 2026-12-03)**
+- 19 salas, en `scenes/rooms/hand/`. Las arma `tools/rooms/generar_salas.gd`: para cambiar una sala, se cambia su descripción ahí y se vuelve a correr. Sirven para las salas de pelea (combate, élite y aguante); los desafíos y el resto siguen con las plantillas de siempre. No se repite la misma sala dos veces seguidas.
+  - 1-1: Abrevadero Gronk, Pastizal alto, Paso del arroyo, Piedras paradas, Lodazal, Carreta saqueada.
+  - 1-2: Plaza derrumbada, Calle en L, Torre que se cae, Campamento Agucci, Pozo sin fondo, Estatua del Líder Supremo.
+  - 1-3: Árboles vigías, Sendero del Bosque, Barranco del puente, Vado con troncos, Refugio de Pipo, Hongos explosivos, Puente de lianas.
+- Cada sala tiene puestos marcados a mano (acampando, de guardia, dormidos, escondidos, arriba o ya peleando). Los de distancia van a los puestos de arriba, los Gronks a los de dormir y el Chamán al de apoyo. Qué enemigos salen lo siguen decidiendo las oleadas del escenario.
+- Lo que tuve que decidir yo (son bloqueos para probar; las formas y los números se ajustan jugando):
+  - Vacío: los enemigos que caen mueren. Los jugadores vuelven al último lugar seguro con 12% de daño, y esquivando se pasa por arriba.
+  - Agua honda: no se cruza (solo por los puentes). Agua baja y barro: frenan.
+  - Pasto alto: esconde a los que esperan hasta que alguien se acerca a 4,5 m.
+  - Hongos explosivos: 60 de daño a los enemigos y 30 a los jugadores, en 3,5 m. Explotan en cadena.
+  - Árbol vigía: si te ve 1,6 s a 7,5 m, llama 4 refuerzos. Se rompe con 4 golpes.
+  - Torre: se cae 8 s después de que empieza la pelea (aviso de 1,5 s): 25 de daño a los jugadores y 90 a los enemigos. Deja escombros.
+  - Troncos del vado: uno cada 3,2 s; empujan y pegan 10 a los jugadores y 25 a los enemigos.
+  - Refugiados: 4 con 70 de vida. Si se salvan todos, la sala da un objeto extra.
+  - Gronks dormidos: el ruido de la pelea a 9 m los puede despertar (15% por golpe), igual que pasarles a menos de 3,5 m.
+- Fotos desde arriba en `docs/referencias/salas_2026-12-03/`.
