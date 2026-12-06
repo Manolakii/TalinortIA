@@ -461,4 +461,4 @@ A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y d
 - Las animaciones se llaman como las de los otros personajes, con mayúscula: `Idle`, `Talk`, `Offer`, `Deal`, `React`. `Offer` se queda con la mano estirada 1,5 s (`offer_hold`) antes de volver al loop.
 - Va en varias mallas (como pedía el brief) en vez de una sola como los personajes jugables. Se simplificó a unos 58.000 triángulos, como los demás; las manos están simplificadas (dedos gruesos).
 - Mide 0,6 de Tali sin contar las orejas (1,11 m en Blender, unos 1,2 m en el juego con la misma escala de 1,085).
-- Todavía no está puesto en el hub: iría en `_build_market()` de `scripts/hub/birig_bamba.gd`, en lugar del placeholder actual. Espera el visto bueno del grupo.
+- Ya está en el hub, en el puesto del mercado en lugar del placeholder, mirando hacia donde llegan los jugadores. Charla con Talk, al abrir la tienda ofrece (Offer), al vender cierra el trato (Deal) y si no te alcanza la plata se ofende (React). El cartel de "Hablar con Yole" se subió a 3,6 m para que no le tape la cabeza.

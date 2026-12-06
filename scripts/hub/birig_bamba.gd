@@ -12,11 +12,13 @@ const WOOD := Color(0.36, 0.24, 0.15)
 const ENTRY_SPOTS: Array[Vector3] = [Vector3(-1.5, 0, 9.5), Vector3(1.5, 0, 9.5),
 		Vector3(-1.5, 0, 11.5), Vector3(1.5, 0, 11.5)]
 const BEAT := 0.6
+const YOLE_SCENE: PackedScene = preload("res://scenes/hub/yole_sajor.tscn")
 
 var _result_screen: CanvasLayer
 var _beat_nodes: Array[Node3D] = []
 var _beat_timer: float = 0.0
 var _ship: HubInteractable
+var _yole: YoleSajor
 
 
 func _ready() -> void:
@@ -81,6 +83,12 @@ func _open_shop(by: PlayerCharacter) -> void:
 	var shop := ShopPanel.new()
 	add_child(shop)
 	shop.open(by, players.find(by), players.size())
+	# Yole acompaña: ofrece al abrir, cierra el trato al vender, se ofende si no alcanza la plata.
+	if _yole != null:
+		_yole.offer()
+		shop.bought.connect(_yole.deal)
+		shop.cant_afford.connect(_yole.react)
+		shop.closed.connect(_yole.idle)
 
 
 func _talk(by: PlayerCharacter, npc_id: String, spot: HubInteractable) -> void:
@@ -91,8 +99,12 @@ func _talk(by: PlayerCharacter, npc_id: String, spot: HubInteractable) -> void:
 	var box := DialogueBox.new()
 	add_child(box)
 	box.start(by, talk)
+	if npc_id == "yole" and _yole != null:
+		_yole.talk()
 	box.finished.connect(func() -> void:
 		spot.busy = false
+		if npc_id == "yole" and _yole != null:
+			_yole.idle()
 		if npc_id == "yole":
 			_open_shop(by))
 
@@ -204,36 +216,16 @@ func _build_market() -> void:
 	sign.position = center + Vector3(0, 3.4, 0)
 	add_child(sign)
 	_light(center + Vector3(0, 2.2, 1.5), NEON_CYAN, 2.5, 8.0)
-	# Yole Sajor: mapache (placeholder) con antifaz y cola rayada.
-	var yole := Node3D.new()
-	yole.position = center + Vector3(0, 0, -0.3)
-	add_child(yole)
-	var body := _capsule_at(yole, Vector3.ZERO, Color(0.55, 0.55, 0.6), 0.42, 1.4)
-	_beat_nodes.append(body)
-	var mask := MeshInstance3D.new()
-	var band := CylinderMesh.new()
-	band.top_radius = 0.44
-	band.bottom_radius = 0.44
-	band.height = 0.16
-	mask.mesh = band
-	mask.position.y = 1.15
-	mask.material_override = Fx.flat_material(Color(0.08, 0.08, 0.1))
-	yole.add_child(mask)
-	for k: int in 4:
-		var ring := MeshInstance3D.new()
-		var tail := CylinderMesh.new()
-		tail.top_radius = 0.14
-		tail.bottom_radius = 0.16
-		tail.height = 0.22
-		ring.mesh = tail
-		ring.rotation.x = 1.1
-		ring.position = Vector3(0, 0.35 + k * 0.08, 0.45 + k * 0.18)
-		ring.material_override = Fx.flat_material(Color(0.12, 0.12, 0.14) if k % 2 == 0 else Color(0.62, 0.62, 0.66))
-		yole.add_child(ring)
+	# Yole Sajor (modelo de prueba, 2026-12-06): mira hacia los jugadores, que llegan desde el sur.
+	_yole = YOLE_SCENE.instantiate()
+	_yole.position = center + Vector3(0, 0, -0.3)
+	_yole.rotation.y = PI
+	add_child(_yole)
 	var spot := HubInteractable.new()
 	spot.position = center + Vector3(0, 0, 1.0)
 	add_child(spot)
-	spot.setup("Hablar con Yole Sajor (E / X)", 2.6, 2.8)
+	# El cartel va por encima de la cabeza de Yole (más bajo lo tapaba, con la cámara de arriba).
+	spot.setup("Hablar con Yole Sajor (E / X)", 2.6, 3.6)
 	spot.used.connect(func(by: PlayerCharacter) -> void:
 		# La primera vez de la visita charla; después va directo a la tienda.
 		if RunState.shop_state.has(by.slot.index) and RunState.shop_state[by.slot.index].get("visit", -1) == RunState.visit:

@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Enter/E o A/X para comprar, Esc/B para irse.
 
 signal closed
+## Para que Yole acompañe en el hub: cierra el trato o se ofende.
+signal bought
+signal cant_afford
 
 const PANEL_WIDTH := 390.0
 const BG := Color(0.08, 0.07, 0.1, 0.95)
@@ -188,9 +191,11 @@ func _buy(row: Dictionary) -> void:
 	if RunState.get_gold(index) < row["price"]:
 		_say(Dialogue.line("yole_sin_plata"))
 		Sound.play("ui_error", 0.0, 0.0)
+		cant_afford.emit()
 		return
 	Sound.play("ui_confirm", 0.0, 0.0)
 	RunState.add_gold(index, -row["price"])
+	bought.emit()
 	if row["kind"] == &"box":
 		open_box()
 		_build_rows()
