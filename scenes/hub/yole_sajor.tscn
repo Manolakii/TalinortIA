@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hub/yole_sajor.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://dbbwxhoreien0" path="res://assets/models/characters/yole/yole_prueba.glb" id="2"]
+[ext_resource type="PackedScene" uid="uid://ni4pcbtl2f23" path="res://assets/models/characters/yole/yole_yuyos_prueba.glb" id="3"]
+
+[node name="YoleSajor" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1.085, 0, 0, 0, 1.085, 0, 0, 0, -1.085, 0, 0, 0)
+
+[node name="Yuyos" type="BoneAttachment3D" parent="Model/Yole_Esqueleto/Skeleton3D"]
+bone_name = "hand.L"
+
+[node name="Mesh" parent="Model/Yole_Esqueleto/Skeleton3D/Yuyos" instance=ExtResource("3")]

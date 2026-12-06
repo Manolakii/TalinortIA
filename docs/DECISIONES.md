@@ -449,3 +449,16 @@ Fuente: `docs/cambios_2026-12-03/` (las 5 hojas del Excel en `tablas.md` y el re
 - El marco se estira entero (antes era un nine-patch que lo deformaba); en Champaka y Tali, que traen el hueco del retrato dibujado, el aro se pone justo encima del hueco (`"hole"` y `"ring_inner"` medidos en las imágenes).
 - La definitiva se distingue con su marco propio y un brillo del color del personaje, que late cuando está lista.
 - Los íconos se recortan un 5% de borde (algunos traían su propio marquito) y el nombre largo achica la letra hasta entrar. Se limpiaron restos del fondo magenta en el marco de Champaka.
+
+## 2026-12-06 — Modelo de prueba de Yole Sajor (NPC del mercado negro)
+
+A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y detalles), con la presentación aprobada por encima de todo. Lo que tuve que interpretar:
+
+- Colores que la paleta no traía y hacían falta: blanco y negro del pelaje, el ojo y las costuras del bolsón.
+- La sonrisa ladeada sube de su lado derecho, y la cola cae hacia su izquierda, como en la hoja de modelo. La vista de espalda de la presentación la muestra distinta; si es la que vale, se cambia.
+- Pose base con la mano derecha (la del guantelete) en la cintura, como en la presentación. Toda la gesticulación la hace con la izquierda, la de los yuyos.
+- No lleva hueso de mandíbula: la boca está modelada sobre el hocico (el brief la dejaba opcional). Sí lleva orejas, 6 huesos de cola y uno para el bolsón.
+- Las animaciones se llaman como las de los otros personajes, con mayúscula: `Idle`, `Talk`, `Offer`, `Deal`, `React`. `Offer` se queda con la mano estirada 1,5 s (`offer_hold`) antes de volver al loop.
+- Va en varias mallas (como pedía el brief) en vez de una sola como los personajes jugables. Se simplificó a unos 58.000 triángulos, como los demás; las manos están simplificadas (dedos gruesos).
+- Mide 0,6 de Tali sin contar las orejas (1,11 m en Blender, unos 1,2 m en el juego con la misma escala de 1,085).
+- Todavía no está puesto en el hub: iría en `_build_market()` de `scripts/hub/birig_bamba.gd`, en lugar del placeholder actual. Espera el visto bueno del grupo.
