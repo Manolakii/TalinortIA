@@ -469,3 +469,10 @@ A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y d
 - La fila de "chips" se oculta si el personaje no tiene, para no dejar un hueco entre las barras.
 - El selector de mejoras/objetos, la tienda y los diálogos se apoyan justo arriba del HUD: `UiSkin.HUD_CLEARANCE` sale del alto del panel (antes era un número fijo de 290 que dejaba un hueco).
 - (2026-12-09, segunda vuelta) El HUD baja hasta 2 px del borde de la pantalla y el selector de mejoras/objetos se mete 6 px sobre el borde del marco, para que quede todo pegado (`HudThemes.SCREEN_BOTTOM` y `PICKER_OVERLAP`).
+
+## 2026-12-09 — Cariño a los mapas (pedido del grupo: que todo se reconozca a la vista)
+
+- Barro, agua y vado con un shader propio (`assets/shaders/room_zone.gdshader`): orilla irregular, barro húmedo con charcos que brillan, agua con ondas y espuma en la orilla, vado bajito y transparente sobre piedras. Juncos y piedras en las orillas.
+- Las islas del barro ya no son rectángulos verdes: son agujeros en el barro por donde se ve el pasto de verdad, con piedritas alrededor. En los barrancos, los "puentes" de 6 m o más son repisas de tierra firme (pasto con borde de piedras); los angostos son puentes de tablones (barandas de soga sobre el vacío, de madera sobre el agua).
+- Paredes y objetos armados por código con materiales con textura (`scripts/rooms/features/deco.gd`): empalizada de troncos con punta y travesaños, muros de piedra por hiladas con algo de musgo y escombros, casa derrumbada (revoque, vigas, techo a dos aguas roto), maraña de raíces sobre un montículo, árboles con raíces y copa de varias bolas, carreta rota con rueda, hongos explosivos con lunares que brillan.
+- Todo esto es placeholder hasta los modelos de Blender del grupo; las colisiones no cambiaron.

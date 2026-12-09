@@ -131,47 +131,19 @@ func _on_chain() -> void:
 
 
 func _build_mushroom() -> void:
-	var stem := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.18
-	cyl.bottom_radius = 0.26
-	cyl.height = 0.7
-	stem.mesh = cyl
-	stem.position.y = 0.35
-	stem.material_override = Fx.flat_material(Color(0.9, 0.86, 0.78))
-	add_child(stem)
-	var cap := MeshInstance3D.new()
-	var dome := SphereMesh.new()
-	dome.radius = 0.6
-	dome.height = 0.6
-	dome.is_hemisphere = true
-	cap.mesh = dome
-	cap.position.y = 0.7
-	cap.material_override = Fx.flat_material(MUSHROOM_COLOR, 1.2)
-	add_child(cap)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position)
+	var cap: MeshInstance3D = Deco.mushroom(self, MUSHROOM_COLOR, rng)
+	# Late despacio: está cargado.
 	var tween: Tween = create_tween().set_loops()
 	tween.tween_property(cap, "scale", Vector3(1.08, 0.92, 1.08), 0.6)
 	tween.tween_property(cap, "scale", Vector3.ONE, 0.6)
 
 
 func _build_tree() -> void:
-	var trunk := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.45
-	cyl.bottom_radius = 0.7
-	cyl.height = 3.2
-	trunk.mesh = cyl
-	trunk.position.y = 1.6
-	trunk.material_override = Fx.flat_material(Color(0.3, 0.2, 0.12))
-	add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.6
-	sphere.height = 2.6
-	crown.mesh = sphere
-	crown.position.y = 3.8
-	crown.material_override = Fx.flat_material(Color(0.17, 0.3, 0.1))
-	add_child(crown)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position)
+	Deco.tree(self, Vector3(1.4, 3.2, 1.4), rng, Color(0.2, 0.3, 0.1))
 	# El ojo, mirando al sur (hacia la entrada y la cámara).
 	_eye = MeshInstance3D.new()
 	var eye := SphereMesh.new()
