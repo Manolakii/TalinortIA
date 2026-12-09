@@ -468,3 +468,4 @@ A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y d
 - Panel con arte de 400×236 (antes 440×270). Nombre, oro y barras empiezan más abajo (28 px; Champaka 34 por los hongos) y van más juntos; barras de 26 y 20 px. Los íconos van a la misma altura en todos los paneles (130 px), aunque el aro sea más grande.
 - La fila de "chips" se oculta si el personaje no tiene, para no dejar un hueco entre las barras.
 - El selector de mejoras/objetos, la tienda y los diálogos se apoyan justo arriba del HUD: `UiSkin.HUD_CLEARANCE` sale del alto del panel (antes era un número fijo de 290 que dejaba un hueco).
+- (2026-12-09, segunda vuelta) El HUD baja hasta 2 px del borde de la pantalla y el selector de mejoras/objetos se mete 6 px sobre el borde del marco, para que quede todo pegado (`HudThemes.SCREEN_BOTTOM` y `PICKER_OVERLAP`).

@@ -27,6 +27,11 @@ const SIDE_MARGIN := 26.0
 const SLOT_GAP := 10.0
 ## Dónde empieza la columna de nombre y barras si el tema no dice otra cosa.
 const COLUMN_TOP := 28.0
+## Distancia del HUD al borde de abajo de la pantalla, y cuánto se mete lo que se abre arriba
+## (selector de mejoras, tienda) sobre el borde transparente del marco (2026-12-09, pedido del grupo:
+## todo bien compacto y más abajo).
+const SCREEN_BOTTOM := 2.0
+const PICKER_OVERLAP := 6.0
 
 ## "ring_inner": centro y radio del círculo de adentro del aro (px de ring.png), para que el retrato
 ## quede justo adentro. "hole": centro y radio del hueco del retrato si el marco lo trae dibujado

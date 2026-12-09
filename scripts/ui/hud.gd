@@ -197,7 +197,7 @@ func _ready() -> void:
 	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_row.offset_bottom = -10.0
+	_row.offset_bottom = -HudThemes.SCREEN_BOTTOM
 	_row.add_theme_constant_override("separation", 12)
 	add_child(_row)
 	_build_title()
