@@ -477,3 +477,21 @@ A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y d
 - Paredes y objetos armados por código con materiales con textura (`scripts/rooms/features/deco.gd`): empalizada de troncos con punta y travesaños, muros de piedra por hiladas con algo de musgo y escombros, casa derrumbada (revoque, vigas, techo a dos aguas roto), maraña de raíces sobre un montículo, árboles con raíces y copa de varias bolas, carreta rota con rueda, hongos explosivos con lunares que brillan.
 - Todo esto es placeholder hasta los modelos de Blender del grupo; las colisiones no cambiaron.
 - (2026-12-09) Abrevadero Gronk: el "oasis" hondo del medio era un bug (el jugador se paraba adentro y pegaba sin que los enemigos pudieran entrar). Ahora son 5 charcos bajitos repartidos por la sala que frenan a todos. Las zonas de agua honda redondas (como la fuente de la Plaza) ahora tienen pared y no se pueden pisar.
+
+### Desafíos nuevos (2026-12-09)
+
+Cuatro desafíos más en el mazo, con el mismo peso que los otros (20). Los números están en `StageRoomsConfig`, grupo "Desafíos nuevos".
+- **El enemigo correcto:** 5 Talinorteanos cegados y 1 hondero. Uno de los Talinorteanos finge: sus golpes no hacen daño y cada 3 a 5 s susurra "psst...". Si bajás a todos los demás, se presenta y te regala un objeto. Si lo matás a él, se pierde.
+- **Braseros de sombra:** 4 braseros con fuego violeta (sombra), cada uno con un símbolo (sol, luna, Gronk, ojo). Una piedra pintada muestra el orden. Se apagan pegándoles.
+  - Si le pegás al que no va, se prenden todos y salen 2 cegados más.
+  - Con 3 errores se pierde.
+  - Hay 3 cegados dando vueltas desde el principio, y al ganar se escapan.
+- **Ritmo del Bombo:** el Bombo toca una secuencia y se iluminan 4 baldosas con símbolos. Hay que pisarlas en el mismo orden; cuenta cualquier jugador, y solo al entrar a la baldosa, no por quedarse parado.
+  - Hay 3 rondas de 3, 4 y 5 golpes.
+  - Tenés 4 s por paso y 3 vidas. Si errás, se repite la misma secuencia.
+- **La apuesta del Croco:** un timbero de Birig Bamba le saca a cada jugador 30 de oro (o lo que tenga) y esconde las monedas bajo una de 3 vasijas. Después las mezcla 7 veces, cada vez más rápido. El primer golpe a una vasija elige.
+  - Si acertás, cada uno cobra el doble de lo que apostó.
+  - **Es la única excepción a "los desafíos no dan oro"** (pedido del grupo).
+  - Si ganás, igual te llevás la mejora de lujo de todo desafío.
+- El timbero, el Bombo, los braseros y las vasijas son placeholders hechos por código hasta tener modelos.
+- Símbolos con colores que no chocan con los reservados: blanco, celeste, marrón claro y rosa.

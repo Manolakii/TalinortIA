@@ -25,6 +25,10 @@ const HINTS: Dictionary = {
 	RoomKind.Type.MAZE: "Shhh... los Gronks duermen. Si peleás o esquivás cerca, se despiertan. El cofre está a la salida.",
 	RoomKind.Type.BOSS: "¡El Gronk Gigante! Hacelo chocar contra las columnas: queda aturdido y recibe más daño.",
 	RoomKind.Type.STAMPEDE: "¡Estampida de Gronks! Aguanten sin que caiga nadie: cuando tiembla el piso, ¡muévanse!",
+	RoomKind.Type.FAKER: "Uno de los cegados está despierto y se hace el dormido. Bajá a los demás, ¡pero a él no!",
+	RoomKind.Type.BRAZIERS: "Apagá los braseros de sombra en el orden que muestra la piedra. Si le errás, salen más cegados.",
+	RoomKind.Type.DRUM: "El Bombo toca y se prenden las baldosas: repetí la secuencia pisándolas en orden.",
+	RoomKind.Type.BET: "Un timbero te pide la apuesta. Seguí la vasija con las monedas y pegale a la buena.",
 }
 ## Lugar de la puerta de Desafío (a un costado, para no pisar la de la Cabaña).
 const CHALLENGE_DOOR_SPOT := Vector3(14.0, 0, -12.5)
@@ -233,6 +237,32 @@ func build_room(type: int) -> void:
 			stampede.setup(config, rng)
 			stampede.resolved.connect(_on_event_resolved)
 			_event = stampede
+		RoomKind.Type.FAKER:
+			var faker := FakerEvent.new()
+			_room_root.add_child(faker)
+			faker.setup(config, rng)
+			faker.resolved.connect(_on_event_resolved)
+			_event = faker
+		RoomKind.Type.BRAZIERS:
+			var braziers := BrazierEvent.new()
+			_room_root.add_child(braziers)
+			braziers.setup(config, rng)
+			braziers.resolved.connect(_on_event_resolved)
+			_event = braziers
+		RoomKind.Type.DRUM:
+			EventKit.clear_template(_room_root)
+			var drum := DrumEvent.new()
+			_room_root.add_child(drum)
+			drum.setup(config, rng)
+			drum.resolved.connect(_on_event_resolved)
+			_event = drum
+		RoomKind.Type.BET:
+			EventKit.clear_template(_room_root)
+			var bet := BetEvent.new()
+			_room_root.add_child(bet)
+			bet.setup(config, rng)
+			bet.resolved.connect(_on_event_resolved)
+			_event = bet
 		RoomKind.Type.PIPO_CABIN:
 			var cabin := PipoCabin.new()
 			_room_root.add_child(cabin)
@@ -318,7 +348,7 @@ func _spawn_vases(rng: RandomNumberGenerator, spots: Array[Vector3], all_spots: 
 ## Decoración del escenario (pedido del grupo: escenarios más vivos). No en el laberinto ni en la
 ## estampida, que necesitan la sala despejada; en el boss, solo afuera de las paredes.
 func _decorate(type: int, free_spots: Array[Vector3]) -> void:
-	if type in [RoomKind.Type.MAZE, RoomKind.Type.STAMPEDE]:
+	if type in [RoomKind.Type.MAZE, RoomKind.Type.STAMPEDE, RoomKind.Type.DRUM, RoomKind.Type.BET]:
 		return
 	var decor := RoomDecor.new()
 	decor.name = "Decor"
@@ -784,7 +814,8 @@ func _challenge_done(won: bool, bonus_item: bool) -> void:
 		await _pick(RewardPicker.Kind.UPGRADE, "¡Desafío superado! Mejora de lujo: elegí entre %d" % config.upgrade_options_bonus,
 				config.upgrade_options_bonus)
 		if bonus_item:
-			await _pick(RewardPicker.Kind.ITEM, "¡Salvaron a todos! Un objeto de regalo")
+			await _pick(RewardPicker.Kind.ITEM, "¡El que fingía te regala un objeto!" if room_type == RoomKind.Type.FAKER
+					else "¡Salvaron a todos! Un objeto de regalo")
 		show_banner("¡Desafío superado! Volviendo a la sala...", 3.0)
 	else:
 		show_banner("Perdieron el desafío: esta vez no hay premio. Volviendo a la sala...", 3.0)

@@ -34,7 +34,7 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 ## Tesoro, Mimics, Presos, Cabaña, Carreta, Laberinto, Estampida, Boss, Aguante.
 ## Pedido del grupo: se avanza solo por salas de combate (normal, élite o aguante); los eventos
 ## salen como desafíos de ida y vuelta.
-@export var room_weights: Array[int] = [50, 25, 0, 0, 0, 0, 0, 0, 0, 0, 25]
+@export var room_weights: Array[int] = [50, 25, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0]
 ## Premio que muestra cada puerta, en el orden de RoomKind.Reward: (nada), Mejora, Oro, Desafío
 ## (el Desafío ya no es un premio de puerta: es su propia puerta, ver abajo).
 @export var reward_weights: Array[int] = [0, 55, 45, 0]
@@ -48,7 +48,7 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 ## Chance de que, al terminar una sala, aparezca la puerta de Desafío además de las otras.
 @export var challenge_door_chance: float = 0.45
 ## Qué desafío sale, en el orden de RoomKind.Type (solo cuentan los eventos).
-@export var challenge_weights: Array[int] = [0, 0, 0, 20, 20, 0, 20, 20, 20, 0, 0]
+@export var challenge_weights: Array[int] = [0, 0, 0, 20, 20, 0, 20, 20, 20, 0, 0, 20, 20, 20, 20]
 
 @export_group("Sala de aguante")
 ## Oleada de cada tanda (se repiten en orden). Formato de RoomWaves.
@@ -154,6 +154,30 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 @export var stampede_aim_chance: float = 0.45
 ## Cuánto antes de entrar a la sala arranca la manada (se escucha y tiembla antes de verla).
 @export var stampede_lead: float = 8.0
+
+@export_group("Desafíos nuevos (2026-12-09)")
+## El enemigo correcto: el grupo de cegados (formato "enemigo:cantidad, ..."); uno de los
+## Talinorteanos está consciente y finge. Cada cuánto deja una pista ("psst...").
+@export var faker_group: String = "talinorteano_cegado:5, hondero_cegado:1"
+@export var faker_clue_interval: Vector2 = Vector2(3.0, 5.0)
+## Braseros de sombra: errores permitidos, cegados que dan vueltas desde el principio y cuántos
+## salen de las sombras con cada error.
+@export var brazier_mistakes: int = 3
+@export var brazier_guards: int = 3
+@export var brazier_punish: int = 2
+## Ritmo del Bombo: largo de cada ronda, cuánto se muestra cada golpe, cuánto hay para pisar
+## cada baldosa y cuántos errores se aguantan.
+@export var drum_rounds: Array[int] = [3, 4, 5]
+@export var drum_beat_time: float = 0.75
+@export var drum_answer_time: float = 4.0
+@export var drum_mistakes: int = 3
+## La apuesta del Croco (excepción: este desafío sí da oro, pedido del grupo): cuánto apuesta
+## cada jugador (o lo que tenga), cuánto paga si acierta, cuántos cambios y lo que dura cada uno
+## (el primero y el último: se va acelerando).
+@export var bet_amount: int = 30
+@export var bet_payout: float = 2.0
+@export var bet_swaps: int = 7
+@export var bet_swap_time: Vector2 = Vector2(0.7, 0.3)
 ## Aviso del carril antes de que entre la manada (2026-12-03, pedido del grupo: sin aviso era muy
 ## difícil de esquivar y la cámara no llega a mostrarla).
 @export var stampede_warning: float = 1.2

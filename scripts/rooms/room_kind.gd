@@ -6,7 +6,8 @@ extends RefCounted
 ## DESAFÍOS: una puerta que aparece cada tanto, se entra, se juega y se vuelve a la misma sala
 ## (como una grieta). Tesoro y Cabaña de Pipo son salas extra escondidas.
 
-enum Type { COMBAT, ELITE, TREASURE, MIMICS, PRISONERS, PIPO_CABIN, ESCORT, MAZE, STAMPEDE, BOSS, SURVIVAL }
+enum Type { COMBAT, ELITE, TREASURE, MIMICS, PRISONERS, PIPO_CABIN, ESCORT, MAZE, STAMPEDE, BOSS, SURVIVAL,
+		FAKER, BRAZIERS, DRUM, BET }
 enum Reward { NONE, ITEM, GOLD, CHALLENGE }
 
 const NAMES: Dictionary = {
@@ -21,9 +22,14 @@ const NAMES: Dictionary = {
 	Type.STAMPEDE: "Evento: la estampida",
 	Type.BOSS: "Boss: Gronk Gigante",
 	Type.SURVIVAL: "Aguante",
+	Type.FAKER: "Evento: el enemigo correcto",
+	Type.BRAZIERS: "Evento: braseros de sombra",
+	Type.DRUM: "Evento: ritmo del Bombo",
+	Type.BET: "Evento: la apuesta del Croco",
 }
 ## Los eventos: ahora son los desafíos de ida y vuelta (no se repite el mismo seguido).
-const EVENTS: Array[int] = [Type.MIMICS, Type.PRISONERS, Type.ESCORT, Type.MAZE, Type.STAMPEDE]
+const EVENTS: Array[int] = [Type.MIMICS, Type.PRISONERS, Type.ESCORT, Type.MAZE, Type.STAMPEDE,
+		Type.FAKER, Type.BRAZIERS, Type.DRUM, Type.BET]
 const REWARD_NAMES: Dictionary = {
 	Reward.NONE: "",
 	Reward.ITEM: "Objeto",
