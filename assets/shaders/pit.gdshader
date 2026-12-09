@@ -8,6 +8,9 @@ uniform bool round_shape = true;
 uniform vec3 edge_color : source_color = vec3(0.22, 0.17, 0.12);
 // Cuánto mide la franja que se va oscureciendo desde el borde (metros).
 uniform float fade_m = 2.2;
+// Repisas de tierra firme adentro del barranco (coordenadas del agujero: centro x, z, medio ancho, fondo).
+uniform vec4 ledges[4];
+uniform int ledge_count = 0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -25,6 +28,18 @@ void fragment() {
 	} else {
 		vec2 d = size_m * 0.5 - abs(p);
 		depth = clamp(min(d.x, d.y) / fade_m, 0.0, 1.0);
+	}
+	for (int i = 0; i < 4; i++) {
+		if (i >= ledge_count) {
+			break;
+		}
+		vec2 q = abs(p - ledges[i].xy) - ledges[i].zw;
+		float dl = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+		if (dl < 0.0) {
+			discard;
+		}
+		// Cerca de la repisa también se ve el borde de tierra, no el negro.
+		depth = min(depth, clamp(dl / fade_m, 0.0, 1.0));
 	}
 	vec3 color = mix(edge_color, vec3(0.0), smoothstep(0.0, 1.0, depth));
 	// Polvo que cae: puntitos claros que se mueven hacia adentro.

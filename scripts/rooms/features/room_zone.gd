@@ -19,6 +19,13 @@ const FALL_DAMAGE_RATIO := 0.15
 const FALL_TIME := 2.0
 const RESPAWN_MARGIN := 1.4
 const PIT_SHADER: Shader = preload("res://assets/shaders/pit.gdshader")
+## Barro, agua y vado con borde irregular, ondas y charcos (2026-12-09).
+const ZONE_SHADER: Shader = preload("res://assets/shaders/room_zone.gdshader")
+const ROCK_MATERIAL: Material = preload("res://assets/materials/rock_material.tres")
+## Cuánto más grande se dibuja el plano de la zona, para que entre la orilla irregular.
+const EDGE_PAD := 1.6
+## Un "puente" sobre el vacío así de ancho es una repisa de tierra firme, no un puente de madera.
+const LEDGE_MIN := 6.0
 ## Pasto alto: a esta distancia de un jugador, el escondido se ve.
 const GRASS_REVEAL := 4.5
 
@@ -131,10 +138,23 @@ func avoid_direction(from: Vector3, dir: Vector3, prefer: float) -> Vector3:
 
 ## ¿El punto está sobre la zona? (sin contar los puentes; para sacar el pasto).
 func covers(point: Vector3) -> bool:
+	for bridge: Rect2 in bridges:
+		if (kind == &"mud" or _is_ledge(bridge)) and bridge.grow(-0.4).has_point(Vector2(point.x, point.z)):
+			return false
 	var local := Vector2(point.x - global_position.x, point.z - global_position.z)
 	if radius > 0.0:
 		return local.length() <= radius + 0.3
 	return absf(local.x) <= size.x * 0.5 + 0.3 and absf(local.y) <= size.y * 0.5 + 0.3
+
+
+func _is_ledge(bridge: Rect2) -> bool:
+	return kind == &"void" and minf(bridge.size.x, bridge.size.y) >= LEDGE_MIN
+
+
+## Rectángulo en coordenadas de la zona, como lo piden los shaders: centro x, z, medio ancho y fondo.
+func _local_rect(rect: Rect2) -> Vector4:
+	var c: Vector2 = rect.get_center()
+	return Vector4(c.x - global_position.x, c.y - global_position.z, rect.size.x * 0.5, rect.size.y * 0.5)
 
 
 func contains(point: Vector3) -> bool:
@@ -284,76 +304,235 @@ func _build() -> void:
 		_build_grass()
 		return
 	var mesh := MeshInstance3D.new()
-	if radius > 0.0:
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = radius
-		cyl.bottom_radius = radius
-		cyl.height = 0.04
-		cyl.radial_segments = 48
-		mesh.mesh = cyl
-	else:
-		var plane := BoxMesh.new()
-		plane.size = Vector3(size.x, 0.04, size.y)
-		mesh.mesh = plane
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if kind == &"void":
 		var pit := ShaderMaterial.new()
 		pit.shader = PIT_SHADER
 		pit.set_shader_parameter("size_m", Vector2(radius * 2.0, radius * 2.0) if radius > 0.0 else size)
 		pit.set_shader_parameter("round_shape", radius > 0.0)
-		if radius > 0.0:
-			var disc := PlaneMesh.new()
-			disc.size = Vector2(radius * 2.0, radius * 2.0)
-			mesh.mesh = disc
-		else:
-			var plane := PlaneMesh.new()
-			plane.size = size
-			mesh.mesh = plane
+		var ledges: Array[Vector4] = []
+		for bridge: Rect2 in bridges:
+			if _is_ledge(bridge):
+				ledges.append(_local_rect(bridge))
+		pit.set_shader_parameter("ledges", ledges)
+		pit.set_shader_parameter("ledge_count", ledges.size())
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(radius * 2.0, radius * 2.0) if radius > 0.0 else size
+		mesh.mesh = plane
 		mesh.material_override = pit
 		mesh.position.y = 0.04
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mesh)
 		_build_void_edge()
 		for bridge: Rect2 in bridges:
-			_build_bridge(bridge)
+			if _is_ledge(bridge):
+				_build_ledge_edge(bridge)
+			else:
+				_build_bridge(bridge, true)
 		return
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLORS.get(kind, Color.GRAY)
-	material.roughness = 0.15 if kind in [&"water", &"ford"] else 0.95
-	if material.albedo_color.a < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Barro, agua y vado: un plano con el shader de zonas, un poco más grande que la zona para que
+	# la orilla quede irregular.
+	var shape_size: Vector2 = Vector2(radius * 2.0, radius * 2.0) if radius > 0.0 else size
+	var plane := PlaneMesh.new()
+	plane.size = shape_size + Vector2.ONE * EDGE_PAD
+	mesh.mesh = plane
+	var material := ShaderMaterial.new()
+	material.shader = ZONE_SHADER
+	material.set_shader_parameter("mode", {&"mud": 0, &"water": 1, &"ford": 2}.get(kind, 0))
+	material.set_shader_parameter("zone_m", shape_size)
+	material.set_shader_parameter("plane_m", plane.size)
+	material.set_shader_parameter("round_shape", radius > 0.0)
+	# El agua corre a lo largo de la franja.
+	material.set_shader_parameter("flow", Vector2(1, 0) if size.x >= size.y else Vector2(0, 1))
+	var islands: Array[Vector4] = []
+	if kind == &"mud":
+		for bridge: Rect2 in bridges:
+			islands.append(_local_rect(bridge))
+	material.set_shader_parameter("islands", islands)
+	material.set_shader_parameter("island_count", mini(islands.size(), 6))
 	mesh.material_override = material
-	mesh.position.y = 0.03
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position.y = 0.035 if kind == &"mud" else 0.05
 	add_child(mesh)
-	if kind == &"void":
-		_build_void_edge()
 	if kind == &"water":
 		# No se puede pasar: una pared baja invisible (salvo en los puentes, que se arman aparte).
 		_build_water_walls()
+	if kind in [&"water", &"ford"]:
+		_build_banks()
+	if kind == &"mud":
+		_build_mud_details()
 	for bridge: Rect2 in bridges:
 		if kind == &"mud":
-			_build_island(bridge)
+			_build_island_edge(bridge)
 		else:
-			_build_bridge(bridge)
+			_build_bridge(bridge, false)
 
 
-## Barro: las islas secas se ven como tierra con pasto.
-func _build_island(rect: Rect2) -> void:
-	var patch := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(rect.size.x, 0.06, rect.size.y)
-	patch.mesh = box
+## Una piedra redondeada (orillas, bordes del vacío, islas).
+func _stone(at: Vector3, size_m: float, rng: RandomNumberGenerator, flat: float = 1.3) -> void:
+	var stone := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = size_m
+	sphere.height = size_m * flat
+	sphere.radial_segments = 10
+	sphere.rings = 5
+	sphere.material = ROCK_MATERIAL
+	stone.mesh = sphere
+	stone.position = at
+	stone.rotation.y = rng.randf() * TAU
+	stone.scale = Vector3(rng.randf_range(0.8, 1.25), 1.0, rng.randf_range(0.8, 1.25))
+	stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stone)
+
+
+## Juncos: matitas de hojas finitas y verde oscuro (MultiMesh: muchas hojas, un solo nodo).
+func _reeds(spots: Array[Vector3], rng: RandomNumberGenerator) -> void:
+	if spots.is_empty():
+		return
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.07, 1.0, 0.04)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.34, 0.44, 0.18)
-	patch.material_override = material
-	patch.top_level = true
-	add_child(patch)
-	patch.global_position = Vector3(rect.get_center().x, 0.06, rect.get_center().y)
+	material.albedo_color = Color(0.24, 0.36, 0.14)
+	material.roughness = 0.9
+	blade.material = material
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = blade
+	var per_tuft: int = 7
+	multi.instance_count = spots.size() * per_tuft
+	var index: int = 0
+	for spot: Vector3 in spots:
+		for i: int in per_tuft:
+			var height: float = rng.randf_range(0.5, 1.1)
+			var basis := Basis(Vector3.UP, rng.randf() * TAU) \
+					* Basis(Vector3.RIGHT, rng.randf_range(-0.35, 0.35)) \
+					* Basis.from_scale(Vector3(1.0, height, 1.0))
+			var offset := Vector3(rng.randf_range(-0.3, 0.3), height * 0.5, rng.randf_range(-0.3, 0.3))
+			multi.set_instance_transform(index, Transform3D(basis, spot + offset))
+			index += 1
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multi
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+
+
+## Orillas del agua y del vado: piedras y juncos salteados (no en los puentes).
+func _build_banks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position) + 17
+	var reeds: Array[Vector3] = []
+	var spots: Array[Vector3] = []
+	if radius > 0.0:
+		var count: int = maxi(int(TAU * radius / 1.4), 8)
+		for i: int in count:
+			var angle: float = TAU * i / count + rng.randf_range(-0.15, 0.15)
+			spots.append(Vector3(cos(angle), 0.0, sin(angle)) * (radius + rng.randf_range(0.1, 0.5)))
+	else:
+		var along_x: bool = size.x >= size.y
+		var length: float = size.x if along_x else size.y
+		var half_width: float = (size.y if along_x else size.x) * 0.5
+		var count: int = maxi(int(length / 1.6), 4)
+		for side: float in [-1.0, 1.0]:
+			for i: int in count:
+				var a: float = -length * 0.5 + (i + rng.randf_range(0.2, 0.8)) * length / count
+				var b: float = side * (half_width + rng.randf_range(0.1, 0.55))
+				spots.append(Vector3(a, 0.0, b) if along_x else Vector3(b, 0.0, a))
+	for spot: Vector3 in spots:
+		if _on_any_bridge(spot, 0.8):
+			continue
+		var roll: float = rng.randf()
+		if roll < 0.45:
+			reeds.append(spot)
+		elif roll < 0.8:
+			_stone(spot + Vector3(0, 0.05, 0), rng.randf_range(0.22, 0.42), rng, 0.9)
+	_reeds(reeds, rng)
+
+
+func _on_any_bridge(local_spot: Vector3, margin: float) -> bool:
+	var world := Vector2(global_position.x + local_spot.x, global_position.z + local_spot.z)
+	for bridge: Rect2 in bridges:
+		if bridge.grow(margin).has_point(world):
+			return true
+	return false
+
+
+## Barro: algunos juncos y piedras en la orilla, para que se lea como un pantano y no un piso marrón.
+func _build_mud_details() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(global_position) + 31
+	var reeds: Array[Vector3] = []
+	var half: Vector2 = (Vector2(radius, radius) if radius > 0.0 else size * 0.5)
+	var count: int = int((half.x + half.y) * 0.6)
+	for i: int in count:
+		# Sobre el borde, en un lado al azar.
+		var t_along: float = rng.randf_range(-1.0, 1.0)
+		var spot: Vector3
+		match rng.randi() % 4:
+			0: spot = Vector3(t_along * half.x, 0, -half.y - 0.2)
+			1: spot = Vector3(t_along * half.x, 0, half.y + 0.2)
+			2: spot = Vector3(-half.x - 0.2, 0, t_along * half.y)
+			_: spot = Vector3(half.x + 0.2, 0, t_along * half.y)
+		if _on_any_bridge(spot, 0.3):
+			continue
+		if rng.randf() < 0.6:
+			reeds.append(spot)
+		else:
+			_stone(spot + Vector3(0, 0.05, 0), rng.randf_range(0.2, 0.35), rng, 0.8)
+	_reeds(reeds, rng)
+
+
+## Islas del barro: el pasto se ve por el agujero del shader; alrededor, unas piedritas y juncos
+## para que se lea como tierra firme más alta.
+func _build_island_edge(rect: Rect2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect.position)
+	var reeds: Array[Vector3] = []
+	var perimeter: float = (rect.size.x + rect.size.y) * 2.0
+	var count: int = int(perimeter / 1.3)
+	for i: int in count:
+		var spot2: Vector2 = _perimeter_point(rect, (i + rng.randf_range(0.2, 0.8)) / count)
+		var spot := Vector3(spot2.x - global_position.x, 0.0, spot2.y - global_position.z)
+		if rng.randf() < 0.55:
+			_stone(spot + Vector3(0, 0.04, 0), rng.randf_range(0.18, 0.32), rng, 0.8)
+		elif rng.randf() < 0.6:
+			reeds.append(spot)
+	_reeds(reeds, rng)
+
+
+## Un punto sobre el borde del rectángulo (0 a 1 da toda la vuelta).
+func _perimeter_point(rect: Rect2, k: float) -> Vector2:
+	var w: float = rect.size.x
+	var h: float = rect.size.y
+	var d: float = fposmod(k, 1.0) * (w + h) * 2.0
+	if d < w:
+		return rect.position + Vector2(d, 0)
+	d -= w
+	if d < h:
+		return rect.position + Vector2(w, d)
+	d -= h
+	if d < w:
+		return rect.end - Vector2(d, 0)
+	d -= w
+	return rect.end - Vector2(w, d)
+
+
+## Repisas de tierra en el barranco: piedras en los bordes que dan al vacío.
+func _build_ledge_edge(rect: Rect2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(rect.position) + 5
+	var perimeter: float = (rect.size.x + rect.size.y) * 2.0
+	var count: int = int(perimeter / 1.1)
+	for i: int in count:
+		var spot2: Vector2 = _perimeter_point(rect, (i + 0.5) / count)
+		var probe := Vector3(spot2.x, 0.0, spot2.y)
+		# Solo donde del otro lado hay vacío (no sobre el borde que da al piso de la sala).
+		var out: Vector2 = (spot2 - rect.get_center()).normalized() * 0.6
+		if not contains(Vector3(spot2.x + out.x, 0.0, spot2.y + out.y)):
+			continue
+		_stone(probe - Vector3(global_position.x, 0.0, global_position.z) + Vector3(0, 0.12, 0),
+				rng.randf_range(0.35, 0.5), rng)
 
 
 ## Borde de piedras alrededor del vacío, para que se lea dónde termina el piso.
 func _build_void_edge() -> void:
-	var rock_material: Material = preload("res://assets/materials/rock_material.tres")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(global_position)
 	var spots: Array[Vector3] = []
@@ -371,25 +550,9 @@ func _build_void_edge() -> void:
 				var x: float = -half.x + (i + 0.5) * size.x / count
 				spots.append(Vector3(x, 0.0, side * (half.y + 0.15)))
 	for spot: Vector3 in spots:
-		var world := Vector2(global_position.x + spot.x, global_position.z + spot.z)
-		var on_bridge: bool = false
-		for bridge: Rect2 in bridges:
-			if bridge.grow(0.4).has_point(world):
-				on_bridge = true
-		if on_bridge:
+		if _on_any_bridge(spot, 0.4):
 			continue
-		var stone := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = rng.randf_range(0.35, 0.55)
-		sphere.height = sphere.radius * 1.3
-		sphere.radial_segments = 10
-		sphere.rings = 5
-		sphere.material = rock_material
-		stone.mesh = sphere
-		stone.position = spot + Vector3(0, 0.12, 0)
-		stone.rotation.y = rng.randf() * TAU
-		stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(stone)
+		_stone(spot + Vector3(0, 0.12, 0), rng.randf_range(0.35, 0.55), rng)
 
 
 func _build_water_walls() -> void:
@@ -416,29 +579,57 @@ func _build_water_walls() -> void:
 		start = span.y
 
 
-func _build_bridge(bridge: Rect2) -> void:
-	var planks := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(bridge.size.x, 0.18, bridge.size.y)
-	planks.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.45, 0.29, 0.14)
-	planks.material_override = material
-	planks.top_level = true
-	add_child(planks)
-	planks.global_position = Vector3(bridge.get_center().x, 0.1, bridge.get_center().y)
-	# Barandas finitas a los costados.
+## Puente de tablones: tablas cruzadas con su veta y un poco de color distinto cada una, dos vigas
+## abajo, postes en las puntas y barandas (de soga sobre el vacío, de madera sobre el agua).
+func _build_bridge(bridge: Rect2, rope: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(bridge.position) + 3
+	var root := Node3D.new()
+	root.top_level = true
+	add_child(root)
+	root.global_position = Vector3(bridge.get_center().x, 0.0, bridge.get_center().y)
 	var along_x: bool = bridge.size.x > bridge.size.y
-	for side: float in [-1.0, 1.0]:
-		var rail := MeshInstance3D.new()
-		var rail_box := BoxMesh.new()
-		rail_box.size = Vector3(bridge.size.x, 0.12, 0.12) if along_x else Vector3(0.12, 0.12, bridge.size.y)
-		rail.mesh = rail_box
-		rail.material_override = material
-		rail.top_level = true
-		add_child(rail)
-		var offset := Vector3(0, 0, side * bridge.size.y * 0.5) if along_x else Vector3(side * bridge.size.x * 0.5, 0, 0)
-		rail.global_position = Vector3(bridge.get_center().x, 0.55, bridge.get_center().y) + offset
+	var length: float = bridge.size.x if along_x else bridge.size.y
+	var width: float = bridge.size.y if along_x else bridge.size.x
+	var axis := Vector3.RIGHT if along_x else Vector3.BACK
+	var side := Vector3.BACK if along_x else Vector3.RIGHT
+	var wood := Color(0.47, 0.31, 0.16)
+	# Vigas de abajo.
+	for s: float in [-1.0, 1.0]:
+		var beam := _box(root, axis * length + side * 0.25 + Vector3.UP * 0.2, wood.darkened(0.35))
+		beam.position = side * s * (width * 0.5 - 0.35) + Vector3.UP * 0.0
+	# Tablas.
+	var plank_w: float = 0.42
+	var count: int = int(length / (plank_w + 0.06))
+	for i: int in count:
+		var a: float = -length * 0.5 + (i + 0.5) * length / count
+		var tint: Color = wood.lightened(rng.randf_range(-0.12, 0.12))
+		var plank := _box(root, side * (width - rng.randf_range(0.0, 0.25)) + axis * plank_w + Vector3.UP * 0.08, tint)
+		plank.position = axis * a + side * rng.randf_range(-0.06, 0.06) + Vector3.UP * 0.1
+		plank.rotation = side * 0.0 + Vector3.UP * rng.randf_range(-0.04, 0.04)
+	# Postes y barandas.
+	var post_color: Color = wood.darkened(0.25)
+	for s: float in [-1.0, 1.0]:
+		for e: float in [-1.0, 1.0]:
+			var post := _box(root, Vector3(0.18, 1.1, 0.18), post_color)
+			post.position = side * s * (width * 0.5 - 0.1) + axis * e * (length * 0.5 - 0.1) + Vector3.UP * 0.55
+		var rail_color: Color = Color(0.72, 0.62, 0.42) if rope else wood
+		var thick: float = 0.06 if rope else 0.12
+		var rail := _box(root, axis * length + side * thick + Vector3.UP * thick, rail_color)
+		rail.position = side * s * (width * 0.5 - 0.1) + Vector3.UP * (0.85 if rope else 0.9)
+
+
+func _box(parent: Node3D, box_size: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(absf(box_size.x), absf(box_size.y), absf(box_size.z))
+	mesh.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	mesh.material_override = material
+	parent.add_child(mesh)
+	return mesh
 
 
 ## Pasto alto: muchas hojas altas con MultiMesh.
