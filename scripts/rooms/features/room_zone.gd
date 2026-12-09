@@ -2,7 +2,7 @@ class_name RoomZone
 extends Node3D
 ## Zona del piso de una sala hecha a mano (2026-12-03). Un rectángulo (size, centrado en el nodo)
 ## o un círculo (radius > 0) con un comportamiento:
-##   water: agua honda; no se puede pasar (como una pared baja).
+##   water: agua honda; no se puede pasar (como una pared baja; las redondas, como las fuentes, también).
 ##   ford: agua baja; se cruza, pero frena.
 ##   mud: barro; frena a todos, jugadores y enemigos.
 ##   void: vacío (un agujero que se oscurece hasta el negro). Los enemigos que caen se pierden.
@@ -560,6 +560,17 @@ func _build_water_walls() -> void:
 	body.collision_layer = 512
 	body.collision_mask = 0
 	add_child(body)
+	# Laguna o fuente redonda: no se entra (antes no tenía pared y el jugador se quedaba adentro
+	# pegando, con los enemigos sin poder entrar).
+	if radius > 0.0:
+		var round_shape := CollisionShape3D.new()
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius = radius
+		cylinder.height = 1.6
+		round_shape.shape = cylinder
+		round_shape.position.y = 0.8
+		body.add_child(round_shape)
+		return
 	# Partido en tramos para dejar libres los puentes.
 	var cuts: Array[float] = [-size.x * 0.5]
 	var spans: Array[Vector2] = []

@@ -120,8 +120,8 @@ void fragment() {
 	} else {
 		// Vado: agua bajita y transparente sobre piedras, con espuma que corre.
 		vec3 bed = mix(vec3(0.3, 0.27, 0.2), vec3(0.52, 0.5, 0.44), pebbles(p * 1.1, 0.5));
-		vec3 water = vec3(0.3, 0.6, 0.62);
-		color = mix(bed, water, 0.38);
+		vec3 water = vec3(0.22, 0.5, 0.56);
+		color = mix(bed, water, 0.55);
 		float streak = smoothstep(0.74, 0.86, noise(vec2(dot(p, flow) * 0.8 - TIME * 1.2, dot(p, vec2(-flow.y, flow.x)) * 3.0)));
 		color = mix(color, vec3(0.85, 0.93, 0.93), streak * 0.35);
 		float edge_foam = smoothstep(0.3, 0.0, depth) * 0.35;

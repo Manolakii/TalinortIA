@@ -23,7 +23,11 @@ const SIDE_ARRIVALS := [["arrive", -23.0, -6.0], ["arrive", 23.0, -6.0], ["arriv
 var ROOMS: Array = [
 	# ---------- 1-1 Llanuras Gronk ----------
 	{"id": "1_abrevadero", "name": "Abrevadero Gronk", "scenario": 0, "parts": [
-		["zone", "water", 0.0, -1.0, 0, 0, [], 4.5],
+		# Charcos bajitos repartidos (2026-12-09, pedido del grupo: antes era un oasis hondo donde el
+		# jugador se quedaba parado y los enemigos no entraban). Frenan a todos por igual.
+		["zone", "ford", 0.0, -1.0, 0, 0, [], 3.5], ["zone", "ford", -11.0, 6.5, 0, 0, [], 2.2],
+		["zone", "ford", 10.0, -11.0, 0, 0, [], 2.4], ["zone", "ford", -4.0, -11.5, 0, 0, [], 2.0],
+		["zone", "ford", 7.0, 9.5, 0, 0, [], 2.0],
 		["post", "sleep", -8.0, -2.0, 1, "gronk", 90.0], ["post", "sleep", 8.0, -3.0, 1, "gronk", -90.0],
 		["post", "camp", -15.0, -8.0, 3, "melee", 180.0], ["post", "camp", 15.0, -7.0, 3, "any", 180.0],
 		["post", "guard", 13.0, 5.0, 2, "ranged", 180.0],
