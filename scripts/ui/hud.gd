@@ -401,7 +401,7 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	panel.holder.add_child(panel.ring)
 
 	panel.column = VBoxContainer.new()
-	panel.column.add_theme_constant_override("separation", 4)
+	panel.column.add_theme_constant_override("separation", 5)
 	panel.content.add_child(panel.column)
 
 	var top := HBoxContainer.new()
@@ -426,7 +426,7 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	panel.crown_label.visible = false
 	top.add_child(panel.crown_label)
 	panel.coin = TextureRect.new()
-	panel.coin.custom_minimum_size = Vector2(28, 28)
+	panel.coin.custom_minimum_size = Vector2(24, 24)
 	panel.coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	panel.coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top.add_child(panel.coin)
@@ -455,6 +455,7 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 		chip_style.content_margin_right = 8
 		chip.add_theme_stylebox_override("normal", chip_style)
 		panel.chips.add_child(chip)
+	panel.chips.visible = panel.chips.get_child_count() > 0  # sin hueco vacío entre las barras
 	panel.special = Bar.new()
 	panel.special.custom_minimum_size = Vector2(0, HudThemes.SPECIAL_HEIGHT)
 	panel.column.add_child(panel.special)
@@ -531,7 +532,7 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 		ring_bottom = center.y + panel.ring.size.y - ring_center.y
 	# Nombre, oro y barras: a la derecha del retrato.
 	var left: float = ring_right + 6.0
-	var top: float = theme.get("top", 18.0)
+	var top: float = theme.get("top", HudThemes.COLUMN_TOP)
 	panel.column.position = Vector2(left, top)
 	panel.column.size = Vector2(size.x - left - HudThemes.SIDE_MARGIN + 6.0, HudThemes.SLOTS_TOP - top)
 	# Nombres largos (Capitán Champaka): la letra se achica hasta entrar al lado del oro.
@@ -543,9 +544,10 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 		name_size -= 1
 	panel.name_label.add_theme_font_size_override("font_size", name_size)
 	# Íconos: abajo, a lo ancho, todos del mismo tamaño.
-	var slots_top: float = maxf(HudThemes.SLOTS_TOP, ring_bottom + 4.0)
+	# Misma altura en todos los paneles (antes el aro más grande los empujaba más abajo).
+	var slots_top: float = HudThemes.SLOTS_TOP
 	var side: float = minf((size.x - HudThemes.SIDE_MARGIN * 2.0 - HudThemes.SLOT_GAP * 3.0) / 4.0,
-			size.y - slots_top - 30.0)
+			size.y - slots_top - 24.0)
 	panel.slots_row.position = Vector2(HudThemes.SIDE_MARGIN, slots_top)
 	panel.slots_row.size = Vector2(size.x - HudThemes.SIDE_MARGIN * 2.0, side)
 	for slot: AbilitySlot in [panel.basic_slot] + panel.slots:

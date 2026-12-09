@@ -462,3 +462,9 @@ A partir de los recortes 3D definitivos del grupo (frente, perfiles, espalda y d
 - Va en varias mallas (como pedía el brief) en vez de una sola como los personajes jugables. Se simplificó a unos 58.000 triángulos, como los demás; las manos están simplificadas (dedos gruesos).
 - Mide 0,6 de Tali sin contar las orejas (1,11 m en Blender, unos 1,2 m en el juego con la misma escala de 1,085).
 - Ya está en el hub, en el puesto del mercado en lugar del placeholder, mirando hacia donde llegan los jugadores. Charla con Talk, al abrir la tienda ofrece (Offer), al vender cierra el trato (Deal) y si no te alcanza la plata se ofende (React). El cartel de "Hablar con Yole" se subió a 3,6 m para que no le tape la cabeza.
+
+## 2026-12-09 — HUD más compacto (pedido del grupo)
+
+- Panel con arte de 400×236 (antes 440×270). Nombre, oro y barras empiezan más abajo (28 px; Champaka 34 por los hongos) y van más juntos; barras de 26 y 20 px. Los íconos van a la misma altura en todos los paneles (130 px), aunque el aro sea más grande.
+- La fila de "chips" se oculta si el personaje no tiene, para no dejar un hueco entre las barras.
+- El selector de mejoras/objetos, la tienda y los diálogos se apoyan justo arriba del HUD: `UiSkin.HUD_CLEARANCE` sale del alto del panel (antes era un número fijo de 290 que dejaba un hueco).

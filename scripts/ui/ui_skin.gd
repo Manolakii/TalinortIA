@@ -17,7 +17,9 @@ const GOLD := Color(1.0, 0.8, 0.25)
 const BRONZE_LIGHT := Color(0.95, 0.75, 0.45)
 ## Alto que ocupan los paneles del HUD abajo (más un respiro): lo que se abre arriba de ellos
 ## (elegir mejora, tienda, diálogos) se apoya acá.
-const HUD_CLEARANCE := 290.0
+## Sale del alto del panel con arte (HudThemes.PANEL_SIZE) más el margen de abajo y un respiro
+## chico, así el selector de mejoras queda apoyado justo arriba del HUD (sin hueco).
+const HUD_CLEARANCE := HudThemes.PANEL_SIZE.y + 10.0 + 6.0
 
 ## Márgenes de cada pieza (izquierda, arriba, derecha, abajo) y los del contenido.
 const PIECES: Dictionary = {

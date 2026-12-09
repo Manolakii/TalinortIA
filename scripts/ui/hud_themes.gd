@@ -12,18 +12,21 @@ class_name HudThemes
 
 const DIR := "res://assets/ui/hud/%s/"
 ## Tamaño del panel con arte en pantalla (más o menos la proporción de los marcos dibujados).
-const PANEL_SIZE := Vector2(440, 270)
+## Más compacto desde el 2026-12-09 (pedido del grupo: nombre, oro y barras más juntos y más abajo).
+const PANEL_SIZE := Vector2(400, 236)
 ## Cuánto se ve el marco del panel (1 = opaco): el juego se ve detrás; retrato, barras e íconos van opacos.
 const BG_OPACITY := 0.72
 ## Formato común, en px del panel: centro y radio del retrato (si el marco no trae el hueco dibujado),
 ## alto de las barras, dónde empiezan los íconos, margen a los costados y separación entre íconos.
-const PORTRAIT_CENTER := Vector2(72, 72)
-const PORTRAIT_RADIUS := 46.0
-const HEALTH_HEIGHT := 32.0
-const SPECIAL_HEIGHT := 26.0
-const SLOTS_TOP := 144.0
-const SIDE_MARGIN := 30.0
-const SLOT_GAP := 12.0
+const PORTRAIT_CENTER := Vector2(68, 70)
+const PORTRAIT_RADIUS := 42.0
+const HEALTH_HEIGHT := 26.0
+const SPECIAL_HEIGHT := 20.0
+const SLOTS_TOP := 130.0
+const SIDE_MARGIN := 26.0
+const SLOT_GAP := 10.0
+## Dónde empieza la columna de nombre y barras si el tema no dice otra cosa.
+const COLUMN_TOP := 28.0
 
 ## "ring_inner": centro y radio del círculo de adentro del aro (px de ring.png), para que el retrato
 ## quede justo adentro. "hole": centro y radio del hueco del retrato si el marco lo trae dibujado
@@ -33,7 +36,7 @@ const THEMES: Dictionary = {
 	"champaka": {"bg": Color(0.22, 0.17, 0.11), "border": Color(0.36, 0.5, 0.24),
 			"glow": Color(0.35, 0.95, 0.75, 0.35), "title": Color(0.96, 0.9, 0.78),
 			"special": Color(0.5, 0.33, 0.18), "trough": Color(0.12, 0.08, 0.05), "basic": "Golpe",
-			"ring_inner": [152, 188, 105], "hole": [87, 94, 55], "top": 30.0},
+			"ring_inner": [152, 188, 105], "hole": [87, 94, 55], "top": 34.0},
 	"pipo": {"bg": Color(0.15, 0.16, 0.17), "border": Color(0.46, 0.42, 0.37),
 			"glow": Color(0.3, 0.9, 0.75, 0.25), "title": Color(0.92, 0.9, 0.85),
 			"special": Color(0.3, 0.68, 0.58), "trough": Color(0.08, 0.1, 0.1), "basic": "Bláster",
