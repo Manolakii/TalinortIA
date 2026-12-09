@@ -8,6 +8,7 @@ extends SceneTree
 ##   ["zone", tipo, x, z, ancho, fondo, [puentes o islas], radio] · ["prop", tipo, x, z]
 ##   ["event", tipo, x, z, {parámetros}] · ["post", tipo, x, z, cuántos, prefiere, mira°]
 ##   ["arrive", x, z] · ["vase", x, z] · ["model", nombre, x, z, escala, giro°]
+##   ["stall", x, z] (puesto que se rompe) · ["web", x, z, radio] (telaraña que frena y se rompe)
 
 const OUT := "res://scenes/rooms/hand/"
 const KAYKIT := {"tent": "res://assets/models/kaykit/props/tent.gltf",
@@ -70,6 +71,26 @@ var ROOMS: Array = [
 		["post", "guard", 14.0, -7.0, 2, "ranged", 180.0],
 		["rock", -19.0, 8.0, 2.6, 1.4, 2.6], ["rock", 19.0, 9.0, 2.6, 1.4, 2.6],
 		["vase", -2.0, 1.5], ["vase", 2.0, 1.5], ["vase", 6.5, -3.0], ["vase", -6.5, -3.0], ["vase", -20.0, -12.0], ["vase", 20.0, -12.0]]},
+	# Salas nuevas (2026-12-09, aprobadas por el grupo).
+	{"id": "1_cementerio", "name": "Cementerio de Gronks", "scenario": 0, "parts": [
+		["wall", "bones", -12.0, -4.0, 7.0, 1.8, 2.4], ["wall", "bones", 11.0, -6.0, 6.0, 1.6, 2.2],
+		["wall", "bones", 15.0, 5.0, 2.2, 1.6, 6.0], ["wall", "bones", -17.0, 7.0, 5.0, 1.4, 2.0],
+		["wall", "bones", 2.0, -2.0, 4.0, 1.2, 1.8],
+		["post", "sleep", -12.0, -0.8, 1, "gronk", 90.0], ["post", "sleep", 11.0, -9.0, 1, "gronk", 180.0],
+		["post", "camp", -1.0, -6.5, 3, "melee", 180.0], ["post", "guard", -18.0, -9.0, 2, "ranged", 180.0],
+		["post", "camp", 18.0, -1.0, 2, "any", 180.0],
+		["rock", -7.0, 7.0, 1.8, 1.2, 1.8], ["rock", 8.0, 8.0, 1.6, 1.0, 1.6],
+		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", -20.0, -13.0], ["vase", 20.0, -13.0], ["vase", 6.0, 2.0], ["vase", -14.0, 2.0]]},
+	{"id": "1_corral", "name": "Corral roto", "scenario": 0, "parts": [
+		["wall", "fence", -9.0, -8.0, 10.0, 1.4, 0.4], ["wall", "fence", 9.0, -8.0, 10.0, 1.4, 0.4],
+		["wall", "fence", -10.0, 4.0, 8.0, 1.4, 0.4], ["wall", "fence", 10.0, 4.0, 8.0, 1.4, 0.4],
+		["wall", "fence", -14.0, -4.5, 0.4, 1.4, 6.0], ["wall", "fence", 14.0, -1.0, 0.4, 1.4, 6.0],
+		["wall", "fence", -5.0, -3.0, 0.4, 1.4, 6.0], ["wall", "fence", 5.0, -1.0, 0.4, 1.4, 6.0],
+		["post", "camp", -9.5, -3.0, 2, "gronk", 180.0], ["post", "camp", 9.5, -3.5, 2, "gronk", 180.0],
+		["post", "guard", 0.0, -4.0, 3, "melee", 180.0],
+		["post", "perch", -19.0, -11.0, 2, "ranged", 180.0], ["post", "perch", 19.0, -11.0, 2, "ranged", 180.0],
+		["model", "sack", -17.0, 6.0, 4.0, 30.0], ["model", "crate", 18.0, 7.0, 4.0, -15.0], ["model", "lumber", -19.0, -3.0, 4.0, 80.0],
+		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", -12.0, -6.0], ["vase", 12.0, 2.0], ["vase", -20.0, -13.0], ["vase", 8.0, 8.0]]},
 	# ---------- 1-2 Ruinas de Ciudad Derrumbe ----------
 	{"id": "2_plaza", "name": "Plaza derrumbada", "scenario": 1, "parts": [
 		["wall", "low", -17.0, -8.0, 12.0, 1.0, 0.8], ["wall", "low", 17.0, -8.0, 12.0, 1.0, 0.8],
@@ -115,6 +136,21 @@ var ROOMS: Array = [
 		["post", "camp", -2.0, -8.5, 3, "melee", 180.0], ["post", "perch", 15.0, 0.0, 2, "ranged", 180.0],
 		["post", "camp", -15.0, -4.0, 3, "any", 180.0],
 		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", -20.0, -12.0], ["vase", 20.0, -12.0], ["vase", 0.0, 5.0], ["vase", 10.0, 3.0]]},
+	{"id": "2_mercado", "name": "Mercado abandonado", "scenario": 1, "parts": [
+		["stall", -12.0, -6.0], ["stall", -12.0, 1.0], ["stall", 12.0, -6.0], ["stall", 12.0, 1.0],
+		["stall", -5.5, -6.5], ["stall", 5.5, -6.5],
+		["wall", "house", -19.8, -10.0, 7.6, 4.0, 6.0], ["wall", "ruin", 19.0, 8.0, 6.0, 1.6, 1.0],
+		["post", "camp", 0.0, -3.0, 3, "melee", 180.0], ["post", "guard", -12.0, -2.5, 2, "any", 90.0],
+		["post", "guard", 12.0, -2.5, 2, "ranged", -90.0], ["post", "perch", 18.0, -12.0, 2, "ranged", 180.0],
+		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", 20.0, -4.0], ["vase", -20.0, 4.0], ["vase", 6.0, 6.0], ["vase", -6.0, 6.0]]},
+	{"id": "2_puente", "name": "Puente de piedra caído", "scenario": 1, "parts": [
+		["zone", "void", 0.0, -2.0, 47.2, 6.0, [Rect2(-23.6, -5.5, 6.0, 7.0), Rect2(17.6, -5.5, 6.0, 7.0)]],
+		["wall", "ruin", 0.0, -5.8, 6.0, 1.2, 1.0], ["wall", "ruin", 0.0, 1.8, 6.0, 1.2, 1.0],
+		["post", "perch", 0.0, -8.5, 3, "ranged", 180.0], ["post", "camp", -12.0, -9.0, 3, "melee", 180.0],
+		["post", "camp", 12.0, -9.0, 2, "any", 180.0], ["post", "guard", -12.0, 5.0, 2, "melee", 180.0],
+		["rock", 12.0, 7.0, 1.8, 1.4, 1.8], ["rock", -18.0, -12.0, 2.0, 1.4, 2.0],
+		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", -14.0, -13.0], ["vase", 14.0, -13.0], ["vase", 7.0, 5.0], ["vase", -7.0, 5.0]],
+		"arrivals": [["arrive", -21.0, -13.0], ["arrive", 21.0, -13.0], ["arrive", 0.0, -15.0]]},
 	# ---------- 1-3 Bosque Tuerto ----------
 	{"id": "3_vigias", "name": "Árboles vigías", "scenario": 2, "parts": [
 		["prop", "watch_tree", -12.0, -4.0], ["prop", "watch_tree", 12.0, -4.0], ["prop", "watch_tree", 0.0, 1.5],
@@ -165,6 +201,25 @@ var ROOMS: Array = [
 		["post", "camp", -14.0, 8.0, 2, "melee", 180.0],
 		["wall", "tree", 19.0, 9.0, 1.4, 4.0, 1.4], ["wall", "tree", -21.0, -12.0, 1.4, 4.0, 1.4],
 		["vase", -21.0, 13.0], ["vase", 21.0, 13.0], ["vase", -15.0, -3.0], ["vase", 15.0, -3.0], ["vase", 8.0, 8.0], ["vase", -20.0, -9.0]]},
+	{"id": "3_claro", "name": "Claro del ojo", "scenario": 2, "parts": [
+		["prop", "giant_eye", 0.0, -5.0],
+		["wall", "tree", -10.0, -2.0, 1.4, 4.0, 1.4], ["prop", "shade", -10.0, -2.0],
+		["wall", "tree", 10.0, -2.0, 1.4, 4.0, 1.4], ["prop", "shade", 10.0, -2.0],
+		["wall", "tree", -6.0, 5.5, 1.4, 4.0, 1.4], ["prop", "shade", -6.0, 5.5],
+		["wall", "tree", 6.5, 5.0, 1.4, 4.0, 1.4], ["prop", "shade", 6.5, 5.0],
+		["wall", "tree", -16.0, -9.0, 1.4, 4.0, 1.4], ["prop", "shade", -16.0, -9.0],
+		["wall", "tree", 16.0, -9.0, 1.4, 4.0, 1.4], ["prop", "shade", 16.0, -9.0],
+		["post", "camp", -15.0, -3.0, 3, "melee", 180.0], ["post", "camp", 15.0, -3.0, 3, "any", 180.0],
+		["post", "guard", 0.0, 0.5, 2, "ranged", 180.0],
+		["vase", -21.0, 12.0], ["vase", 21.0, 12.0], ["vase", -20.0, -13.0], ["vase", 20.0, -13.0], ["vase", 12.0, 8.0], ["vase", -12.0, 8.0]]},
+	{"id": "3_telaranas", "name": "Telarañas", "scenario": 2, "parts": [
+		["web", -10.0, -4.0, 3.2], ["web", 8.0, -6.0, 3.0], ["web", 0.0, 1.5, 2.6], ["web", -15.0, 6.0, 2.8],
+		["web", 15.0, 4.0, 3.0], ["web", 18.0, -10.0, 2.5],
+		["wall", "tree", -20.0, -3.0, 1.4, 4.0, 1.4], ["wall", "tree", 4.0, -10.0, 1.4, 4.0, 1.4],
+		["wall", "tree", 20.0, 9.0, 1.4, 4.0, 1.4], ["wall", "tree", -6.0, 8.0, 1.4, 4.0, 1.4],
+		["post", "camp", -10.0, -7.5, 3, "melee", 180.0], ["post", "perch", -2.0, -8.5, 2, "ranged", 180.0],
+		["post", "camp", 13.0, -1.5, 3, "any", 180.0], ["post", "guard", -17.0, -9.0, 2, "melee", 180.0],
+		["vase", -21.0, 12.0], ["vase", 21.0, 13.0], ["vase", -20.0, -13.0], ["vase", 21.0, -2.0], ["vase", 8.0, 7.0], ["vase", -12.0, 1.0]]},
 ]
 
 
@@ -216,6 +271,7 @@ func _build(room: Dictionary) -> Node3D:
 func _group_for(kind: String) -> String:
 	match kind:
 		"rock": return "Rocks"
+		"stall": return "Rocks"
 		"post": return "Posts"
 		"arrive": return "Arrivals"
 		"vase": return "VaseSpots"
@@ -224,6 +280,17 @@ func _group_for(kind: String) -> String:
 
 func _part(part: Array) -> Node3D:
 	match part[0]:
+		"stall":
+			var stall := StaticBody3D.new()
+			stall.set_script(load("res://scripts/rooms/features/room_stall.gd"))
+			stall.position = Vector3(part[1], 0, part[2])
+			return stall
+		"web":
+			var web := Node3D.new()
+			web.set_script(load("res://scripts/rooms/features/room_web.gd"))
+			web.position = Vector3(part[1], 0, part[2])
+			web.set("radius", part[3])
+			return web
 		"rock":
 			var rock := StaticBody3D.new()
 			rock.set_script(load("res://scripts/rooms/rock_prop.gd"))

@@ -495,3 +495,21 @@ Cuatro desafíos más en el mazo, con el mismo peso que los otros (20). Los núm
   - Si ganás, igual te llevás la mejora de lujo de todo desafío.
 - El timbero, el Bombo, los braseros y las vasijas son placeholders hechos por código hasta tener modelos.
 - Símbolos con colores que no chocan con los reservados: blanco, celeste, marrón claro y rosa.
+
+### Salas nuevas (2026-12-09)
+
+Seis salas hechas a mano más, dos por escenario. Se arman con `tools/rooms/generar_salas.gd`.
+- **1-1 Cementerio de Gronks:** esqueletos de Gronks gigantes (costillas en arco, columna y calavera con cuernos) que sirven de cobertura. Hay 2 Gronks dormidos entre los huesos.
+- **1-1 Corral roto:** cercos de madera rotos que arman pasillos, con dos grupos de Gronks sueltos adentro y tiradores en las esquinas.
+- **1-2 Mercado abandonado:** 6 puestos con toldo a rayas.
+  - Chocan como paredes y se rompen con 3 golpes.
+  - Al romperse sueltan 2 vasijas que siempre traen oro (las comunes, a veces).
+  - Los enemigos no los rompen.
+- **1-2 Puente de piedra caído:** un barranco cruza toda la sala. El puente del medio está roto (quedan los muñones de piedra) y solo se pasa por las dos repisas de tierra de los costados. Los tiradores esperan del otro lado.
+- **1-3 Claro del ojo:** un árbol vigía gigante en el medio.
+  - Ve a 14 m, aguanta 10 golpes y da la alarma hasta 2 veces, con 8 s de descanso entre una y otra.
+  - Los otros 6 árboles tienen una sombra marcada en el piso (radio 3,4 m): ahí el vigía no te ve.
+  - El tronco gigante choca y los enemigos lo rodean.
+- **1-3 Telarañas:** 6 telarañas en el piso.
+  - Frenan a todos, como el barro, y se rompen con 3 golpes de un jugador.
+  - El pasto no crece encima, para que se vean.

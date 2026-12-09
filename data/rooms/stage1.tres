@@ -35,6 +35,12 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_refugio.tscn" id="hand17"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_hongos.tscn" id="hand18"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_lianas.tscn" id="hand19"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_cementerio.tscn" id="hand20"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_corral.tscn" id="hand21"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_mercado.tscn" id="hand22"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/2_puente.tscn" id="hand23"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_claro.tscn" id="hand24"]
+[ext_resource type="PackedScene" path="res://scenes/rooms/hand/3_telaranas.tscn" id="hand25"]
 
 [sub_resource type="Resource" id="light_0"]
 script = ExtResource("lp")
@@ -90,9 +96,9 @@ scenario_lights = Array[ExtResource("lp")]([SubResource("light_0"), SubResource(
 boss_light = SubResource("light_boss")
 boss_scenario_name = "1-4 · Gronk Gigante"
 templates = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
-combat_rooms_1 = Array[PackedScene]([ExtResource("hand1"), ExtResource("hand2"), ExtResource("hand3"), ExtResource("hand4"), ExtResource("hand5"), ExtResource("hand6")])
-combat_rooms_2 = Array[PackedScene]([ExtResource("hand7"), ExtResource("hand8"), ExtResource("hand9"), ExtResource("hand10"), ExtResource("hand11"), ExtResource("hand12")])
-combat_rooms_3 = Array[PackedScene]([ExtResource("hand13"), ExtResource("hand14"), ExtResource("hand15"), ExtResource("hand16"), ExtResource("hand17"), ExtResource("hand18"), ExtResource("hand19")])
+combat_rooms_1 = Array[PackedScene]([ExtResource("hand1"), ExtResource("hand2"), ExtResource("hand3"), ExtResource("hand4"), ExtResource("hand5"), ExtResource("hand6"), ExtResource("hand20"), ExtResource("hand21")])
+combat_rooms_2 = Array[PackedScene]([ExtResource("hand7"), ExtResource("hand8"), ExtResource("hand9"), ExtResource("hand10"), ExtResource("hand11"), ExtResource("hand12"), ExtResource("hand22"), ExtResource("hand23")])
+combat_rooms_3 = Array[PackedScene]([ExtResource("hand13"), ExtResource("hand14"), ExtResource("hand15"), ExtResource("hand16"), ExtResource("hand17"), ExtResource("hand18"), ExtResource("hand19"), ExtResource("hand24"), ExtResource("hand25")])
 room_weights = Array[int]([50, 25, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0])
 reward_weights = Array[int]([0, 55, 45, 0])
 gold_reward = Vector2i(30, 42)

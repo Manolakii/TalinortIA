@@ -298,11 +298,17 @@ func _clear_grass_in_zones() -> void:
 		var zone := node as RoomZone
 		if zone.kind in [&"void", &"water", &"ford", &"mud"]:
 			zones.append(zone)
-	if zones.is_empty():
+	# Las telarañas también: si no, el pasto las tapa.
+	var webs: Array[RoomWeb] = []
+	webs.assign(template.find_children("*", "RoomWeb", true, false))
+	if zones.is_empty() and webs.is_empty():
 		return
 	ground.hide_grass_where(func(point: Vector3) -> bool:
 		for zone: RoomZone in zones:
 			if zone.covers(point):
+				return true
+		for web: RoomWeb in webs:
+			if web.contains(point):
 				return true
 		return false)
 

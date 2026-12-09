@@ -42,7 +42,7 @@ func room_events() -> Array[RoomEventFeature]:
 func watch_trees() -> Array[RoomProp]:
 	var result: Array[RoomProp] = []
 	for node: Node in find_children("*", "RoomProp", true, false):
-		if (node as RoomProp).kind == &"watch_tree":
+		if (node as RoomProp).is_watcher():
 			result.append(node)
 	return result
 

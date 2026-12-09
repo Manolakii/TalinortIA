@@ -346,3 +346,76 @@ static func mushroom(parent: Node3D, color: Color, rng: RandomNumberGenerator) -
 		var small := blob(parent, 0.17, 0.6, at + Vector3(0, 0.27, 0), cap_mat)
 		small.scale = Vector3(1, 0.7, 1)
 	return cap
+
+
+## Esqueleto de Gronk gigante (Cementerio de Gronks, 2026-12-09): columna, costillas en arco que
+## sirven de cobertura y la calavera con cuernos en una punta.
+static func bones(parent: Node3D, size: Vector3, rng: RandomNumberGenerator) -> void:
+	var bone := material(Color(0.84, 0.8, 0.68), 0.8, 0.16, 1.6)
+	var old := material(Color(0.66, 0.6, 0.48), 0.9, 0.2, 1.6)
+	var along_x: bool = size.x >= size.z
+	var length: float = maxf(size.x, size.z)
+	var depth: float = minf(size.x, size.z)
+	var axis := Vector3.RIGHT if along_x else Vector3.BACK
+	var side := Vector3.BACK if along_x else Vector3.RIGHT
+	# Caja torácica tirada: la columna arriba, sostenida por las costillas, que bajan en arco
+	# hasta el piso a cada lado (se puede uno esconder atrás).
+	var ribs: int = maxi(int(length / 0.8), 3)
+	var spine_prev := Vector3.ZERO
+	for i: int in ribs + 1:
+		var u: float = float(i) / ribs
+		var t: float = -length * 0.5 + 0.4 + u * (length - 0.8)
+		# Más alta adelante (el pecho) y baja hacia la cola.
+		var height: float = size.y * (1.0 - u * 0.55)
+		var top: Vector3 = axis * t + Vector3.UP * height
+		if i > 0:
+			segment(parent, spine_prev, top, 0.2, 0.18, old)
+		blob(parent, 0.24, 0.9, top, bone)
+		spine_prev = top
+		var half: float = depth * 0.5 * (1.0 - u * 0.35)
+		for s: float in [-1.0, 1.0]:
+			if rng.randf() < 0.1:
+				continue  # costilla rota
+			var prev: Vector3 = top
+			for k: int in 4:
+				var a: float = (k + 1) / 4.0 * PI * 0.5
+				var p: Vector3 = axis * t + side * s * sin(a) * half * 1.1 + Vector3.UP * (cos(a) * height)
+				segment(parent, prev, p, 0.15, 0.12, bone)
+				prev = p
+	# Calavera con cuernos en la punta de adelante.
+	var head: Vector3 = -axis * (length * 0.5 + 0.2)
+	blob(parent, 0.95, 0.7, head + Vector3.UP * 0.55, bone)
+	blob(parent, 0.6, 0.6, head - axis * 0.75 + Vector3.UP * 0.35, old)
+	for s: float in [-1.0, 1.0]:
+		blob(parent, 0.22, 0.8, head + side * s * 0.42 + Vector3.UP * 0.72 + Vector3.BACK * 0.5,
+				Fx.flat_material(Color(0.08, 0.07, 0.06)))
+		segment(parent, head + side * s * 0.6 + Vector3.UP * 0.9, head + side * s * 1.4 - axis * 0.3 + Vector3.UP * 1.6,
+				0.16, 0.04, old)
+
+
+## Cerco de corral roto (Corral roto, 2026-12-09): postes con dos travesaños; a algunos tramos les
+## falta un travesaño o están caídos.
+static func fence(parent: Node3D, size: Vector3, rng: RandomNumberGenerator) -> void:
+	var wood := material(Color(0.47, 0.32, 0.18), 0.9, 0.22, 2.0)
+	var dark := material(Color(0.33, 0.22, 0.12), 0.9, 0.2, 2.0)
+	var along_x: bool = size.x >= size.z
+	var length: float = maxf(size.x, size.z)
+	var axis := Vector3.RIGHT if along_x else Vector3.BACK
+	var posts: int = maxi(int(length / 1.7), 1) + 1
+	var height: float = minf(size.y, 1.4)
+	for i: int in posts:
+		var t: float = -length * 0.5 + i * length / (posts - 1)
+		var tilt := Vector3(rng.randf_range(-0.08, 0.08), 0, rng.randf_range(-0.08, 0.08))
+		box(parent, Vector3(0.2, height + 0.2, 0.2), axis * t + Vector3.UP * (height + 0.2) * 0.5, dark, tilt)
+		if i == posts - 1:
+			break
+		var t2: float = -length * 0.5 + (i + 1) * length / (posts - 1)
+		for h: float in [0.45, 0.95]:
+			var roll: float = rng.randf()
+			var a: Vector3 = axis * t + Vector3.UP * h * height
+			var b: Vector3 = axis * t2 + Vector3.UP * h * height
+			if roll < 0.15:
+				continue
+			if roll < 0.3:
+				b.y = 0.08  # travesaño caído de una punta
+			segment(parent, a, b, 0.07, 0.07, wood)

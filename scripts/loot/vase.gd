@@ -6,6 +6,9 @@ extends StaticBody3D
 
 const CLAY := Color(0.62, 0.36, 0.22)
 
+## Vasija "con oro" (las que caen de los puestos del Mercado abandonado): siempre trae oro.
+var rich: bool = false
+
 var _broken: bool = false
 var _visual: Node3D
 var _hurtbox: Hurtbox
@@ -74,7 +77,7 @@ func smash(breaker: PlayerCharacter = null) -> void:
 	if breaker == null:
 		breaker = _nearest_player()
 	var economy: EconomyConfig = Balance.economy
-	if breaker != null and RunState.rng.randf() < economy.vase_drop_chance:
+	if breaker != null and (rich or RunState.rng.randf() < economy.vase_drop_chance):
 		var amount: int = Loot.amount_for(economy.vase_gold, RunState.stage)
 		if RunState.has_special(breaker.slot.index, &"vasija_sin_fondo"):
 			amount *= 2

@@ -8,6 +8,8 @@ extends StaticBody3D
 ##   low: murito bajo (balcones: los de arriba no se alcanzan de cerca).
 ##   tree: árbol grueso del Bosque Tuerto (choca).
 ##   wood: bloque de madera (la carreta volcada).
+##   bones: esqueleto de Gronk gigante (Cementerio de Gronks).
+##   fence: cerco de corral roto (Corral roto).
 
 @export var style: StringName = &"ruin"
 ## Ancho (x), alto (y) y fondo (z).
@@ -40,6 +42,10 @@ func _ready() -> void:
 			Deco.ruined_house(self, size, rng)
 		&"low":
 			Deco.stone_wall(self, size, rng, false)
+		&"bones":
+			Deco.bones(self, size, rng)
+		&"fence":
+			Deco.fence(self, size, rng)
 		_:
 			Deco.stone_wall(self, size, rng, style == &"ruin")
 
