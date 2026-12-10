@@ -565,3 +565,18 @@ Hechas con `tools/ui/generar_barras.gd` (las dibuja en Godot), para que no quede
 - **Tali:** marco de piedra clara con grietas y canto irregular, ataduras de cuero en las puntas y pintitas rojas tribales. El relleno lleva zigzag, espirales y piedritas, como pinturas rupestres.
 - **Agucci:** marco de laca negra con borde azul marino y filo rojo. En las puntas va la empuñadura de katana (cordón negro cruzado en rombos sobre rojo) con guardas redondas. El relleno lleva humo de sombra que entra por la derecha y tajos de katana.
 - El relleno sigue siendo verde agua en todos los personajes, porque es el color de la vida. Los dibujos arrancan después del número de vida, como en Champaka, para no taparlo.
+
+## 2026-12-09 — Variantes de las salas hechas a mano (pedido del grupo)
+
+Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite o supervivencia (no los retos) tira sus variantes con la semilla de la partida, así que una partida se puede repetir. La primera sala de la partida sale siempre normal. Las probabilidades están en `data/rooms/stage1.tres` (grupo "Variantes de sala").
+
+- **Espejada (50%):** la sala se da vuelta de izquierda a derecha: rocas, puestos, puentes, la torre y hacia dónde miran los enemigos. El piso del escenario (las manchas de tierra) no cambia, porque no es parte de la sala.
+- **De noche (15%):** luz azul oscura, antorchas en la entrada y al lado de los grupos enemigos, y cada jugador lleva una luz blanca. Los enemigos lejos de toda luz no se ven, pero sus avisos de ataque sí (eso no se esconde nunca).
+- **Con lluvia (15%):** luz gris, gotas y salpicaduras. El barro, los vados y el agua sin puentes crecen 1,5 m para cada lado. Al principio multiplicaba el tamaño, pero el barro grande del Lodazal tapaba toda la sala. El agua con puentes no crece, para que los puentes sigan llegando a la otra orilla.
+- **Puente roto (50%, solo si hay 2 puentes o más):** falta uno de los puentes.
+- **Otra tropa (35%):** los grupos cambian de puesto entre sí, y si nadie dormía, un grupo que acampaba o hacía guardia se pone a dormir.
+- **Pasa algo en el medio (20%, solo si la sala no tiene ya su evento):** 12 s después de que los enemigos se den cuenta pasa una de dos cosas.
+  - Se cae un árbol desde el borde hacia el medio. Avisa con el cartel "¡Cuidado, el árbol!" y deja el tronco tirado.
+  - Cruza una estampida de Gronks: dos manadas, con aviso naranja en el carril. Pisan a todos, y a los enemigos les sacan 90.
+- El nombre de la sala suma la variante ("De noche", "Con lluvia", "Puente roto", "Otra tropa") y el cartel de arriba la explica.
+- **Pendiente:** el pasto que se prende fuego en medio de la pelea no está hecho (quedó para más adelante).

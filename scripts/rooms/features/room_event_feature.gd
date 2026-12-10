@@ -8,6 +8,10 @@ extends Node3D
 ##         esté en el agua, enemigos incluidos.
 ##   refugees: refugiados del General Pipo que los Agucci ya están atacando cuando entrás. Si
 ##             sobreviven todos, la sala da un objeto de premio extra.
+##   tree: como la torre, pero un árbol del borde (variante "pasa algo en el medio", 2026-12-09):
+##         se cae hacia el medio y deja el tronco tirado.
+##   herd: un rato después de que empieza la pelea cruza una manada de Gronks (dos carriles con
+##         aviso) que pisa a todos, enemigos incluidos (variante "pasa algo en el medio").
 
 const WARN_TIME := 1.5
 
@@ -37,7 +41,7 @@ var _refugees: Array[Combatant] = []
 func _ready() -> void:
 	add_to_group(&"room_events")
 	match kind:
-		&"tower":
+		&"tower", &"tree":
 			_build_tower()
 		&"refugees":
 			_spawn_refugees.call_deferred()
@@ -45,7 +49,7 @@ func _ready() -> void:
 
 ## Lo llama el director cuando se despierta el primer enemigo.
 func on_first_alert() -> void:
-	if kind == &"tower" and _timer < 0.0 and not _fallen:
+	if kind in [&"tower", &"tree", &"herd"] and _timer < 0.0 and not _fallen:
 		_timer = fall_delay
 
 
@@ -61,11 +65,16 @@ func bonus_earned() -> bool:
 
 func _physics_process(delta: float) -> void:
 	match kind:
-		&"tower":
+		&"tower", &"tree":
 			if _timer > 0.0:
 				_timer -= delta
 				if _timer <= 0.0:
 					_warn_fall()
+		&"herd":
+			if _timer > 0.0:
+				_timer -= delta
+				if _timer <= 0.0:
+					_cross_herd()
 		&"logs":
 			_tick_logs(delta)
 
@@ -85,16 +94,48 @@ func _build_tower() -> void:
 	shape.shape = box
 	shape.position.y = height * 0.5
 	body.add_child(shape)
-	var mesh := MeshInstance3D.new()
-	var block := BoxMesh.new()
-	block.size = Vector3(2.6, height, 2.6)
-	block.material = preload("res://assets/materials/rock_material.tres")
-	mesh.mesh = block
-	mesh.position.y = height * 0.5
-	_tower.add_child(mesh)
+	if kind == &"tree":
+		box.size = Vector3(1.6, height, 1.6)
+		_build_tree_look()
+	else:
+		var mesh := MeshInstance3D.new()
+		var block := BoxMesh.new()
+		block.size = Vector3(2.6, height, 2.6)
+		block.material = preload("res://assets/materials/rock_material.tres")
+		mesh.mesh = block
+		mesh.position.y = height * 0.5
+		_tower.add_child(mesh)
 	# Inclinada para el lado en que va a caer: se lee que está por venirse abajo.
 	var axis: Vector3 = Vector3.UP.cross(fall_dir.normalized()).normalized()
 	_tower.basis = Basis(axis, deg_to_rad(8.0))
+
+
+## Árbol: tronco con raíces y una copa de varias bochas verdes.
+func _build_tree_look() -> void:
+	var bark := Fx.flat_material(Color(0.36, 0.25, 0.16))
+	var trunk := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.45
+	cylinder.bottom_radius = 0.8
+	cylinder.height = height * 0.75
+	cylinder.material = bark
+	trunk.mesh = cylinder
+	trunk.position.y = height * 0.375
+	_tower.add_child(trunk)
+	var leaves := Fx.flat_material(Color(0.24, 0.42, 0.18))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(absf(global_position.x * 7.0 + global_position.z * 13.0)) + 1
+	for i: int in 6:
+		var blob := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		var r: float = rng.randf_range(1.8, 2.6)
+		sphere.radius = r
+		sphere.height = r * 1.6
+		sphere.material = leaves
+		blob.mesh = sphere
+		var angle: float = TAU * i / 6.0
+		blob.position = Vector3(cos(angle) * 1.6, height * 0.78 + rng.randf_range(-0.6, 0.8), sin(angle) * 1.6)
+		_tower.add_child(blob)
 
 
 func _warn_fall() -> void:
@@ -103,7 +144,8 @@ func _warn_fall() -> void:
 	warning.global_position = Vector3(global_position.x, 0.0, global_position.z)
 	warning.rotation.y = atan2(-fall_dir.x, -fall_dir.z)
 	warning.show_rect(height, 3.4, WARN_TIME)
-	Events.floating_text_requested.emit(global_position + Vector3.UP * 4.0, "¡Se viene abajo!", Color(1.0, 0.55, 0.3))
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 4.0,
+			"¡Cuidado, el árbol!" if kind == &"tree" else "¡Se viene abajo!", Color(1.0, 0.55, 0.3))
 	Sound.play("warning", -4.0)
 	var axis: Vector3 = Vector3.UP.cross(fall_dir.normalized()).normalized()
 	var tween: Tween = create_tween()
@@ -127,20 +169,33 @@ func _land() -> void:
 			info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1
 			info.knockback = 9.0
 			info.stun = 0.6
-			info.source = &"torre"
+			info.source = &"arbol" if kind == &"tree" else &"torre"
 			hurtbox.take_hit(info)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
 	Sound.play("explosion", -2.0)
 	Fx.ring_burst(get_parent(), to, 3.0, Color(0.6, 0.55, 0.5), 0.5)
-	# Escombros: una pared baja a lo largo de donde cayó.
+	# Escombros (o el tronco tirado): una pared baja a lo largo de donde cayó.
 	_tower.queue_free()
 	var rubble := RoomWall.new()
-	rubble.style = &"ruin"
+	rubble.style = &"wood" if kind == &"tree" else &"ruin"
 	var length: float = height
 	rubble.size = Vector3(length, 1.2, 2.0)
 	get_parent().add_child(rubble)
 	rubble.global_position = (from + to) * 0.5
 	rubble.rotation.y = atan2(-fall_dir.z, fall_dir.x)
+
+
+# --- Manada que cruza ---
+
+func _cross_herd() -> void:
+	_fallen = true
+	var herd := StampedeEvent.new()
+	herd.passing_only = true
+	add_child(herd)
+	herd.setup(Balance.stage_rooms(RunState.stage), RunState.room_rng(&"herd"))
+	Events.floating_text_requested.emit(Vector3(0, 3.5, 0), "¡Estampida de Gronks!", Color(1.0, 0.55, 0.3))
+	herd.launch_crossing()
+	get_tree().create_timer(1.6, false).timeout.connect(herd.launch_crossing)
 
 
 # --- Troncos en el río ---

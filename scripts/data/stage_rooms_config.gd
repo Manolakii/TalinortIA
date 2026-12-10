@@ -184,6 +184,32 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 ## En qué escenario puede aparecer el acertijo de Pipo (2 = X-3, el Bosque Tuerto).
 @export var riddle_scenario: int = 2
 
+@export_group("Variantes de sala")
+## Variantes de las salas de pelea hechas a mano (2026-12-09, pedido del grupo: que la misma sala
+## se sienta distinta). Cada una se sortea aparte; el clima es uno solo (noche o lluvia).
+## Las salas de la primera parada (la primera sala de la partida) salen siempre normales.
+@export_range(0.0, 1.0) var variant_mirror_chance: float = 0.5
+@export_range(0.0, 1.0) var variant_night_chance: float = 0.15
+@export_range(0.0, 1.0) var variant_rain_chance: float = 0.15
+@export_range(0.0, 1.0) var variant_troop_chance: float = 0.35
+## Solo en salas con dos puentes o más sobre el agua o el barranco.
+@export_range(0.0, 1.0) var variant_broken_bridge_chance: float = 0.5
+## "Pasa algo en el medio": se cae un árbol o cruza una manada de Gronks.
+@export_range(0.0, 1.0) var variant_event_chance: float = 0.2
+## Cuánto después del primer enemigo despierto pasa lo del medio.
+@export var variant_event_delay: float = 12.0
+## La manada que cruza pisa también a los enemigos: cuánto les saca.
+@export var variant_herd_enemy_damage: float = 90.0
+## Noche: luz del escenario, alcance de las antorchas y de la luz de cada jugador (los enemigos
+## fuera de esas luces no se ven).
+@export var night_light: LightPreset
+@export var night_torch_radius: float = 7.5
+@export var night_player_radius: float = 6.5
+## Lluvia: luz del escenario y cuántos metros crecen hacia cada lado el barro, los vados y los
+## charcos (se suma, no se multiplica: así el barro grande no tapa toda la sala).
+@export var rain_light: LightPreset
+@export var rain_zone_growth: float = 1.5
+
 @export_group("Torreta de Pipo")
 ## GDD: torreta de Pipo, 10 por tiro y 2 tiros por segundo.
 @export var turret_damage: float = 10.0

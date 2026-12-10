@@ -23,11 +23,16 @@ var _next_herd: float = 2.0
 var _finished: bool = false
 var _herds: Array[Dictionary] = []
 var _label: Label
+## Solo de paso (variante "pasa algo en el medio" de las salas): sin tiempo ni cartel, las manadas
+## salen cuando se las pide y pisan también a los enemigos.
+var passing_only: bool = false
 
 
 func setup(config: StageRoomsConfig, rng: RandomNumberGenerator) -> void:
 	_config = config
 	_rng = rng
+	if passing_only:
+		return
 	var layer := CanvasLayer.new()
 	layer.layer = 31
 	add_child(layer)
@@ -45,7 +50,7 @@ func setup(config: StageRoomsConfig, rng: RandomNumberGenerator) -> void:
 
 func _physics_process(delta: float) -> void:
 	_move_herds(delta)
-	if _finished:
+	if _finished or passing_only:
 		return
 	_time += delta
 	var left: float = _config.stampede_duration - _time
@@ -99,6 +104,12 @@ func _launch_herd(any_direction: bool = true) -> void:
 	Sound.play("roar", -10.0)
 
 
+## Una manada de paso, por cualquier carril (solo de paso).
+func launch_crossing() -> void:
+	if is_inside_tree():
+		_launch_herd(true)
+
+
 func _random_player() -> Node3D:
 	var alive: Array[Node3D] = []
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
@@ -134,14 +145,21 @@ func _move_herds(delta: float) -> void:
 
 ## Pisa a los jugadores del carril (una vez por manada) y los tira para el costado.
 func _trample(herd: Dictionary, from: Vector3, to: Vector3) -> void:
-	for hurtbox: Hurtbox in CombatQuery.in_line(get_tree(), DamageInfo.Team.PLAYERS, from, to,
-			_config.stampede_width):
+	var targets: Array[Hurtbox] = CombatQuery.in_line(get_tree(), DamageInfo.Team.PLAYERS, from, to,
+			_config.stampede_width)
+	if passing_only:
+		targets.append_array(CombatQuery.in_line(get_tree(), DamageInfo.Team.ENEMIES, from, to,
+				_config.stampede_width))
+	for hurtbox: Hurtbox in targets:
 		if herd["hit"].has(hurtbox.receiver):
 			continue
 		herd["hit"].append(hurtbox.receiver)
 		var info := DamageInfo.new()
+		var is_enemy: bool = hurtbox.receiver is Enemy
 		info.amount = _config.stampede_damage * Scaling.current_damage_multiplier()
-		info.attacker_team = DamageInfo.Team.ENEMIES
+		if is_enemy:
+			info.amount = _config.variant_herd_enemy_damage
+		info.attacker_team = DamageInfo.Team.PLAYERS if is_enemy else DamageInfo.Team.ENEMIES
 		info.source = &"estampida"
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(hurtbox.global_position, from, to)
 		info.origin = closest - (hurtbox.global_position - closest).normalized() * 0.1

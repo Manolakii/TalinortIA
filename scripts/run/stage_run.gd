@@ -54,6 +54,8 @@ var _secret_found: bool = false
 var _cracked_rock: CrackedRock
 ## Dentro de un desafío (la sala principal queda guardada en `_main` hasta volver).
 var in_challenge: bool = false
+## Variantes de esta sala (RoomVariants): espejada, de noche, con lluvia, otra tropa...
+var variants: Dictionary = {}
 var _main: Dictionary = {}
 
 
@@ -123,6 +125,9 @@ func room_title() -> String:
 			config.rooms_per_scenario, RoomKind.display_name(room_type)]
 	if RunState.room_reward != RoomKind.Reward.NONE:
 		text += " · Premio: %s" % RoomKind.reward_name(RunState.room_reward)
+	var variant_label: String = RoomVariants.label(variants)
+	if variant_label != "":
+		text += " · " + variant_label
 	return text
 
 
@@ -150,6 +155,12 @@ func build_room(type: int) -> void:
 	add_child(_room_root)
 	var rng: RandomNumberGenerator = RunState.room_rng(&"layout")
 	template = _pick_template(type, rng).instantiate()
+	# Variantes de las salas de pelea hechas a mano: se aplican antes de que la sala se arme.
+	variants = {}
+	if template.hand_made and not in_challenge 			and type in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL]:
+		var variant_rng: RandomNumberGenerator = RunState.room_rng(&"variants")
+		variants = RoomVariants.roll(config, template, variant_rng, RunState.rooms_played == 0)
+		RoomVariants.apply(template, variants, config, variant_rng)
 	_room_root.add_child(template)
 	_clear_grass_in_zones()
 	_place_players()
@@ -278,12 +289,31 @@ func build_room(type: int) -> void:
 	_apply_light(config.boss_light if type == RoomKind.Type.BOSS
 			else config.scenario_lights[mini(RunState.scenario, config.scenario_lights.size() - 1)]
 			if not config.scenario_lights.is_empty() else null)
+	_apply_weather()
 	Events.floating_text_requested.emit(Vector3(0, 3.5, 7.0), RoomKind.display_name(type).replace("Evento: ", ""),
 			Color.WHITE)
 	if HINTS.has(type):
 		show_banner(HINTS[type], 6.0)
+	elif RoomVariants.hint(variants) != "":
+		show_banner(RoomVariants.hint(variants), 5.0)
 	else:
 		show_banner("", 0.0)
+
+
+## Noche o lluvia (variantes de sala): luz propia y lo que va arriba de la sala.
+func _apply_weather() -> void:
+	match variants.get("weather", &""):
+		&"night":
+			_apply_light(config.night_light)
+			var veil := NightVeil.new()
+			veil.name = "Night"
+			veil.setup(config, template)
+			_room_root.add_child(veil)
+		&"rain":
+			_apply_light(config.rain_light)
+			var rain := RoomRain.new()
+			rain.name = "Rain"
+			_room_root.add_child(rain)
 
 
 ## Sin pasto adentro de los agujeros, el agua y el barro (si no, crece por encima y no se lee).
