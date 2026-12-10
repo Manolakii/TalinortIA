@@ -83,10 +83,13 @@ func _setup() -> void:
 	if player.model != null:
 		_weapons = AgucciWeapons.new()
 		_weapons.name = "Weapons"
+		_weapons.trail_color = Color(player.slot.color.lightened(0.6), 0.85)
 		add_child(_weapons)
 		for model: PlayerModel in player.all_models():
 			for material: StandardMaterial3D in _weapons.attach(model):
 				player.register_flash_material(material)
+			if model.name == "Model_posesion":
+				_weapons.add_shadow_fx(model)
 
 
 func _tick(delta: float) -> void:
@@ -239,10 +242,12 @@ func _combo_step() -> void:
 	player.start_action(step_time, 0.55)
 	if index < 3:
 		_draw_katana()
+		_swing_trail(step_time * 0.7)
 		player.play_model_action(StringName("Cut%d" % (index + 1)), step_time)
 		schedule(0.06, _cut.bind(index))
 	elif index == 3 and katana:
 		_draw_katana()
+		_swing_trail(kd.katana_dash_time + 0.2)
 		schedule(0.05, _katana_dash)
 	elif index == 3:
 		player.play_model_action(&"Kick", step_time)
@@ -321,6 +326,8 @@ func _setup_kick(info: DamageInfo) -> void:
 
 func _uzi_bullet(i: int) -> void:
 	Sound.play("gun_uzi", -10.0)
+	if _weapons != null:
+		_weapons.shot_fx()
 	basic_recovery = true
 	var t: float = float(i) / maxf(_uzi_bullets() - 1, 1) - 0.5
 	var direction: Vector3 = player.aim_direction.rotated(Vector3.UP, deg_to_rad(t * kd.uzi_spread_deg))
@@ -869,6 +876,11 @@ func _build_visuals() -> void:
 func _draw_katana() -> void:
 	if _weapons != null and not possessed:
 		_weapons.draw_katana()
+
+
+func _swing_trail(seconds: float) -> void:
+	if _weapons != null and not possessed:
+		_weapons.swing_trail(seconds)
 
 
 func _update_visuals() -> void:

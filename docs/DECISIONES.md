@@ -535,3 +535,12 @@ A partir de los recortes del grupo y su brief.
 - Las partes de sombra (brazos, grebas, púas, puntas de la capa) usan materiales propios, `A_Sombra` (#141414) y `A_SombraLuz` (#3a3a3e), para poder darles después un material animado en Godot. Por ahora son materiales comunes.
 - Todo el cuerpo está unido en una sola malla, como los otros personajes jugables. Las piezas que el brief pedía separadas se distinguen por material.
 - La textura de "corteza" de la sombra se simplificó a vetas en anillos más claros. No lleva humo ni brillo en los ojos: eso va en el motor, como dice el brief.
+
+## 2026-12-09 — Efectos de las armas de Agucci
+
+Pedido del grupo, con las tres ideas propuestas:
+
+- **Katana:** al cortar (los tres cortes y el Tajo de sombra) el filo deja una estela corta del color del jugador, aclarado, que se borra en 0,13 s. En Posesión no hay estela, porque pelea con las garras.
+- **UZI:** cada bala hace un fogonazo blanco amarillento en la boca del cañón (0,05 s) y tira casquillos que caen. No usé naranja (está reservado para los avisos enemigos) ni dorado (es para el oro).
+- **Posesión:** los ojos rojos brillan y sale humo violeta de las dos garras. Van colgados del modelo de la Sombra consumida, así que aparecen solo mientras está poseído.
+- En la mano, el subfusil ahora sigue la línea del brazo, para que apunte para adelante cuando levanta el brazo para disparar.
