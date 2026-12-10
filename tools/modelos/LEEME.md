@@ -44,4 +44,4 @@ COL, ROOT, RIG_NAME, BODY_NAME = "Agucci_sombra", "Agucci_S", "Agucci_S_Esquelet
 exec(open(HERE + r"\agucci_rig.py", encoding="utf-8").read())
 ```
 
-Las animaciones **no** se rehacen (correr `agucci_anims.py` de nuevo borraría las acciones del normal): al esqueleto nuevo se le agrega una pista NLA por cada acción `A_*` que ya existe. Se exporta igual que el normal a `agucci_sombra_prueba.glb`. Las piezas de sombra usan sus propios materiales (`A_Sombra`, `A_SombraLuz`), para poder cambiarlos en Godot.
+Las animaciones **no** se rehacen para la sombra: `agucci_sombra_link.py` le pone a su esqueleto una pista NLA por cada acción `A_*` del normal (y los huesos en modo de rotación XYZ; si no, las animaciones no lo mueven). Cada vez que se corra `agucci_anims.py` (que borra y rehace las acciones) hay que volver a correr `agucci_sombra_link.py`. Para exportar los dos `.glb` de una: `agucci_export.py`. Las piezas de sombra usan sus propios materiales (`A_Sombra`, `A_SombraLuz`), para poder cambiarlos en Godot.

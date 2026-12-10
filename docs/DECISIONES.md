@@ -544,3 +544,16 @@ Pedido del grupo, con las tres ideas propuestas:
 - **UZI:** cada bala hace un fogonazo blanco amarillento en la boca del cañón (0,05 s) y tira casquillos que caen. No usé naranja (está reservado para los avisos enemigos) ni dorado (es para el oro).
 - **Posesión:** los ojos rojos brillan y sale humo violeta de las dos garras. Van colgados del modelo de la Sombra consumida, así que aparecen solo mientras está poseído.
 - En la mano, el subfusil ahora sigue la línea del brazo, para que apunte para adelante cuando levanta el brazo para disparar.
+
+## 2026-12-09 — Capa de Agucci y Posesión más llamativa (pedido del grupo)
+
+- **Capa:** en todas las animaciones estaba girada para el lado equivocado: se metía hacia el cuerpo y las piernas la atravesaban al correr. Ahora se levanta hacia atrás: flamea al correr (unos 50°), un poco al caminar y mucho en el dash y la esquiva.
+- **La Sombra consumida no se movía:** a su esqueleto le faltaba un ajuste (el modo de rotación de los huesos), así que ignoraba las animaciones. Ya está arreglado (`tools/modelos/agucci_sombra_link.py`).
+- **Transformación:** animación nueva `Possess` (0,75 s): se agarra la cabeza, se encoge y ruge con las garras arriba.
+  - Al mismo tiempo estalla humo violeta, brotan 10 púas de sombra del piso en ronda y se hunden.
+  - El modelo crece de golpe con rebote y la cámara se sacude fuerte (antes era la mitad).
+- **Mientras dura la Posesión:**
+  - Queda un 12% más grande (el brief lo permitía).
+  - Tiene un borde violeta que late y vetas violetas que suben por los brazos y las piernas de sombra (en la ropa, mucho menos).
+  - Sale humo oscuro a sus pies y los ojos rojos dejan estela al moverse.
+- Las mordidas automáticas pegan desde el primer momento, como antes. Durante el rugido no se ve su animación, para no cortarlo.

@@ -16,6 +16,8 @@ const OBSTACLE_LAYER := 512
 
 ## Violeta = sombra (GDD, colores reservados).
 const SHADOW_COLOR := Color(0.45, 0.2, 0.72)
+## Lo que dura la animación de transformación (Possess) al entrar en Posesión.
+const POSSESS_ROAR_TIME := 0.75
 const AURA_SHADER: Shader = preload("res://assets/shaders/fury_aura.gdshader")
 const RING_SHADER: Shader = preload("res://assets/shaders/player_ring.gdshader")
 
@@ -71,6 +73,7 @@ var _body_material: StandardMaterial3D
 var _base_body_color: Color
 ## Las armas colgadas del modelo (si tiene modelo 3D).
 var _weapons: AgucciWeapons
+var _possession_fx: PossessionFx
 
 
 func _setup() -> void:
@@ -90,6 +93,10 @@ func _setup() -> void:
 				player.register_flash_material(material)
 			if model.name == "Model_posesion":
 				_weapons.add_shadow_fx(model)
+				_possession_fx = PossessionFx.new()
+				_possession_fx.name = "PossessionFx"
+				add_child(_possession_fx)
+				_possession_fx.setup(model, player)
 
 
 func _tick(delta: float) -> void:
@@ -671,8 +678,13 @@ func _enter_possession() -> void:
 	player.set_model_variant(&"posesion")
 	if player.model != null:
 		player.model.set_idle("IdleHunched")
+	# La transformación: se agarra la cabeza y ruge, con estallido de sombra. Las mordidas
+	# automáticas pegan igual, pero no cortan el rugido.
+	player.play_model_action(&"Possess", POSSESS_ROAR_TIME)
+	if _possession_fx != null:
+		_possession_fx.start(_world(), player.global_position)
 	Fx.ring_burst(_world(), player.global_position, 3.0, SHADOW_COLOR, 0.4)
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
+	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
 
 
 ## El Abrazo de Oso de Champaka le corta la Posesión (como la Furia de Tali).
@@ -690,6 +702,8 @@ func _exit_possession() -> void:
 	possessed = false
 	hunger = 0.0
 	player.move_override = null
+	if _possession_fx != null:
+		_possession_fx.stop()
 	if player.model != null:
 		player.model.set_idle("Idle")
 	player.set_model_variant(&"")
@@ -735,7 +749,8 @@ func _auto_attack() -> void:
 	if targets.is_empty():
 		return
 	Fx.ring_burst(_world(), player.global_position, kd.possession_auto_radius, SHADOW_COLOR, 0.2)
-	player.play_model_action(&"Bite", 0.3)
+	if _possession_elapsed() >= POSSESS_ROAR_TIME:
+		player.play_model_action(&"Bite", 0.3)
 	var dealt: float = _deal_and_sum(targets, kd.possession_auto_damage, &"", DamageInfo.Kind.BASIC)
 	player.health.heal(dealt * (kd.possession_lifesteal + upgrade_value(&"agucci_banquete")))
 
