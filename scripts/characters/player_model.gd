@@ -174,6 +174,14 @@ func _play(animation: String, speed: float, restart: bool = false) -> void:
 
 
 ## Copia los materiales y les pone el contorno, como los enemigos.
+## Prepara una malla que se agregó después (las armas de Agucci): contorno y materiales propios.
+## Devuelve los materiales nuevos (para el destello al recibir daño).
+func prepare_extra(mesh: MeshInstance3D) -> Array[StandardMaterial3D]:
+	var before: int = materials.size()
+	_prepare(mesh)
+	return materials.slice(before)
+
+
 func _prepare(mesh: MeshInstance3D) -> void:
 	if mesh.mesh == null:
 		return

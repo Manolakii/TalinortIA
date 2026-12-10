@@ -20,3 +20,5 @@ ult_per_damage_dealt = 0.04
 ult_per_damage_taken = 0.35
 kit_script = ExtResource("2")
 kit_data = ExtResource("3")
+model_path = "res://assets/models/characters/agucci/agucci_prueba.glb"
+model_height = 2.0

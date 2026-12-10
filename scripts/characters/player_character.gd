@@ -744,6 +744,13 @@ func _load_model(variant: StringName, path: String) -> PlayerModel:
 	return candidate
 
 
+## Todos los modelos cargados (el normal y las variantes).
+func all_models() -> Array[PlayerModel]:
+	var out: Array[PlayerModel] = []
+	out.assign(_models.values())
+	return out
+
+
 ## Cambia de modelo (&"" = el normal). Si el personaje no tiene esa variante, no hace nada.
 func set_model_variant(variant: StringName) -> void:
 	var next: PlayerModel = _models.get(variant)

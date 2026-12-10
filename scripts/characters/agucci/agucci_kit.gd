@@ -69,6 +69,8 @@ var _shadow_disc: MeshInstance3D
 var _aura_material: ShaderMaterial
 var _body_material: StandardMaterial3D
 var _base_body_color: Color
+## Las armas colgadas del modelo (si tiene modelo 3D).
+var _weapons: AgucciWeapons
 
 
 func _setup() -> void:
@@ -78,6 +80,13 @@ func _setup() -> void:
 	bite_cooldown = AbilityCooldown.new(kd.bite_cooldown)
 	embrace_cooldown = AbilityCooldown.new(kd.embrace_cooldown)
 	_build_visuals()
+	if player.model != null:
+		_weapons = AgucciWeapons.new()
+		_weapons.name = "Weapons"
+		add_child(_weapons)
+		for model: PlayerModel in player.all_models():
+			for material: StandardMaterial3D in _weapons.attach(model):
+				player.register_flash_material(material)
 
 
 func _tick(delta: float) -> void:
@@ -226,14 +235,22 @@ func _combo_step() -> void:
 	_since_attack = 0.0
 	basic_recovery = false
 	player.face_aim_now()
-	player.start_action(kd.step_durations[index] / attack_speed(), 0.55)
+	var step_time: float = kd.step_durations[index] / attack_speed()
+	player.start_action(step_time, 0.55)
 	if index < 3:
+		_draw_katana()
+		player.play_model_action(StringName("Cut%d" % (index + 1)), step_time)
 		schedule(0.06, _cut.bind(index))
 	elif index == 3 and katana:
+		_draw_katana()
 		schedule(0.05, _katana_dash)
 	elif index == 3:
+		player.play_model_action(&"Kick", step_time)
 		schedule(0.1, _kick)
 	else:
+		if _weapons != null:
+			_weapons.draw_smg()
+		player.play_model_overlay(&"Shoot", step_time)
 		for i: int in _uzi_bullets():
 			schedule(0.05 + i * kd.uzi_gap, _uzi_bullet.bind(i))
 
@@ -273,6 +290,7 @@ func _katana_dash() -> void:
 	var from := Vector3(player.global_position.x, 0.0, player.global_position.z)
 	var to: Vector3 = _clamp_to_walls(from, from + direction * kd.katana_dash_distance)
 	player.start_action(kd.katana_dash_time + 0.12, 0.0)
+	player.play_model_action(&"Dash", kd.katana_dash_time + 0.12)
 	player.action_velocity = (to - from) / kd.katana_dash_time
 	_enter_shadow()
 	_hidden_time = kd.katana_dash_time + 0.15  # se ve, pero atraviesa rocas hasta que termina
@@ -326,6 +344,7 @@ func _throw_kunai() -> void:
 		return
 	player.face_aim_now()
 	player.start_action(0.15, 0.7)
+	player.play_model_action(&"Throw", 0.3)
 	var info: DamageInfo = make_hit(kd.kunai_damage)
 	info.is_melee = false
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1 + player.aim_direction * 0.5
@@ -428,6 +447,7 @@ func _shadow_dash() -> void:
 	Fx.ring_burst(_world(), from, 1.4, SHADOW_COLOR)
 	player.health.make_invulnerable(kd.dash_time + 0.05)
 	player.start_action(kd.dash_time, 0.0)
+	player.play_model_action(&"Dash", kd.dash_time + 0.1)
 	player.action_velocity = offset / kd.dash_time
 	_hide(kd.dash_time)
 	# Viaja por la sombra: atraviesa obstáculos y siempre llega al kunai (antes una roca lo
@@ -597,6 +617,7 @@ func _use_ultimate() -> bool:
 				enemy.status.apply(StatusEffects.FEAR, ACCELERATOR_FEAR)
 	_since_attack = 0.0
 	say("Noche del Valle sin Luz", SHADOW_COLOR.lightened(0.45), 1.2)
+	player.play_model_action(&"Call", 0.6)
 	Events.room_tint_requested.emit(SHADOW_COLOR, _night_duration())
 	add_hunger(kd.night_hunger)
 	return true
@@ -637,6 +658,12 @@ func _enter_possession() -> void:
 	cancel_scheduled()
 	player.end_action()
 	say("¡Posesión!", SHADOW_COLOR.lightened(0.45), 1.5)
+	# La Sombra consumida (si está cargada) y la pose encorvada: la sombra lo maneja.
+	if _weapons != null:
+		_weapons.holster()
+	player.set_model_variant(&"posesion")
+	if player.model != null:
+		player.model.set_idle("IdleHunched")
 	Fx.ring_burst(_world(), player.global_position, 3.0, SHADOW_COLOR, 0.4)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
 
@@ -656,6 +683,11 @@ func _exit_possession() -> void:
 	possessed = false
 	hunger = 0.0
 	player.move_override = null
+	if player.model != null:
+		player.model.set_idle("Idle")
+	player.set_model_variant(&"")
+	if player.model != null:
+		player.model.set_idle("Idle")
 	say("La sombra se calma...", Color(0.8, 0.75, 0.9))
 
 
@@ -696,6 +728,7 @@ func _auto_attack() -> void:
 	if targets.is_empty():
 		return
 	Fx.ring_burst(_world(), player.global_position, kd.possession_auto_radius, SHADOW_COLOR, 0.2)
+	player.play_model_action(&"Bite", 0.3)
 	var dealt: float = _deal_and_sum(targets, kd.possession_auto_damage, &"", DamageInfo.Kind.BASIC)
 	player.health.heal(dealt * (kd.possession_lifesteal + upgrade_value(&"agucci_banquete")))
 
@@ -715,6 +748,7 @@ func _shadow_bite() -> void:
 	var from := Vector3(player.global_position.x, 0.0, player.global_position.z)
 	var to: Vector3 = from + player.aim_direction * kd.bite_distance
 	player.start_action(kd.bite_time, 0.0)
+	player.play_model_action(&"Bite", kd.bite_time + 0.15)
 	player.action_velocity = (to - from) / kd.bite_time
 	player.health.make_invulnerable(kd.bite_time)
 	schedule(kd.bite_time, _bite_land.bind(from, to))
@@ -741,6 +775,7 @@ func _embrace() -> void:
 	_embrace_time = kd.embrace_duration
 	_embrace_tick = 0.0
 	player.start_action(kd.embrace_duration, 0.3)
+	player.play_model_action(&"Embrace", kd.embrace_duration)
 	Fx.ring_burst(_world(), player.global_position, kd.embrace_radius, SHADOW_COLOR, 0.5)
 
 
@@ -829,6 +864,11 @@ func _build_visuals() -> void:
 	var body := player.get_node("Visual/Body") as MeshInstance3D
 	_body_material = body.material_override as StandardMaterial3D
 	_base_body_color = _body_material.albedo_color
+
+
+func _draw_katana() -> void:
+	if _weapons != null and not possessed:
+		_weapons.draw_katana()
 
 
 func _update_visuals() -> void:

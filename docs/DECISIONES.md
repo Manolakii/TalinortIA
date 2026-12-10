@@ -513,3 +513,15 @@ Seis salas hechas a mano más, dos por escenario. Se arman con `tools/rooms/gene
 - **1-3 Telarañas:** 6 telarañas en el piso.
   - Frenan a todos, como el barro, y se rompen con 3 golpes de un jugador.
   - El pasto no crece encima, para que se vean.
+
+## 2026-12-09 — Modelo de prueba de Agucci y sus armas
+
+A partir de las hojas del grupo (`agucci base` y `Armas de Agucci`). Lo que tuve que interpretar:
+
+- Mide 2,0 de alto en el juego (`model_height`), contando la capucha.
+- Armas siempre a la vista, como en la hoja:
+  - La vaina va cruzada en la espalda, con el mango sobre el hombro derecho.
+  - La katana sale a la mano derecha en los cortes y en el corte con dash, y vuelve a la vaina 1,6 s después del último uso (`HOLSTER_AFTER`).
+  - El subfusil cuelga de la cadera derecha y pasa a la mano izquierda en la ráfaga de la UZI.
+- Animaciones: tres cortes, patada, disparo (solo el torso, así puede caminar mientras tira), lanzar kunai, dash, esquiva, llamado de la definitiva, y para la Posesión: postura encorvada, mordida, abrazo y caída.
+- En Posesión guarda las armas y pelea con las garras. El modelo de la Sombra consumida se arma después, con el mismo esqueleto.

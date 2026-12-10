@@ -26,3 +26,11 @@ A diferencia de los otros, Yole queda en varias mallas (cuerpo, chaleco, bermuda
 - `yole_yuyos_prueba.glb`: solo `Yole` y `Yole_Yuyos`, sin animación.
 
 Ambos van en `assets/models/characters/yole/`. La escena del NPC es `scenes/hub/yole_sajor.tscn`.
+
+## Agucci (2026-12-09)
+
+A partir de las hojas del grupo (`agucci base`, `Armas de Agucci`, `agucci sombra consumida`). Orden: `agucci_body.py` → `agucci_rig.py` → `agucci_anims.py`, y aparte `agucci_weapons.py` (katana, vaina y subfusil en la colección `Agucci_armas`). El primero y el de armas se corren con `HERE` como el de Yole. El rig y las animaciones piden antes unas variables (`COL`, `ROOT`, `RIG_NAME`, `BODY_NAME`, `PREFIX`), así sirven también para la Sombra consumida, que usa el mismo esqueleto.
+
+Las acciones se llaman `A_Idle`, `A_Walk`, etc. en Blender; al exportar se les saca el `A_` (renombrar, exportar, volver a renombrar) para que Godot vea `Idle`. La copia armada está en `art_src/agucci_prueba.blend`, con objetos `Prev_*` que muestran dónde va cada arma sobre el cuerpo: esas posiciones son las constantes de `scripts/characters/agucci/agucci_weapons.gd` (pasadas a ejes de glTF: x, z, -y).
+
+Cada arma va en su `.glb` exportado en el origen: `katana_prueba.glb`, `vaina_prueba.glb`, `subfusil_prueba.glb`, en `assets/models/characters/agucci/`.
