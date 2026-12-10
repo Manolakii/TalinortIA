@@ -557,3 +557,11 @@ Pedido del grupo, con las tres ideas propuestas:
   - Tiene un borde violeta que late y vetas violetas que suben por los brazos y las piernas de sombra (en la ropa, mucho menos).
   - Sale humo oscuro a sus pies y los ojos rojos dejan estela al moverse.
 - Las mordidas automáticas pegan desde el primer momento, como antes. Durante el rugido no se ve su animación, para no cortarlo.
+
+## 2026-12-09 — Barras de vida con diseño para Tali y Agucci (pedido del grupo)
+
+Hechas con `tools/ui/generar_barras.gd` (las dibuja en Godot), para que no queden lisas al lado de la de Champaka.
+
+- **Tali:** marco de piedra clara con grietas y canto irregular, ataduras de cuero en las puntas y pintitas rojas tribales. El relleno lleva zigzag, espirales y piedritas, como pinturas rupestres.
+- **Agucci:** marco de laca negra con borde azul marino y filo rojo. En las puntas va la empuñadura de katana (cordón negro cruzado en rombos sobre rojo) con guardas redondas. El relleno lleva humo de sombra que entra por la derecha y tajos de katana.
+- El relleno sigue siendo verde agua en todos los personajes, porque es el color de la vida. Los dibujos arrancan después del número de vida, como en Champaka, para no taparlo.
