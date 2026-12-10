@@ -6,6 +6,7 @@ Se pueden cambiar por sonidos de verdad cuando los tengamos: mismos nombres de a
 """
 import math
 import os
+import sys
 import random
 import struct
 import wave
@@ -277,12 +278,19 @@ def music_2():
 
 def main():
     global rng
+    # Los que ya son de Kenney (tools/audio_kenney.py) no se pisan.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from audio_kenney import MAP as KENNEY
     for name, make in SFX.items():
+        if name in KENNEY:
+            continue
         save(os.path.join(ROOT, "sfx", name + ".wav"), make())
     for name, samples in music().items():
         save(os.path.join(ROOT, "music", name + ".wav"), loop_fade(samples), 0.8)
     rng = random.Random(2026)
     for name, make in SFX_2.items():
+        if name in KENNEY:
+            continue
         save(os.path.join(ROOT, "sfx", name + ".wav"), make())
     for name, samples in music_2().items():
         save(os.path.join(ROOT, "music", name + ".wav"), loop_fade(samples), 0.8)

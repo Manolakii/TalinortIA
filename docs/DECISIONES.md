@@ -580,3 +580,15 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
   - Cruza una estampida de Gronks: dos manadas, con aviso naranja en el carril. Pisan a todos, y a los enemigos les sacan 90.
 - El nombre de la sala suma la variante ("De noche", "Con lluvia", "Puente roto", "Otra tropa") y el cartel de arriba la explica.
 - **Pendiente:** el pasto que se prende fuego en medio de la pelea no está hecho (quedó para más adelante).
+
+## 2026-12-10 — Efectos de sonido reales de Kenney (CC0)
+
+- Cambié 20 de los efectos sintetizados por grabaciones reales de los paquetes de Kenney (Impact Sounds, RPG Audio, Interface Sounds y Sci-fi Sounds, todos CC0).
+  - **Golpes:** los tres golpes comunes y los dos pesados ahora son puñetazos con cuerpo. El crítico suma un "clang" metálico para que se distinga.
+  - **Combate:** recibir daño, la muerte de un enemigo y la de un élite, y las explosiones.
+  - **Objetos:** la moneda (monedas que se mueven), el cofre (traba y crujido), la vasija (cerámica que se rompe) y la puerta.
+  - **Personajes:** la esquiva (ropa), el bláster de Pipo (láser) y su torreta que se arma (trabas de metal).
+  - **Menús:** mover, confirmar y error.
+- Tienen el mismo nombre de archivo que antes, así que el código no cambió. Cada uno quedó al volumen promedio que tenía el sintetizado, para no desarmar la mezcla.
+- Se arman con `tools/audio_kenney.py`, que lee los originales guardados en `art_src/audio/kenney/`. `gen_audio.py` ya no los pisa.
+- **Siguen siendo sintetizados**, porque Kenney no trae nada parecido: las armas de fuego de Croco y Agucci, los rugidos, el aplauso de Champaka, el balbuceo de los diálogos, el aviso de ataque, la curación, la definitiva, revivir y la música.
