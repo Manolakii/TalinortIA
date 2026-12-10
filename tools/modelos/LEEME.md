@@ -34,3 +34,14 @@ A partir de las hojas del grupo (`agucci base`, `Armas de Agucci`, `agucci sombr
 Las acciones se llaman `A_Idle`, `A_Walk`, etc. en Blender; al exportar se les saca el `A_` (renombrar, exportar, volver a renombrar) para que Godot vea `Idle`. La copia armada está en `art_src/agucci_prueba.blend`, con objetos `Prev_*` que muestran dónde va cada arma sobre el cuerpo: esas posiciones son las constantes de `scripts/characters/agucci/agucci_weapons.gd` (pasadas a ejes de glTF: x, z, -y).
 
 Cada arma va en su `.glb` exportado en el origen: `katana_prueba.glb`, `vaina_prueba.glb`, `subfusil_prueba.glb`, en `assets/models/characters/agucci/`.
+
+### Sombra consumida (Posesión)
+
+`agucci_sombra_body.py` corre el cuerpo normal en otra colección (`Agucci_sombra`, raíz `Agucci_S`) y le cambia las piezas: saca la capucha, el brazo izquierdo, el antebrazo derecho y las botas, y suma pelo, ojos rojos, grietas, brazos y grebas de sombra con púas y garras, púas en el lomo y la capa en jirones. Después:
+
+```python
+COL, ROOT, RIG_NAME, BODY_NAME = "Agucci_sombra", "Agucci_S", "Agucci_S_Esqueleto", "Agucci_S_Cuerpo"
+exec(open(HERE + r"\agucci_rig.py", encoding="utf-8").read())
+```
+
+Las animaciones **no** se rehacen (correr `agucci_anims.py` de nuevo borraría las acciones del normal): al esqueleto nuevo se le agrega una pista NLA por cada acción `A_*` que ya existe. Se exporta igual que el normal a `agucci_sombra_prueba.glb`. Las piezas de sombra usan sus propios materiales (`A_Sombra`, `A_SombraLuz`), para poder cambiarlos en Godot.

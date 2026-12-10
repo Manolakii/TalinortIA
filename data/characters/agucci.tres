@@ -22,3 +22,6 @@ kit_script = ExtResource("2")
 kit_data = ExtResource("3")
 model_path = "res://assets/models/characters/agucci/agucci_prueba.glb"
 model_height = 2.0
+model_variants = Dictionary[StringName, String]({
+&"posesion": "res://assets/models/characters/agucci/agucci_sombra_prueba.glb"
+})

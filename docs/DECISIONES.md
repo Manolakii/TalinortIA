@@ -525,3 +525,13 @@ A partir de las hojas del grupo (`agucci base` y `Armas de Agucci`). Lo que tuve
   - El subfusil cuelga de la cadera derecha y pasa a la mano izquierda en la ráfaga de la UZI.
 - Animaciones: tres cortes, patada, disparo (solo el torso, así puede caminar mientras tira), lanzar kunai, dash, esquiva, llamado de la definitiva, y para la Posesión: postura encorvada, mordida, abrazo y caída.
 - En Posesión guarda las armas y pelea con las garras. El modelo de la Sombra consumida se arma después, con el mismo esqueleto.
+
+## 2026-12-09 — Modelo de prueba de Agucci Sombra consumida (Posesión)
+
+A partir de los recortes del grupo y su brief.
+
+- Mismo esqueleto y mismas animaciones que el Agucci normal. Es la variante `posesion` del modelo (como la Furia de Tali): al entrar en Posesión se cambia el modelo, guarda las armas y usa el idle encorvado.
+- La katana y el subfusil se cuelgan igual que en el normal, así que en Posesión la vaina sigue en la espalda como en la hoja.
+- Las partes de sombra (brazos, grebas, púas, puntas de la capa) usan materiales propios, `A_Sombra` (#141414) y `A_SombraLuz` (#3a3a3e), para poder darles después un material animado en Godot. Por ahora son materiales comunes.
+- Todo el cuerpo está unido en una sola malla, como los otros personajes jugables. Las piezas que el brief pedía separadas se distinguen por material.
+- La textura de "corteza" de la sombra se simplificó a vetas en anillos más claros. No lleva humo ni brillo en los ojos: eso va en el motor, como dice el brief.

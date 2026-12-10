@@ -56,7 +56,7 @@ RULES = [
  ("Antebrazo", ["forearm.{S}"]), ("Mano", ["hand.{S}", "forearm.{S}"]), ("Dedo", ["hand.{S}"]), ("Pulgar", ["hand.{S}"]),
  ("Cuello", ["chest", "neck"]), ("Bufanda", ["chest", "neck"]), ("Craneo", ["head"]), ("Mascara", ["head"]),
  ("Ojo", ["head"]), ("Ceja", ["head"]), ("Capucha", ["head", "neck"]), ("Capa", ["chest", "cape"]),
- ("Sombra_brazo", ["upper_arm.{S}", "forearm.{S}", "hand.{S}"]), ("Sombra_garra", ["hand.{S}"]),
+ ("Sombra_hombro", ["chest", "upper_arm.{S}"]), ("Sombra_brazo", ["upper_arm.{S}", "forearm.{S}", "hand.{S}"]), ("Sombra_garra", ["hand.{S}"]),
  ("Sombra_pierna", ["shin.{S}", "foot.{S}"]), ("Sombra_pie", ["foot.{S}", "toe.{S}"]), ("Sombra_lomo", ["chest"]),
  ("Pelo", ["head"]), ("Grieta", ["head"]),
 ]
