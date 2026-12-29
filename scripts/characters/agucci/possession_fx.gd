@@ -47,7 +47,7 @@ func setup(model: PlayerModel, owner_body: Node3D) -> void:
 			trail.lifetime = 0.28
 			model.add_child(trail)
 			_eye_trails.append(trail)
-	_feet_smoke = _smoke(18, 1.1, 0.35)
+	_feet_smoke = _smoke(18, 1.1, 0.7)
 	_feet_smoke.position.y = 0.1
 	owner_body.add_child(_feet_smoke)
 
@@ -188,24 +188,5 @@ func _smoke(amount: int, lifetime: float, size: float) -> CPUParticles3D:
 	fade.set_color(0, Color(1, 1, 1, 1))
 	fade.set_color(1, Color(1, 1, 1, 0))
 	smoke.color_ramp = fade
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE * size * 0.5
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	var texture := GradientTexture2D.new()
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(0.5, 0.0)
-	texture.width = 64
-	texture.height = 64
-	var soft := Gradient.new()
-	soft.set_color(0, Color(1, 1, 1, 1))
-	soft.set_color(1, Color(1, 1, 1, 0))
-	texture.gradient = soft
-	material.albedo_texture = texture
-	mesh.material = material
-	smoke.mesh = mesh
+	smoke.mesh = Fx.soft_particle_mesh(size)
 	return smoke

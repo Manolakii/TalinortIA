@@ -214,27 +214,7 @@ func _smoke() -> CPUParticles3D:
 	fade.set_color(0, Color(1, 1, 1, 1))
 	fade.set_color(1, Color(1, 1, 1, 0))
 	smoke.color_ramp = fade
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE * 0.16
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	# Bocanada redonda y suave (no un cuadrado).
-	var puff := GradientTexture2D.new()
-	puff.fill = GradientTexture2D.FILL_RADIAL
-	puff.fill_from = Vector2(0.5, 0.5)
-	puff.fill_to = Vector2(0.5, 0.0)
-	puff.width = 64
-	puff.height = 64
-	var soft := Gradient.new()
-	soft.set_color(0, Color(1, 1, 1, 1))
-	soft.set_color(1, Color(1, 1, 1, 0))
-	puff.gradient = soft
-	material.albedo_texture = puff
-	mesh.material = material
-	smoke.mesh = mesh
+	smoke.mesh = Fx.soft_particle_mesh(0.42)
 	return smoke
 
 

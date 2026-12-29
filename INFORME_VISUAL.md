@@ -198,6 +198,8 @@ Está en `scripts/camera/shared_camera.gd` y los números en `data/camera_config
 
 ## 7. El cuadrado rosa en combate
 
+> **Arreglado el 2026-12-29** en la rama `mejora-visual` (ver `docs/DECISIONES.md`). Lo que sigue describe cómo estaba antes.
+
 **Qué es:** las chispas que saltan cuando **un enemigo le pega a un jugador**. Tendrían que ser 8 chispitas, pero se dibujan como cuadrados de 1×1 m, uno encima del otro.
 
 **Dónde:** `scripts/fx/hit_effects.gd`, función `_base()`.

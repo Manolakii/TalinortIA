@@ -592,3 +592,12 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - Tienen el mismo nombre de archivo que antes, así que el código no cambió. Cada uno quedó al volumen promedio que tenía el sintetizado, para no desarmar la mezcla.
 - Se arman con `tools/audio_kenney.py`, que lee los originales guardados en `art_src/audio/kenney/`. `gen_audio.py` ya no los pisa.
 - **Siguen siendo sintetizados**, porque Kenney no trae nada parecido: las armas de fuego de Croco y Agucci, los rugidos, el aplauso de Champaka, el balbuceo de los diálogos, el aviso de ataque, la curación, la definitiva, revivir y la música.
+
+## 2026-12-29 — Partículas de golpe: chispas redondas en lugar de cuadrados
+
+- **Arreglado el cuadrado rosa:** el material de las partículas ahora activa `billboard_keep_scale` y usa un punto redondo y suave hecho por código. Es uno solo y lo comparten todas (`Fx.soft_dot()` y `Fx.soft_particle_mesh()`).
+- **Pegar:** chispas claras que brillan, más un destello corto (0,16 s) en el punto de impacto. El **crítico** es dorado, con más chispas y más grandes. El destello es tenue a propósito, para no tapar los avisos naranjas.
+- **Recibir daño:** gotas rojas que caen, sin destello. El rojo es solo para esto: los avisos de ataque siguen en naranja.
+- **Muerte:** nube de sombra violeta más oscura. **Esquiva:** polvo beige. Las dos se desvanecen donde tocan el piso.
+- **Humo de Agucci** (garras y Posesión): ahora sí varía de tamaño y crece. Lo agrandé, porque con la textura más suave quedaba en puntitos.
+- No cambié daño, hitstop, sacudida de cámara ni la duración de los efectos que ya existían.

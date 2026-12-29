@@ -106,6 +106,45 @@ static func flat_material(color: Color, emission: float = 0.0) -> StandardMateri
 	return material
 
 
+static var _soft_dot: GradientTexture2D
+
+
+## Punto redondo de borde suave, para partículas (una sola textura compartida, hecha por código).
+static func soft_dot() -> GradientTexture2D:
+	if _soft_dot == null:
+		var fade := Gradient.new()
+		fade.offsets = PackedFloat32Array([0.0, 0.2, 0.5, 1.0])
+		fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.2), Color(1, 1, 1, 0)])
+		_soft_dot = GradientTexture2D.new()
+		_soft_dot.fill = GradientTexture2D.FILL_RADIAL
+		_soft_dot.fill_from = Vector2(0.5, 0.5)
+		_soft_dot.fill_to = Vector2(0.5, 0.0)
+		_soft_dot.width = 64
+		_soft_dot.height = 64
+		_soft_dot.gradient = fade
+	return _soft_dot
+
+
+## Malla para partículas redondas y suaves que miran a la cámara. `glow` mayor que 1 las hace
+## brillar (pasan el umbral del glow); `additive` suma luz sobre lo que hay atrás (chispas).
+## billboard_keep_scale es obligatorio: sin eso Godot ignora la escala de cada partícula y se
+## dibujan todas del tamaño de la malla (era el "cuadrado rosa" de 1 m, 2026-12-29).
+static func soft_particle_mesh(size: float, glow: float = 1.0, additive: bool = false) -> QuadMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
+	material.vertex_color_use_as_albedo = true
+	material.albedo_color = Color(glow, glow, glow, 1.0)
+	material.albedo_texture = soft_dot()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * size
+	mesh.material = material
+	return mesh
+
+
 ## Dibuja una vez cada efecto escondido bajo el piso, para que los shaders se compilen
 ## al entrar a la sala y no en plena pelea (evita tirones la primera vez).
 static func prewarm(parent: Node3D) -> void:
