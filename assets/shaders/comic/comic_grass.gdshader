@@ -28,5 +28,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += toon_shadow(ATTENUATION) * toon_band(dot(NORMAL, LIGHT), 0.1) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += toon_shadow(ATTENUATION, LIGHT_IS_DIRECTIONAL) * toon_band(dot(NORMAL, LIGHT), 0.1) * LIGHT_COLOR / PI;
 }

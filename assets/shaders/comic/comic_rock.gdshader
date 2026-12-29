@@ -7,9 +7,9 @@ render_mode specular_disabled;
 #include "res://assets/shaders/comic/comic_common.gdshaderinc"
 
 uniform vec3 base_color : source_color = vec3(0.385, 0.39, 0.345);
-uniform vec3 edge_color : source_color = vec3(0.66, 0.65, 0.54);
-uniform float edge_width = 0.05;
-uniform float edge_amount : hint_range(0.0, 1.0) = 0.5;
+uniform vec3 edge_color : source_color = vec3(0.56, 0.56, 0.48);
+uniform float edge_width = 0.035;
+uniform float edge_amount : hint_range(0.0, 1.0) = 0.2;
 uniform vec3 moss_color : source_color = vec3(0.25, 0.32, 0.24);
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.35;
 
@@ -22,12 +22,15 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = world_pos.xz + world_pos.y * vec2(0.7, 0.4);
+	// El ruido se proyecta de frente a cada cara (arriba, norte-sur o costado). Mezclando los tres
+	// ejes en uno salían rayas en diagonal.
+	vec3 facing = abs(world_normal);
+	vec2 p = facing.y > 0.6 ? world_pos.xz : (facing.z > facing.x ? world_pos.xy : world_pos.zy);
 	float n = noise_at(p * 0.16);
 	vec3 color = base_color * mix(0.78, 1.14, COLOR.r);
-	color *= 0.92 + 0.16 * smoothstep(0.42, 0.58, n);
+	color *= 0.96 + 0.08 * smoothstep(0.35, 0.65, n);
 	// Musgo en manchas, solo en lo que mira para arriba.
-	float moss = smoothstep(0.62, 0.7, noise_at(p * 0.05 + 0.2) + (moss_amount - 0.35))
+	float moss = smoothstep(0.58, 0.74, noise_at(p * 0.05 + 0.2) + (moss_amount - 0.35))
 			* smoothstep(0.55, 0.8, world_normal.y);
 	color = mix(color, moss_color, moss);
 	// Filo gastado: más ancho o más fino según el ruido, y más fuerte en lo de arriba.
@@ -44,5 +47,5 @@ void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	// Dos escalones: media luz y luz plena.
 	float band = 0.45 * toon_band(ndl, 0.06) + 0.55 * smoothstep(0.42, 0.56, ndl);
-	DIFFUSE_LIGHT += toon_shadow(ATTENUATION) * band * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += toon_shadow(ATTENUATION, LIGHT_IS_DIRECTIONAL) * band * LIGHT_COLOR / PI;
 }

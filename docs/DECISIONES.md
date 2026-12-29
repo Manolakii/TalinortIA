@@ -615,3 +615,13 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
   - El contorno va solo en personajes y enemigos. Las rocas y la pared tienen el filo gastado más claro, sin línea negra.
   - Los enemigos tienen menos saturación y brillo que los jugadores.
   - Más allá de la pared, el piso se oscurece.
+
+## 2026-12-29 — Prueba de estilo cómic, segunda vuelta
+
+- Sigue siendo **solo la escena de prueba**: ni las salas ni el GDD cambiaron. Capturas en `docs/capturas/2026-12-29_estilo_comic_v2/`.
+- **Piso y rocas:** sin rayas diagonales, manchas más suaves y aristas claras más tenues.
+- **Pasto:** 4 formas de mata, con tamaño y giro al azar, agrupadas al pie de rocas, árboles y pared. El centro queda despejado.
+- **Personajes:** luz de borde y contorno un poco más grueso, que ahora dibuja solo la silueta (antes también marcaba cada pieza de adentro y ensuciaba a Pipo y a Champaka).
+- **Jugadores más vivos, enemigos más apagados.** Los colores que ya son intensos no se saturan más: la piel de la Furia de Tali terminaba en el mismo naranja que los avisos de ataque.
+- **Metal:** el sombreado cómic no tiene reflejos, así que el metal se oscurece y se tiñe de azul grisáceo.
+- **Modo pelea (tecla P):** 4 jugadores (Tali, Agucci, Pipo y Champaka) contra 8 enemigos. P1 lo maneja una persona y los otros tres se manejan solos. Nadie muere y no se guarda nada. Croco no está porque todavía es una cápsula.

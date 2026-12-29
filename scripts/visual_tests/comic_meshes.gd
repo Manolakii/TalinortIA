@@ -252,23 +252,33 @@ static func _leaf_mesh() -> ArrayMesh:
 	return mesh
 
 
-## Mata de `blades` briznas anchas que se abren desde el centro.
-const TUFT_BLADES := 6
+## Las cuatro matas: [briznas, alto mínimo, alto máximo, medio ancho, cuánto se abre].
+## abanico, pasto alto y finito, roseta bajita de hojas anchas, y brote chico.
+const TUFTS: Array[Array] = [
+	[6, 0.26, 0.42, 0.05, 0.65],
+	[5, 0.45, 0.72, 0.035, 0.3],
+	[8, 0.12, 0.2, 0.075, 1.6],
+	[3, 0.14, 0.24, 0.045, 0.5],
+]
 
-static func tuft(rng: RandomNumberGenerator) -> ArrayMesh:
+
+static func tuft(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
+	var shape: Array = TUFTS[kind]
+	var blades: int = shape[0]
 	var vertices := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
-	for i: int in TUFT_BLADES:
-		var angle: float = TAU * i / TUFT_BLADES + rng.randf_range(-0.4, 0.4)
+	for i: int in blades:
+		var angle: float = TAU * i / blades + rng.randf_range(-0.45, 0.45)
 		var out := Vector3(cos(angle), 0, sin(angle))
 		var side := Vector3(-out.z, 0, out.x)
-		var h: float = rng.randf_range(0.24, 0.42)
-		var half: float = rng.randf_range(0.04, 0.06)
-		var root: Vector3 = out * rng.randf_range(0.02, 0.1)
-		var mid: Vector3 = root + out * h * 0.22 + Vector3.UP * h * 0.6
-		var tip: Vector3 = root + out * h * 0.65 + Vector3.UP * h
+		var h: float = rng.randf_range(shape[1], shape[2])
+		var half: float = float(shape[3]) * rng.randf_range(0.8, 1.2)
+		var open: float = h * float(shape[4])
+		var root: Vector3 = out * rng.randf_range(0.02, 0.09)
+		var mid: Vector3 = root + out * open * 0.35 + Vector3.UP * h * 0.62
+		var tip: Vector3 = root + out * open + Vector3.UP * h
 		var first: int = vertices.size()
 		vertices.append_array([root - side * half * 0.7, root + side * half * 0.7, mid - side * half, mid + side * half, tip])
 		uvs.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 0.6), Vector2(1, 0.6), Vector2(0.5, 1)])

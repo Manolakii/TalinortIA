@@ -37,5 +37,5 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float band = 0.5 * toon_band(ndl, 0.08) + 0.5 * smoothstep(0.5, 0.62, ndl);
-	DIFFUSE_LIGHT += mix(0.35, 1.0, toon_shadow(ATTENUATION)) * band * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += max(toon_shadow(ATTENUATION, LIGHT_IS_DIRECTIONAL), LIGHT_IS_DIRECTIONAL ? 0.4 : 0.0) * band * LIGHT_COLOR / PI;
 }

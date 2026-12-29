@@ -5,7 +5,9 @@ extends Node3D
 ## El mismo pedazo de sala se ve de dos maneras, y se cambia con TAB:
 ##   actual: el piso, el pasto, las rocas, los árboles y la pared del juego, tal cual.
 ##   cómic: las mismas piezas, en el mismo lugar y con el mismo choque, con otro dibujo.
-## Se puede caminar pero no pelear. Cada tanto salta un crítico y un aviso de ataque, para ver
+## Con P arranca una pelea de 4 jugadores contra 8 enemigos: al P1 lo manejás vos y los demás van
+## solos. Es para ver cómo se lee el caos: nadie muere y no se guarda nada en la partida.
+## Sin la pelea se puede caminar pero no pegar. Cada tanto salta un crítico y un aviso de ataque, para ver
 ## cómo se leen los efectos sobre cada fondo.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player_character.tscn")
@@ -13,7 +15,7 @@ const GROUND_SHADER: Shader = preload("res://assets/shaders/comic/comic_ground.g
 const GRASS_SHADER: Shader = preload("res://assets/shaders/comic/comic_grass.gdshader")
 const ROCK_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock.gdshader")
 const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
-const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
+const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline.gdshader")
 const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.gdshader")
 
 @export var start_comic: bool = true
@@ -26,26 +28,31 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 @export var comic_sun_color: Color = Color(1, 0.88, 0.7)
 @export var comic_sun_energy: float = 1.45
 @export_group("Pasto cómic")
-## Tope de matas por metro cuadrado, donde el pasto es tupido (cada una tiene 6 briznas). En
-## promedio quedan unas 4 briznas por metro; el juego tiene 30.
-@export var tufts_per_square_meter: float = 1.7
+## Manchones de matas por metro de borde, al pie de rocas, árboles y pared.
+@export var clumps_per_meter: float = 0.62
+## Manchones sueltos en el resto del piso, siempre lejos del centro.
+@export var loose_clumps: int = 26
+## Radio del centro despejado, donde se pelea (x, z).
+@export var clear_center: Vector2 = Vector2(9.0, 5.5)
 @export var grass_area: Vector2 = Vector2(48, 30)
 @export_group("Personajes cómic")
 ## Qué tan suave es el paso de luz a sombra.
 @export_range(0.01, 0.5) var shade_softness: float = 0.07
 @export var shade_tint: Color = Color(0.5, 0.58, 0.82)
-@export var outline_width: float = 0.045
+@export var outline_width: float = 0.055
 @export var outline_color: Color = Color(0.05, 0.03, 0.08)
 ## Los jugadores van más vivos que los enemigos (GDD, Presentación).
-@export var player_brightness: float = 1.75
+@export var player_brightness: float = 1.6
 @export var player_saturation: float = 1.25
-@export var enemy_brightness: float = 1.5
-@export var enemy_saturation: float = 0.6
+@export var player_rim: float = 0.7
+@export var enemy_brightness: float = 1.15
+@export var enemy_saturation: float = 0.45
+@export var enemy_rim: float = 0.22
+@export var enemy_outline_width: float = 0.045
 @export_group("Avisos cómic")
 ## El mismo naranja del juego, con más luz: sobre el piso apagado se leía medio rojo.
 @export var telegraph_base: Color = Color(1.2, 0.58, 0.02, 0.3)
 @export var telegraph_fill: Color = Color(1.15, 0.5, 0.02, 0.92)
-@export var enemy_rim: float = 0.25
 
 @onready var _environment: WorldEnvironment = $WorldEnvironment
 @onready var _sun: DirectionalLight3D = $Sun
@@ -57,8 +64,17 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 @onready var _hit_effects: HitEffects = $HitEffects
 @onready var _label: Label = $Hint/Label
 
+## Personajes de la pelea, en orden de P1 a P4, y a qué distancia pelea cada uno.
+const FIGHTERS: Array[Array] = [[&"tali", 5.0], [&"agucci", 2.0], [&"pipo", 6.0], [&"champaka", 2.0]]
+const FIGHT_ENEMIES: Array[StringName] = [&"talinorteano_cegado", &"soldado_agucci", &"talinorteano_cegado",
+	&"soldado_agucci", &"talinorteano_cegado", &"hondero_cegado", &"tirador_agucci", &"chaman_sombra"]
+
+## Queda guardado al recargar la escena.
+static var fight: bool = false
+
 var is_comic: bool = false
 var player: PlayerCharacter
+var players: Array[PlayerCharacter] = []
 var enemies: Array[Enemy] = []
 var _comic: Node3D
 var _noise: NoiseTexture2D
@@ -82,13 +98,19 @@ func _ready() -> void:
 	timer.wait_time = 2.5
 	timer.autostart = true
 	timer.timeout.connect(play_effects)
-	add_child(timer)
+	if not fight:
+		add_child(timer)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_TAB:
 		set_comic(not is_comic)
+	elif key != null and key.pressed and not key.echo and key.physical_keycode == KEY_P:
+		fight = not fight
+		start_comic = is_comic
+		PlayerManager.reset()
+		get_tree().reload_current_scene()
 
 
 func set_comic(value: bool) -> void:
@@ -100,13 +122,13 @@ func set_comic(value: bool) -> void:
 	_sun.light_color = comic_sun_color if value else game_sun_color
 	_sun.light_energy = comic_sun_energy if value else game_sun_energy
 	_sun.shadow_blur = 0.7 if value else 1.6
-	_style_character(player.model, value, player_brightness, player_saturation)
+	_style_everyone()
 	for enemy: Enemy in enemies:
-		_style_character(enemy.model, value, enemy_brightness, enemy_saturation)
 		var warning: ShaderMaterial = enemy.telegraph._material
 		warning.set_shader_parameter("base_color", telegraph_base if value else Color(1.0, 0.45, 0.02, 0.2))
 		warning.set_shader_parameter("fill_color", telegraph_fill if value else Color(1.0, 0.45, 0.02, 0.6))
-	_label.text = "Estilo: %s   ·   TAB para cambiar" % ("cómic" if value else "actual")
+	_label.text = "Estilo: %s   ·   TAB: cambiar estilo   ·   P: %s" % ["cómic" if value else "actual",
+			"terminar la pelea" if fight else "pelea de 4 jugadores"]
 
 
 ## Crítico en un enemigo y aviso de ataque del otro. Es solo el dibujo: no hay daño.
@@ -125,36 +147,91 @@ func play_effects() -> void:
 func _spawn_player() -> void:
 	if PlayerManager.player_count() == 0:
 		PlayerManager.joining_open = true
-		var slot: PlayerSlot = PlayerManager.join(true)
-		slot.character = Balance.get_character(character_id)
+		PlayerManager.join(true).character = Balance.get_character(character_id)
+		if fight:
+			for i: int in range(1, FIGHTERS.size()):
+				PlayerManager.join(false, 90 + i)
+			for slot: PlayerSlot in PlayerManager.active_slots():
+				slot.character = Balance.get_character(FIGHTERS[slot.index][0])
 		PlayerManager.joining_open = false
-	player = PLAYER_SCENE.instantiate()
-	player.setup(PlayerManager.active_slots()[0])
-	player.position = ($PlayerSpot as Node3D).position
-	player.peaceful = true
-	add_child(player)
-	player.reset_physics_interpolation()
-	_camera.set_targets([player] as Array[Node3D])
+	for slot: PlayerSlot in PlayerManager.active_slots():
+		var one: PlayerCharacter = PLAYER_SCENE.instantiate()
+		one.setup(slot)
+		one.position = ($PlayerSpot as Node3D).position
+		if fight:
+			one.position += Vector3([-1.6, 1.6, -2.6, 2.8][slot.index], 0, [-0.8, -1.0, 1.4, 1.2][slot.index])
+			one.velocity_limiter = _camera.limit_velocity.bind(one)
+		one.peaceful = not fight
+		add_child(one)
+		one.reset_physics_interpolation()
+		players.append(one)
+		if fight and slot.index > 0:
+			make_bot(slot.index)
+	player = players[0]
+	_camera.set_targets(Array(players, TYPE_OBJECT, &"Node3D", null))
+
+
+## Pasa un jugador a manejarse solo.
+func make_bot(index: int) -> void:
+	var bot := FightBotInput.new(90 + index, FIGHTERS[index][1])
+	bot.player = players[index]
+	PlayerManager.slots[index].input = bot
 
 
 func _spawn_enemies() -> void:
+	if fight:
+		for i: int in FIGHT_ENEMIES.size():
+			var angle: float = TAU * (i + 0.5) / FIGHT_ENEMIES.size()
+			_spawn_enemy(FIGHT_ENEMIES[i], player.position + Vector3(cos(angle) * 7.5, 0, sin(angle) * 4.2 + 0.4), false)
+		return
 	for spot: Node in $EnemySpots.get_children():
-		var path: String = "res://scenes/enemies/%s.tscn" % spot.name
-		var enemy: Enemy = (load(path) as PackedScene).instantiate()
-		enemy.position = (spot as Node3D).position
-		# Quietos en su puesto, mirando al jugador.
-		enemy.waiting = true
-		enemy.alert_radius = 0.0
-		enemy.facing = (player.position - enemy.position).normalized()
-		add_child(enemy)
-		enemies.append(enemy)
+		_spawn_enemy(spot.name, (spot as Node3D).position, true)
+
+
+func _spawn_enemy(id: StringName, at: Vector3, quiet: bool) -> void:
+	var enemy: Enemy = (load("res://scenes/enemies/%s.tscn" % id) as PackedScene).instantiate()
+	enemy.position = at
+	enemy.drops_gold = false
+	# Quietos en su puesto, mirando al jugador, salvo en la pelea.
+	enemy.waiting = quiet
+	enemy.alert_radius = 0.0
+	enemy.facing = (player.position - at).normalized()
+	add_child(enemy)
+	enemies.append(enemy)
+
+
+## En la pelea nadie muere: al bajar de la mitad vuelven a tener toda la vida.
+func _physics_process(_delta: float) -> void:
+	if not fight:
+		return
+	var everyone: Array[Combatant] = []
+	everyone.append_array(players)
+	everyone.append_array(enemies)
+	for one: Combatant in everyone:
+		if is_instance_valid(one) and not one.health.is_dead and one.health.current < one.health.max_health * 0.5:
+			one.health.current = one.health.max_health
+			one.health.changed.emit(one.health.current, one.health.max_health)
+
+
+## Aplica el estilo a todos los modelos, también a los que aparecen después (la Furia de Tali,
+## las armas de Agucci).
+func _style_everyone() -> void:
+	for one: PlayerCharacter in players:
+		_style_models(one.visual, true)
+	for enemy: Enemy in enemies:
+		if is_instance_valid(enemy):
+			_style_models(enemy.visual, false)
+
+
+func _style_models(root: Node3D, is_player: bool) -> void:
+	for child: Node in root.get_children():
+		if child is PlayerModel or child is EnemyModel:
+			_style_character(child as Node3D, is_comic, is_player)
 
 
 ## Cambia los materiales del modelo por los de cómic (o vuelve a los suyos). Los originales siguen
 ## vivos: de ahí se copia el destello de daño.
-func _style_character(model: Node3D, comic: bool, brightness: float, saturation: float) -> void:
-	if model == null:
-		return
+func _style_character(model: Node3D, comic: bool, is_player: bool) -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
@@ -171,24 +248,28 @@ func _style_character(model: Node3D, comic: bool, brightness: float, saturation:
 				continue
 			var material: ShaderMaterial = _comic_materials.get(original)
 			if material == null:
-				material = _character_material(original, brightness, saturation)
+				material = _character_material(original, is_player)
 				_comic_materials[original] = material
 			mesh.set_surface_override_material(i, material)
 
 
-func _character_material(original: StandardMaterial3D, brightness: float, saturation: float) -> ShaderMaterial:
+func _character_material(original: StandardMaterial3D, is_player: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = CHARACTER_SHADER
 	if original.albedo_texture != null:
 		material.set_shader_parameter("albedo_tex", original.albedo_texture)
+	if original.emission_texture != null:
+		material.set_shader_parameter("glow_tex", original.emission_texture)
 	material.set_shader_parameter("albedo_color", original.albedo_color)
+	material.set_shader_parameter("metal", original.metallic)
 	material.set_shader_parameter("shade_tint", shade_tint)
 	material.set_shader_parameter("softness", shade_softness)
-	material.set_shader_parameter("brightness", brightness)
-	material.set_shader_parameter("saturation", saturation)
+	material.set_shader_parameter("brightness", player_brightness if is_player else enemy_brightness)
+	material.set_shader_parameter("saturation", player_saturation if is_player else enemy_saturation)
+	material.set_shader_parameter("rim", player_rim if is_player else enemy_rim)
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
-	outline.set_shader_parameter("outline_width", outline_width)
+	outline.set_shader_parameter("outline_width", outline_width if is_player else enemy_outline_width)
 	outline.set_shader_parameter("outline_color", outline_color)
 	material.next_pass = outline
 	return material
@@ -197,9 +278,18 @@ func _character_material(original: StandardMaterial3D, brightness: float, satura
 func _process(_delta: float) -> void:
 	if not is_comic:
 		return
+	if Engine.get_process_frames() % 20 == 0:
+		_style_everyone()
 	for original: StandardMaterial3D in _comic_materials:
-		var energy: float = original.emission_energy_multiplier if original.emission_enabled else 0.0
-		_comic_materials[original].set_shader_parameter("flash", energy)
+		var glow := Vector3.ZERO
+		if original.emission_enabled:
+			var light: Color = original.emission.srgb_to_linear()
+			glow = Vector3(light.r, light.g, light.b) * original.emission_energy_multiplier
+		var comic: ShaderMaterial = _comic_materials[original]
+		comic.set_shader_parameter("glow", glow)
+		# Capas que el juego agrega arriba del contorno (la sombra de la Posesión de Agucci).
+		if original.next_pass != null and comic.next_pass.next_pass != original.next_pass.next_pass:
+			comic.next_pass.next_pass = original.next_pass.next_pass
 
 
 # --- Escenario cómic ---
@@ -236,7 +326,7 @@ func _build_comic() -> void:
 	_build_grass()
 	var wall_size: Vector3 = (($Wall/Mesh as MeshInstance3D).mesh as BoxMesh).size
 	_add_mesh(ComicMeshes.block_wall(wall_size, _rng(11)), _material(ROCK_SHADER,
-			{"base_color": Color(0.315, 0.325, 0.29), "edge_color": Color(0.56, 0.56, 0.47), "edge_width": 0.045}),
+			{"base_color": Color(0.315, 0.325, 0.29), "edge_color": Color(0.5, 0.5, 0.43)}),
 			Transform3D(Basis.IDENTITY, Vector3(_wall.position.x, 0, _wall.position.z)))
 	for i: int in _rocks.get_child_count():
 		var rock: RockProp = _rocks.get_child(i)
@@ -252,33 +342,69 @@ func _build_ground() -> void:
 			"mask_world_size": _ground.ground_size, "outside_z": _wall.position.z - 0.5}), Transform3D.IDENTITY)
 
 
-## Matas en manchones: donde el ruido dice que hay pasto alto se juntan, y en el resto casi no hay.
+## Matas en manchones al pie de rocas, árboles y pared, y algunos sueltos lejos del centro. Las matas
+## altas van en el medio del manchón y las bajitas en el borde.
 func _build_grass() -> void:
 	var rng: RandomNumberGenerator = _rng(5)
-	var clumps := FastNoiseLite.new()
-	clumps.seed = 21
-	clumps.frequency = 0.11
-	var transforms: Array[Transform3D] = []
-	var tints: Array[Color] = []
-	for i: int in int(grass_area.x * grass_area.y * tufts_per_square_meter):
-		var p := Vector3(rng.randf_range(-0.5, 0.5) * grass_area.x, 0, rng.randf_range(-0.5, 0.5) * grass_area.y)
-		var thick: float = smoothstep(-0.15, 0.35, clumps.get_noise_2d(p.x, p.z))
-		if rng.randf() > 0.12 + thick or _ground.dirt_at(Vector2(p.x, p.z)) > 0.25 or _is_blocked(p):
+	var clumps: Array[Vector3] = []  # x, z, radio
+	for rock: RockProp in _rocks.get_children():
+		_ring_clumps(clumps, rock.position, maxf(rock.size.x, rock.size.z) * 0.5 + 0.1, rng)
+	for tree: RoomWall in _trees.get_children():
+		_ring_clumps(clumps, tree.position, tree.size.x * 0.75, rng)
+	for side: float in [1.0, -1.0]:
+		var x: float = -grass_area.x * 0.5
+		while x < grass_area.x * 0.5:
+			x += rng.randf_range(0.6, 1.4) / clumps_per_meter
+			clumps.append(Vector3(x, _wall.position.z + side * rng.randf_range(0.75, 1.0), rng.randf_range(0.35, 0.8)))
+	var placed: int = 0
+	for attempt: int in loose_clumps * 20:
+		if placed == loose_clumps:
+			break
+		var p := Vector2(rng.randf_range(-0.5, 0.5) * grass_area.x, rng.randf_range(-0.5, 0.5) * grass_area.y)
+		if (p / clear_center).length() < 1.0:
 			continue
-		var s: float = rng.randf_range(0.75, 1.25) * lerpf(0.8, 1.15, thick)
-		transforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
-		var tint: float = rng.randf_range(0.94, 1.1) * (0.5 if p.z < _wall.position.z else 1.0)
-		tints.append(Color(tint, tint, tint))
+		clumps.append(Vector3(p.x, p.y, rng.randf_range(0.5, 1.1)))
+		placed += 1
+
+	var transforms: Array[Array] = [[], [], [], []]
+	for clump: Vector3 in clumps:
+		# Cada manchón tiene su forma principal, así no son todos iguales.
+		var main: int = [0, 0, 1, 2][rng.randi() % 4]
+		for i: int in int(4.0 + clump.z * 9.0):
+			var out: float = sqrt(rng.randf())
+			var a: float = rng.randf() * TAU
+			var at := Vector3(clump.x + cos(a) * out * clump.z, 0, clump.y + sin(a) * out * clump.z)
+			if _is_blocked(at) or _ground.dirt_at(Vector2(at.x, at.z)) > 0.6:
+				continue
+			var kind: int = main if rng.randf() < 0.55 else (3 if out > 0.65 else rng.randi() % 4)
+			var s: float = rng.randf_range(0.7, 1.35) * lerpf(1.15, 0.75, out)
+			var basis := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
+			basis = basis.scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s))
+			transforms[kind].append(Transform3D(basis, at))
+	for kind: int in transforms.size():
+		_add_tufts(kind, transforms[kind], rng)
+
+
+func _ring_clumps(clumps: Array[Vector3], center: Vector3, radius: float, rng: RandomNumberGenerator) -> void:
+	var count: int = maxi(int(TAU * radius * clumps_per_meter), 3)
+	for i: int in count:
+		var a: float = TAU * (i + rng.randf_range(-0.35, 0.35)) / count
+		clumps.append(Vector3(center.x + cos(a) * radius, center.z + sin(a) * radius, rng.randf_range(0.3, 0.65)))
+
+
+func _add_tufts(kind: int, transforms: Array, rng: RandomNumberGenerator) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
-	multimesh.mesh = ComicMeshes.tuft(rng)
+	multimesh.mesh = ComicMeshes.tuft(kind, rng)
 	multimesh.instance_count = transforms.size()
 	for i: int in transforms.size():
-		multimesh.set_instance_transform(i, transforms[i])
-		multimesh.set_instance_color(i, tints[i])
+		var at: Transform3D = transforms[i]
+		multimesh.set_instance_transform(i, at)
+		var tint: float = rng.randf_range(0.92, 1.1) * (0.5 if at.origin.z < _wall.position.z else 1.0)
+		multimesh.set_instance_color(i, Color(tint, tint, tint))
 	var grass := MultiMeshInstance3D.new()
-	grass.name = "Tufts"
+	grass.name = "Tufts%d" % kind
 	grass.multimesh = multimesh
 	grass.material_override = _material(GRASS_SHADER)
 	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -301,7 +427,7 @@ func _is_blocked(p: Vector3) -> bool:
 func _build_tree(tree: RoomWall, rng: RandomNumberGenerator) -> void:
 	var at: Transform3D = tree.global_transform
 	_add_mesh(ComicMeshes.trunk(tree.size, rng), _material(ROCK_SHADER, {"base_color": Color(0.32, 0.25, 0.18),
-			"edge_color": Color(0.46, 0.37, 0.26), "edge_width": 0.025, "edge_amount": 0.3, "moss_amount": 0.4}), at)
+			"edge_color": Color(0.46, 0.37, 0.26), "edge_width": 0.02, "edge_amount": 0.15, "moss_amount": 0.4}), at)
 	var masses: Array[Vector4] = ComicMeshes.crown_masses(tree.size, rng)
 	var inside: ShaderMaterial = _material(LEAVES_SHADER, {"use_instance_normal": false})
 	for mass: Vector4 in masses:
