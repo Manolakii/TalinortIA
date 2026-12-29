@@ -1,0 +1,333 @@
+extends Node3D
+## Prueba de estilo cómic inspirada en Hades (2026-12-29, pedido del grupo). Es una escena aparte:
+## no la usa el juego y no cambia ninguna sala.
+##
+## El mismo pedazo de sala se ve de dos maneras, y se cambia con TAB:
+##   actual: el piso, el pasto, las rocas, los árboles y la pared del juego, tal cual.
+##   cómic: las mismas piezas, en el mismo lugar y con el mismo choque, con otro dibujo.
+## Se puede caminar pero no pelear. Cada tanto salta un crítico y un aviso de ataque, para ver
+## cómo se leen los efectos sobre cada fondo.
+
+const PLAYER_SCENE: PackedScene = preload("res://scenes/characters/player_character.tscn")
+const GROUND_SHADER: Shader = preload("res://assets/shaders/comic/comic_ground.gdshader")
+const GRASS_SHADER: Shader = preload("res://assets/shaders/comic/comic_grass.gdshader")
+const ROCK_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock.gdshader")
+const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
+const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
+const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.gdshader")
+
+@export var start_comic: bool = true
+@export var character_id: StringName = &"tali"
+@export_group("Luz")
+@export var game_environment: Environment
+@export var comic_environment: Environment
+@export var game_sun_color: Color = Color(1, 0.91, 0.78)
+@export var game_sun_energy: float = 1.5
+@export var comic_sun_color: Color = Color(1, 0.88, 0.7)
+@export var comic_sun_energy: float = 1.45
+@export_group("Pasto cómic")
+## Tope de matas por metro cuadrado, donde el pasto es tupido (cada una tiene 6 briznas). En
+## promedio quedan unas 4 briznas por metro; el juego tiene 30.
+@export var tufts_per_square_meter: float = 1.7
+@export var grass_area: Vector2 = Vector2(48, 30)
+@export_group("Personajes cómic")
+## Qué tan suave es el paso de luz a sombra.
+@export_range(0.01, 0.5) var shade_softness: float = 0.07
+@export var shade_tint: Color = Color(0.5, 0.58, 0.82)
+@export var outline_width: float = 0.045
+@export var outline_color: Color = Color(0.05, 0.03, 0.08)
+## Los jugadores van más vivos que los enemigos (GDD, Presentación).
+@export var player_brightness: float = 1.75
+@export var player_saturation: float = 1.25
+@export var enemy_brightness: float = 1.5
+@export var enemy_saturation: float = 0.6
+@export_group("Avisos cómic")
+## El mismo naranja del juego, con más luz: sobre el piso apagado se leía medio rojo.
+@export var telegraph_base: Color = Color(1.2, 0.58, 0.02, 0.3)
+@export var telegraph_fill: Color = Color(1.15, 0.5, 0.02, 0.92)
+@export var enemy_rim: float = 0.25
+
+@onready var _environment: WorldEnvironment = $WorldEnvironment
+@onready var _sun: DirectionalLight3D = $Sun
+@onready var _ground: GroundWithGrass = $Ground
+@onready var _wall: Node3D = $Wall
+@onready var _rocks: Node3D = $Rocks
+@onready var _trees: Node3D = $Trees
+@onready var _camera: SharedCamera = $SharedCamera
+@onready var _hit_effects: HitEffects = $HitEffects
+@onready var _label: Label = $Hint/Label
+
+var is_comic: bool = false
+var player: PlayerCharacter
+var enemies: Array[Enemy] = []
+var _comic: Node3D
+var _noise: NoiseTexture2D
+var _comic_materials: Dictionary[StandardMaterial3D, ShaderMaterial] = {}
+## Mallas del aspecto actual, para esconderlas sin sacarles el choque.
+var _game_meshes: Array[Node3D] = []
+
+
+func _ready() -> void:
+	GameSettings.apply_to_environment(game_environment)
+	GameSettings.apply_to_environment(comic_environment)
+	_make_noise()
+	for part: Node in [_ground, _wall, _rocks, _trees]:
+		for mesh: Node in part.find_children("*", "GeometryInstance3D", true, false):
+			_game_meshes.append(mesh as Node3D)
+	_build_comic()
+	_spawn_player()
+	_spawn_enemies()
+	set_comic(start_comic)
+	var timer := Timer.new()
+	timer.wait_time = 2.5
+	timer.autostart = true
+	timer.timeout.connect(play_effects)
+	add_child(timer)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_TAB:
+		set_comic(not is_comic)
+
+
+func set_comic(value: bool) -> void:
+	is_comic = value
+	_comic.visible = value
+	for mesh: Node3D in _game_meshes:
+		mesh.visible = not value
+	_environment.environment = comic_environment if value else game_environment
+	_sun.light_color = comic_sun_color if value else game_sun_color
+	_sun.light_energy = comic_sun_energy if value else game_sun_energy
+	_sun.shadow_blur = 0.7 if value else 1.6
+	_style_character(player.model, value, player_brightness, player_saturation)
+	for enemy: Enemy in enemies:
+		_style_character(enemy.model, value, enemy_brightness, enemy_saturation)
+		var warning: ShaderMaterial = enemy.telegraph._material
+		warning.set_shader_parameter("base_color", telegraph_base if value else Color(1.0, 0.45, 0.02, 0.2))
+		warning.set_shader_parameter("fill_color", telegraph_fill if value else Color(1.0, 0.45, 0.02, 0.6))
+	_label.text = "Estilo: %s   ·   TAB para cambiar" % ("cómic" if value else "actual")
+
+
+## Crítico en un enemigo y aviso de ataque del otro. Es solo el dibujo: no hay daño.
+func play_effects() -> void:
+	var info := DamageInfo.new()
+	info.is_crit = true
+	info.final_amount = 45.0
+	info.origin = player.global_position
+	_hit_effects._on_hit_landed(info, enemies[0])
+	enemies[1].telegraph.rotation.y = enemies[1].visual.rotation.y
+	enemies[1].telegraph.show_sector(2.6, 100.0, 1.0)
+
+
+# --- Personajes ---
+
+func _spawn_player() -> void:
+	if PlayerManager.player_count() == 0:
+		PlayerManager.joining_open = true
+		var slot: PlayerSlot = PlayerManager.join(true)
+		slot.character = Balance.get_character(character_id)
+		PlayerManager.joining_open = false
+	player = PLAYER_SCENE.instantiate()
+	player.setup(PlayerManager.active_slots()[0])
+	player.position = ($PlayerSpot as Node3D).position
+	player.peaceful = true
+	add_child(player)
+	player.reset_physics_interpolation()
+	_camera.set_targets([player] as Array[Node3D])
+
+
+func _spawn_enemies() -> void:
+	for spot: Node in $EnemySpots.get_children():
+		var path: String = "res://scenes/enemies/%s.tscn" % spot.name
+		var enemy: Enemy = (load(path) as PackedScene).instantiate()
+		enemy.position = (spot as Node3D).position
+		# Quietos en su puesto, mirando al jugador.
+		enemy.waiting = true
+		enemy.alert_radius = 0.0
+		enemy.facing = (player.position - enemy.position).normalized()
+		add_child(enemy)
+		enemies.append(enemy)
+
+
+## Cambia los materiales del modelo por los de cómic (o vuelve a los suyos). Los originales siguen
+## vivos: de ahí se copia el destello de daño.
+func _style_character(model: Node3D, comic: bool, brightness: float, saturation: float) -> void:
+	if model == null:
+		return
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for i: int in mesh.mesh.get_surface_count():
+			var key := StringName("game_material_%d" % i)
+			if not mesh.has_meta(key):
+				var current := mesh.get_surface_override_material(i) as StandardMaterial3D
+				if current == null:
+					continue
+				mesh.set_meta(key, current)
+			var original: StandardMaterial3D = mesh.get_meta(key)
+			if not comic:
+				mesh.set_surface_override_material(i, original)
+				continue
+			var material: ShaderMaterial = _comic_materials.get(original)
+			if material == null:
+				material = _character_material(original, brightness, saturation)
+				_comic_materials[original] = material
+			mesh.set_surface_override_material(i, material)
+
+
+func _character_material(original: StandardMaterial3D, brightness: float, saturation: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = CHARACTER_SHADER
+	if original.albedo_texture != null:
+		material.set_shader_parameter("albedo_tex", original.albedo_texture)
+	material.set_shader_parameter("albedo_color", original.albedo_color)
+	material.set_shader_parameter("shade_tint", shade_tint)
+	material.set_shader_parameter("softness", shade_softness)
+	material.set_shader_parameter("brightness", brightness)
+	material.set_shader_parameter("saturation", saturation)
+	var outline := ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	outline.set_shader_parameter("outline_width", outline_width)
+	outline.set_shader_parameter("outline_color", outline_color)
+	material.next_pass = outline
+	return material
+
+
+func _process(_delta: float) -> void:
+	if not is_comic:
+		return
+	for original: StandardMaterial3D in _comic_materials:
+		var energy: float = original.emission_energy_multiplier if original.emission_enabled else 0.0
+		_comic_materials[original].set_shader_parameter("flash", energy)
+
+
+# --- Escenario cómic ---
+
+func _make_noise() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.seed = 7
+	noise.frequency = 0.012
+	noise.fractal_octaves = 3
+	_noise = NoiseTexture2D.new()
+	_noise.width = 512
+	_noise.height = 512
+	_noise.seamless = true
+	_noise.generate_mipmaps = true
+	_noise.noise = noise
+
+
+func _material(shader: Shader, parameters: Dictionary = {}) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("noise_tex", _noise)
+	for key: String in parameters:
+		material.set_shader_parameter(key, parameters[key])
+	return material
+
+
+func _build_comic() -> void:
+	_comic = Node3D.new()
+	_comic.name = "Comic"
+	add_child(_comic)
+	var stone: ShaderMaterial = _material(ROCK_SHADER)
+	_build_ground()
+	_build_grass()
+	var wall_size: Vector3 = (($Wall/Mesh as MeshInstance3D).mesh as BoxMesh).size
+	_add_mesh(ComicMeshes.block_wall(wall_size, _rng(11)), _material(ROCK_SHADER,
+			{"base_color": Color(0.315, 0.325, 0.29), "edge_color": Color(0.56, 0.56, 0.47), "edge_width": 0.045}),
+			Transform3D(Basis.IDENTITY, Vector3(_wall.position.x, 0, _wall.position.z)))
+	for i: int in _rocks.get_child_count():
+		var rock: RockProp = _rocks.get_child(i)
+		_add_mesh(ComicMeshes.rock(rock.size, _rng(40 + i)), stone, rock.global_transform)
+	for i: int in _trees.get_child_count():
+		_build_tree(_trees.get_child(i) as RoomWall, _rng(70 + i))
+
+
+func _build_ground() -> void:
+	var floor_mesh := _ground.get_node("Floor") as MeshInstance3D
+	var mask: Texture2D = (floor_mesh.material_override as ShaderMaterial).get_shader_parameter("dirt_mask")
+	_add_mesh(floor_mesh.mesh, _material(GROUND_SHADER, {"dirt_mask": mask,
+			"mask_world_size": _ground.ground_size, "outside_z": _wall.position.z - 0.5}), Transform3D.IDENTITY)
+
+
+## Matas en manchones: donde el ruido dice que hay pasto alto se juntan, y en el resto casi no hay.
+func _build_grass() -> void:
+	var rng: RandomNumberGenerator = _rng(5)
+	var clumps := FastNoiseLite.new()
+	clumps.seed = 21
+	clumps.frequency = 0.11
+	var transforms: Array[Transform3D] = []
+	var tints: Array[Color] = []
+	for i: int in int(grass_area.x * grass_area.y * tufts_per_square_meter):
+		var p := Vector3(rng.randf_range(-0.5, 0.5) * grass_area.x, 0, rng.randf_range(-0.5, 0.5) * grass_area.y)
+		var thick: float = smoothstep(-0.15, 0.35, clumps.get_noise_2d(p.x, p.z))
+		if rng.randf() > 0.12 + thick or _ground.dirt_at(Vector2(p.x, p.z)) > 0.25 or _is_blocked(p):
+			continue
+		var s: float = rng.randf_range(0.75, 1.25) * lerpf(0.8, 1.15, thick)
+		transforms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
+		var tint: float = rng.randf_range(0.94, 1.1) * (0.5 if p.z < _wall.position.z else 1.0)
+		tints.append(Color(tint, tint, tint))
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = ComicMeshes.tuft(rng)
+	multimesh.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+		multimesh.set_instance_color(i, tints[i])
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "Tufts"
+	grass.multimesh = multimesh
+	grass.material_override = _material(GRASS_SHADER)
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_comic.add_child(grass)
+
+
+## Adentro de una roca, un tronco o la pared no crece pasto.
+func _is_blocked(p: Vector3) -> bool:
+	if absf(p.z - _wall.position.z) < 0.7:
+		return true
+	for rock: RockProp in _rocks.get_children():
+		if Vector2(p.x - rock.position.x, p.z - rock.position.z).length() < maxf(rock.size.x, rock.size.z) * 0.45:
+			return true
+	for tree: RoomWall in _trees.get_children():
+		if Vector2(p.x - tree.position.x, p.z - tree.position.z).length() < tree.size.x * 0.6:
+			return true
+	return false
+
+
+func _build_tree(tree: RoomWall, rng: RandomNumberGenerator) -> void:
+	var at: Transform3D = tree.global_transform
+	_add_mesh(ComicMeshes.trunk(tree.size, rng), _material(ROCK_SHADER, {"base_color": Color(0.32, 0.25, 0.18),
+			"edge_color": Color(0.46, 0.37, 0.26), "edge_width": 0.025, "edge_amount": 0.3, "moss_amount": 0.4}), at)
+	var masses: Array[Vector4] = ComicMeshes.crown_masses(tree.size, rng)
+	var inside: ShaderMaterial = _material(LEAVES_SHADER, {"use_instance_normal": false})
+	for mass: Vector4 in masses:
+		var ball := SphereMesh.new()
+		ball.radius = mass.w * 0.95
+		ball.height = mass.w * 1.9 * 0.85
+		ball.radial_segments = 16
+		ball.rings = 8
+		_add_mesh(ball, inside, at.translated_local(Vector3(mass.x, mass.y, mass.z)))
+	var leaves := MultiMeshInstance3D.new()
+	leaves.name = "Leaves"
+	leaves.multimesh = ComicMeshes.leaves(masses, 16.0, rng)
+	leaves.material_override = _material(LEAVES_SHADER)
+	leaves.transform = at
+	_comic.add_child(leaves)
+
+
+func _add_mesh(mesh: Mesh, material: Material, at: Transform3D) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.transform = at
+	_comic.add_child(instance)
+
+
+func _rng(random_seed: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = random_seed
+	return rng

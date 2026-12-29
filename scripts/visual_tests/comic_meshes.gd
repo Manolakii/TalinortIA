@@ -1,0 +1,287 @@
+class_name ComicMeshes
+## Mallas de la prueba de estilo cómic (2026-12-29): piedras y bloques de caras planas, troncos,
+## copas de hojas y matas de pasto. Todo se arma por código y con semilla, sin assets nuevos.
+## Convención para comic_rock.gdshader: UV.x = distancia al filo (m), COLOR.r = tono de la cara,
+## COLOR.g = altura relativa.
+
+
+## Junta caras planas de muchas piezas en una sola malla (una sola llamada de dibujo).
+class Builder:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+
+	## Cara convexa: abanico desde el centro, para poder pintar el filo.
+	func face(points: PackedVector3Array, normal: Vector3, tone: float, height: float) -> void:
+		var center := Vector3.ZERO
+		for p: Vector3 in points:
+			center += p
+		center /= points.size()
+		for i: int in points.size():
+			var a: Vector3 = points[i]
+			var b: Vector3 = points[(i + 1) % points.size()]
+			var edge: Vector3 = b - a
+			if edge.length_squared() < 0.000001:
+				continue
+			# Godot dibuja las caras en sentido horario.
+			if edge.cross(center - a).dot(normal) > 0.0:
+				var swap: Vector3 = a
+				a = b
+				b = swap
+			var inner: float = (center - a).cross(edge.normalized()).length()
+			for v: Array in [[center, inner], [a, 0.0], [b, 0.0]]:
+				var at: Vector3 = v[0]
+				vertices.append(at)
+				normals.append(normal)
+				uvs.append(Vector2(v[1], 0.0))
+				colors.append(Color(tone, clampf(at.y / maxf(height, 0.01), 0.0, 1.0), 0.0))
+
+	## Cuerpo convexo cortado por planos, movido a su lugar.
+	func solid(planes: Array[Plane], at: Transform3D, height: float, rng: RandomNumberGenerator) -> void:
+		var corners: PackedVector3Array = Geometry3D.compute_convex_mesh_points(planes)
+		for plane: Plane in planes:
+			var on_face := PackedVector3Array()
+			for c: Vector3 in corners:
+				if absf(plane.distance_to(c)) > 0.002:
+					continue
+				var repeated: bool = false
+				for other: Vector3 in on_face:
+					repeated = repeated or other.distance_squared_to(c) < 0.00001
+				if not repeated:
+					on_face.append(c)
+			if on_face.size() < 3:
+				continue
+			var middle := Vector3.ZERO
+			for c: Vector3 in on_face:
+				middle += c
+			middle /= on_face.size()
+			var side: Vector3 = (on_face[0] - middle).normalized()
+			var up: Vector3 = plane.normal.cross(side)
+			var sorted: Array = Array(on_face)
+			sorted.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+				return atan2((a - middle).dot(up), (a - middle).dot(side)) \
+						< atan2((b - middle).dot(up), (b - middle).dot(side)))
+			var placed := PackedVector3Array()
+			for c: Vector3 in sorted:
+				placed.append(at * c)
+			face(placed, (at.basis * plane.normal).normalized(), rng.randf(), height)
+
+	func commit() -> ArrayMesh:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return mesh
+
+
+## Roca de caras marcadas: un elipsoide cortado por pocos planos, con una o dos piedras al pie.
+static func rock(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	builder.solid(_rock_planes(size, rng), Transform3D.IDENTITY, size.y, rng)
+	for i: int in rng.randi_range(1, 2):
+		var angle: float = rng.randf_range(0.15, 0.85) * PI + (PI if i == 1 else 0.0)
+		var chip: Vector3 = size * rng.randf_range(0.28, 0.42)
+		var at := Vector3(cos(angle) * size.x * 0.46, 0.0, sin(angle) * size.z * 0.46)
+		builder.solid(_rock_planes(chip, rng, 3), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at), size.y, rng)
+	return builder.commit()
+
+
+static func _rock_planes(size: Vector3, rng: RandomNumberGenerator, cuts: int = 5) -> Array[Plane]:
+	var planes: Array[Plane] = [Plane(Vector3.DOWN, 0.15)]
+	var half := Vector3(size.x * 0.5, size.y, size.z * 0.5)
+	# Tapa inclinada, hombros y costados: tres anillos de cortes, corridos entre sí.
+	var directions: Array[Vector3] = [Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.15, 0.35))]
+	for ring: Array in [[cuts, 0.75], [cuts + 1, 0.12]]:
+		var count: int = ring[0]
+		var phase: float = rng.randf() * TAU
+		for i: int in count:
+			var a: float = phase + TAU * (i + rng.randf_range(-0.22, 0.22)) / count
+			directions.append(Vector3(cos(a), float(ring[1]) * rng.randf_range(0.7, 1.3), sin(a)))
+	for d: Vector3 in directions:
+		var n: Vector3 = d.normalized()
+		planes.append(Plane(n, (n * half).length() * rng.randf_range(0.8, 0.97)))
+	return planes
+
+
+## Pared de bloques tallados, centrada en x y apoyada en y = 0. Mismas medidas que la del juego.
+static func block_wall(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	var cap: float = 0.38
+	var rows: int = 3
+	var row_height: float = (size.y - cap) / rows
+	for row: int in rows + 1:
+		var is_cap: bool = row == rows
+		var h: float = cap if is_cap else row_height
+		var x: float = -size.x * 0.5 - (rng.randf_range(0.3, 0.9))
+		while x < size.x * 0.5:
+			var w: float = rng.randf_range(1.5, 2.5) if is_cap else rng.randf_range(1.1, 2.2)
+			# A la hilada de arriba le falta alguna piedra.
+			if not (is_cap and rng.randf() < 0.12):
+				var depth: float = size.z * (1.16 if is_cap else rng.randf_range(0.94, 1.04))
+				var block := Vector3(w - 0.05, h - 0.04, depth)
+				var at := Vector3(x + w * 0.5, row * row_height, rng.randf_range(-0.04, 0.04))
+				var turn := Basis(Vector3.UP, rng.randf_range(-0.025, 0.025))
+				builder.solid(_block_planes(block, rng), Transform3D(turn, at), size.y, rng)
+			x += w
+	return builder.commit()
+
+
+static func _block_planes(size: Vector3, rng: RandomNumberGenerator) -> Array[Plane]:
+	var planes: Array[Plane] = [
+		Plane(Vector3.DOWN, 0.0),
+		Plane(Vector3(rng.randf_range(-0.03, 0.03), 1, 0.04).normalized(), size.y),
+		Plane(Vector3.RIGHT, size.x * 0.5), Plane(Vector3.LEFT, size.x * 0.5),
+		Plane(Vector3(0, 0.05, 1).normalized(), size.z * 0.5), Plane(Vector3.FORWARD, size.z * 0.5),
+	]
+	# Esquinas melladas: cortes en diagonal en las puntas que ve la cámara.
+	var half := Vector3(size.x * 0.5, size.y, size.z * 0.5)
+	for sx: float in [-1.0, 1.0]:
+		var n := Vector3(sx * rng.randf_range(0.5, 1.0), rng.randf_range(0.3, 1.0), rng.randf_range(0.4, 1.0)).normalized()
+		var corner := Vector3(sx * half.x, half.y, half.z)
+		planes.append(Plane(n, n.dot(corner) - rng.randf_range(0.04, 0.16)))
+	# Filo de arriba, siempre un poco gastado.
+	var top_edge := Vector3(0, 1, 1).normalized()
+	planes.append(Plane(top_edge, top_edge.dot(half) - rng.randf_range(0.03, 0.08)))
+	return planes
+
+
+## Tronco facetado con raíces abiertas al pie.
+static func trunk(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	var r: float = size.x * 0.4
+	var lean := Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.1, 0.2))
+	_tube(builder, [Vector3.ZERO, lean * 0.3 + Vector3.UP * size.y * 0.35, lean + Vector3.UP * size.y],
+			[r * 1.15, r * 0.8, r * 0.62], 7, size.y, rng)
+	for i: int in 5:
+		var angle: float = TAU * i / 5.0 + rng.randf_range(-0.25, 0.25)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		_tube(builder, [out * r * 0.4 + Vector3.UP * size.y * 0.24, out * (r + 0.2) + Vector3.UP * 0.2,
+				out * (r + rng.randf_range(0.65, 0.95)) + Vector3.DOWN * 0.06],
+				[r * 0.5, r * 0.36, r * 0.1], 5, size.y, rng)
+	return builder.commit()
+
+
+static func _tube(builder: Builder, points: Array, radii: Array, sides: int, height: float,
+		rng: RandomNumberGenerator) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for k: int in points.size():
+		var before: Vector3 = points[maxi(k - 1, 0)]
+		var after: Vector3 = points[mini(k + 1, points.size() - 1)]
+		var forward: Vector3 = (after - before).normalized()
+		var side: Vector3 = forward.cross(Vector3(0.13, 0.31, 0.94)).normalized()
+		var up: Vector3 = side.cross(forward)
+		var ring := PackedVector3Array()
+		for i: int in sides:
+			var a: float = TAU * i / sides
+			ring.append(points[k] + (side * cos(a) + up * sin(a)) * float(radii[k]) * rng.randf_range(0.9, 1.1))
+		rings.append(ring)
+	for k: int in rings.size() - 1:
+		for i: int in sides:
+			var j: int = (i + 1) % sides
+			var quad := PackedVector3Array([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]])
+			var middle: Vector3 = (quad[0] + quad[1] + quad[2] + quad[3]) * 0.25
+			var axis: Vector3 = (points[k] + points[k + 1]) * 0.5
+			var normal: Vector3 = (quad[2] - quad[0]).cross(quad[3] - quad[1]).normalized()
+			if normal.dot(middle - axis) < 0.0:
+				normal = -normal
+			builder.face(quad, normal, rng.randf(), height)
+
+
+## Bolas que forman la copa: [centro, radio]. Mismo tamaño y lugar que la copa actual (Deco.tree).
+static func crown_masses(size: Vector3, rng: RandomNumberGenerator) -> Array[Vector4]:
+	var crown_y: float = size.y + size.x * 0.3
+	var masses: Array[Vector4] = [Vector4(0, crown_y + 0.35, 0, size.x * 0.95)]
+	for i: int in 6:
+		var angle: float = TAU * i / 6.0 + rng.randf_range(-0.35, 0.35)
+		var out: float = size.x * rng.randf_range(0.75, 1.05)
+		masses.append(Vector4(cos(angle) * out, crown_y + rng.randf_range(-0.45, 0.2), sin(angle) * out,
+				size.x * rng.randf_range(0.55, 0.75)))
+	return masses
+
+
+## Hojas pegadas a la superficie de las bolas, en un solo MultiMesh.
+static func leaves(masses: Array[Vector4], per_square_meter: float, rng: RandomNumberGenerator) -> MultiMesh:
+	var transforms: Array[Transform3D] = []
+	var customs: Array[Color] = []
+	for mass: Vector4 in masses:
+		var center := Vector3(mass.x, mass.y, mass.z)
+		var count: int = int(4.0 * PI * mass.w * mass.w * per_square_meter)
+		for i: int in count:
+			# Reparto parejo sobre la esfera (espiral de Fibonacci), con un poco de azar.
+			var y: float = 1.0 - 2.0 * (i + 0.5) / count
+			var a: float = i * 2.39996 + rng.randf_range(-0.3, 0.3)
+			var n := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+			if n.y < -0.55:
+				continue
+			# La punta cuelga hacia afuera y abajo, como tejas.
+			var down: Vector3 = (Vector3.DOWN - n * Vector3.DOWN.dot(n))
+			if down.length_squared() < 0.02:
+				down = Vector3(cos(a), 0, sin(a))
+			down = down.normalized().rotated(n, rng.randf_range(-0.7, 0.7))
+			var lift: Vector3 = (n + down * rng.randf_range(0.15, 0.5)).normalized()
+			var tip: Vector3 = (down - lift * down.dot(lift)).normalized()
+			var s: float = rng.randf_range(0.8, 1.25)
+			transforms.append(Transform3D(Basis(tip.cross(lift) * -s, lift * s, -tip * -s), center + n * Vector3(1, 0.85, 1) * mass.w))
+			customs.append(Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5, rng.randf()))
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
+	multimesh.mesh = _leaf_mesh()
+	multimesh.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+		multimesh.set_instance_custom_data(i, customs[i])
+	return multimesh
+
+
+## Hoja en punta, acostada: +Y es la cara y +Z la punta.
+static func _leaf_mesh() -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, -0.16), Vector3(-0.15, 0.03, 0.02),
+			Vector3(0.15, 0.03, 0.02), Vector3(0, 0, 0.32)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 1, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Mata de `blades` briznas anchas que se abren desde el centro.
+const TUFT_BLADES := 6
+
+static func tuft(rng: RandomNumberGenerator) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i: int in TUFT_BLADES:
+		var angle: float = TAU * i / TUFT_BLADES + rng.randf_range(-0.4, 0.4)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var side := Vector3(-out.z, 0, out.x)
+		var h: float = rng.randf_range(0.24, 0.42)
+		var half: float = rng.randf_range(0.04, 0.06)
+		var root: Vector3 = out * rng.randf_range(0.02, 0.1)
+		var mid: Vector3 = root + out * h * 0.22 + Vector3.UP * h * 0.6
+		var tip: Vector3 = root + out * h * 0.65 + Vector3.UP * h
+		var first: int = vertices.size()
+		vertices.append_array([root - side * half * 0.7, root + side * half * 0.7, mid - side * half, mid + side * half, tip])
+		uvs.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 0.6), Vector2(1, 0.6), Vector2(0.5, 1)])
+		for k: int in 5:
+			normals.append(Vector3.UP)
+		for k: int in [0, 2, 1, 1, 2, 3, 2, 4, 3]:
+			indices.append(first + k)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

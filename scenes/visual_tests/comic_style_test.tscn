@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual_tests/comic_style_test.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/rooms/ground_with_grass.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/camera/shared_camera.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/rooms/rock_prop.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/rooms/features/room_wall.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/fx/hit_effects.gd" id="6"]
+[ext_resource type="Material" path="res://assets/materials/rock_material.tres" id="7"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.36, 0.53, 0.78, 1)
+sky_horizon_color = Color(0.72, 0.77, 0.8, 1)
+ground_bottom_color = Color(0.22, 0.2, 0.16, 1)
+ground_horizon_color = Color(0.62, 0.62, 0.56, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="game_environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.75
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.8
+ssil_enabled = true
+ssil_intensity = 0.8
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.04
+glow_hdr_threshold = 1.2
+fog_enabled = true
+fog_light_color = Color(0.74, 0.78, 0.8, 1)
+fog_density = 0.0022
+fog_sky_affect = 0.3
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.05
+
+[sub_resource type="Environment" id="comic_environment"]
+background_mode = 1
+background_color = Color(0.1, 0.12, 0.17, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.58, 0.8, 1)
+ambient_light_energy = 1.6
+reflected_light_source = 1
+tonemap_mode = 3
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.0
+ssao_intensity = 1.2
+ssil_enabled = true
+ssil_intensity = 0.4
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.04
+glow_hdr_threshold = 1.2
+fog_enabled = true
+fog_light_color = Color(0.3, 0.38, 0.52, 1)
+fog_density = 0.0022
+adjustment_enabled = true
+adjustment_contrast = 1.1
+adjustment_saturation = 1.12
+
+[sub_resource type="BoxMesh" id="wall_mesh"]
+material = ExtResource("7")
+size = Vector3(50, 3, 1)
+
+[sub_resource type="BoxShape3D" id="wall_shape"]
+size = Vector3(50, 3, 1)
+
+[node name="ComicStyleTest" type="Node3D"]
+script = ExtResource("1")
+game_environment = SubResource("game_environment")
+comic_environment = SubResource("comic_environment")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("game_environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.96, 0.61, 0)
+light_color = Color(1, 0.91, 0.78, 1)
+light_energy = 1.5
+shadow_enabled = true
+shadow_blur = 1.6
+directional_shadow_mode = 0
+directional_shadow_max_distance = 70.0
+
+[node name="Ground" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Wall" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.5, -6.5)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall"]
+mesh = SubResource("wall_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Wall"]
+shape = SubResource("wall_shape")
+
+[node name="Rocks" type="Node3D" parent="."]
+
+[node name="Rock1" type="StaticBody3D" parent="Rocks"]
+position = Vector3(-6.2, 0, 3.2)
+script = ExtResource("4")
+size = Vector3(2.6, 1.5, 2.2)
+
+[node name="Rock2" type="StaticBody3D" parent="Rocks"]
+position = Vector3(7.6, 0, 4.4)
+script = ExtResource("4")
+size = Vector3(1.7, 1.0, 1.6)
+
+[node name="Rock3" type="StaticBody3D" parent="Rocks"]
+position = Vector3(3.4, 0, -4)
+script = ExtResource("4")
+size = Vector3(3, 1.9, 2.2)
+
+[node name="Trees" type="Node3D" parent="."]
+
+[node name="Tree1" type="StaticBody3D" parent="Trees"]
+position = Vector3(-9.5, 0, -2.6)
+script = ExtResource("5")
+style = &"tree"
+size = Vector3(1.4, 4, 1.4)
+
+[node name="Tree2" type="StaticBody3D" parent="Trees"]
+position = Vector3(10.8, 0, -1.6)
+script = ExtResource("5")
+style = &"tree"
+size = Vector3(1.4, 4, 1.4)
+
+[node name="PlayerSpot" type="Marker3D" parent="."]
+position = Vector3(-0.8, 0, 0.8)
+
+[node name="EnemySpots" type="Node3D" parent="."]
+
+[node name="talinorteano_cegado" type="Marker3D" parent="EnemySpots"]
+position = Vector3(1.6, 0, 0.4)
+
+[node name="soldado_agucci" type="Marker3D" parent="EnemySpots"]
+position = Vector3(-3.4, 0, -1.6)
+
+[node name="SharedCamera" type="Camera3D" parent="."]
+fov = 32.0
+script = ExtResource("3")
+
+[node name="HitEffects" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="Hint" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="Hint"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 600.0
+offset_bottom = 50.0

@@ -601,3 +601,17 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Muerte:** nube de sombra violeta más oscura. **Esquiva:** polvo beige. Las dos se desvanecen donde tocan el piso.
 - **Humo de Agucci** (garras y Posesión): ahora sí varía de tamaño y crece. Lo agrandé, porque con la textura más suave quedaba en puntitos.
 - No cambié daño, hitstop, sacudida de cámara ni la duración de los efectos que ya existían.
+
+## 2026-12-29 — Prueba de estilo cómic (inspirada en Hades), en una escena aparte
+
+- **Es solo una prueba.** El GDD sigue diciendo "estilizado semirrealista (decidido)" y ninguna sala usa esto. Si el grupo elige el estilo cómic, hay que cambiar el GDD antes de pasarlo a las salas.
+- **Escena:** `scenes/visual_tests/comic_style_test.tscn`. TAB cambia entre el aspecto actual y el cómic, con las mismas piezas, medidas y choques. Capturas en `docs/capturas/2026-12-29_estilo_comic/`.
+- **Causas confirmadas de dos defectos del aspecto actual** (siguen en el juego):
+  - Las rayas negras del pasto son briznas vistas de atrás: Godot les da vuelta la normal y quedan sin luz. Se arregla en `grass_blade.gdshader`.
+  - Los bloquecitos de la tierra salen del ruido `fract(sin(...))` de `ground_talinorthland.gdshader`, no de SSAO, SSIL ni el relieve. En la prueba uso una textura de ruido.
+- **Lo que decidí para la prueba:**
+  - Sombras azuladas y no violetas, porque el violeta está reservado para la sombra.
+  - Los avisos de ataque son del mismo naranja, pero más opacos y claros: sobre el piso apagado se leían medio rojos.
+  - El contorno va solo en personajes y enemigos. Las rocas y la pared tienen el filo gastado más claro, sin línea negra.
+  - Los enemigos tienen menos saturación y brillo que los jugadores.
+  - Más allá de la pared, el piso se oscurece.

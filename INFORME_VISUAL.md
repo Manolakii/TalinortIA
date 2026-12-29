@@ -105,7 +105,9 @@ Ningún árbol se mueve con el viento.
 
 ### Artefacto de cuadrícula
 
-En las capturas, el agua y la tierra muestran bloquecitos cuadrados. Los dos shaders usan el mismo tipo de ruido (`fract(sin(...))`, interpolado por celdas), que es el sospechoso principal, pero no lo comprobé.
+En las capturas, el agua y la tierra muestran bloquecitos cuadrados. Los dos shaders usan el mismo tipo de ruido (`fract(sin(...))`, interpolado por celdas), que es el sospechoso principal.
+
+**Actualización 2026-12-29:** confirmado en el piso. Los bloquecitos siguen ahí sin SSAO, sin SSIL y sin relieve; salen del ruido. En el agua no lo probé (ver `docs/DECISIONES.md`).
 
 ## 4. Luces, sombras y WorldEnvironment
 
