@@ -625,3 +625,13 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Jugadores más vivos, enemigos más apagados.** Los colores que ya son intensos no se saturan más: la piel de la Furia de Tali terminaba en el mismo naranja que los avisos de ataque.
 - **Metal:** el sombreado cómic no tiene reflejos, así que el metal se oscurece y se tiñe de azul grisáceo.
 - **Modo pelea (tecla P):** 4 jugadores (Tali, Agucci, Pipo y Champaka) contra 8 enemigos. P1 lo maneja una persona y los otros tres se manejan solos. Nadie muere y no se guarda nada. Croco no está porque todavía es una cápsula.
+
+## 2026-12-29 — Prueba de estilo cómic, tercera vuelta
+
+- Sigue siendo **solo la escena de prueba**: no cambiaron las salas, el GDD ni los avisos y el destello del juego. Capturas en `docs/capturas/2026-12-29_estilo_comic_v3/`.
+- **Avisos siempre a la vista:** donde los tapa una roca o un árbol se dibujan igual, con el relleno más transparente y el borde entero. No pasan por encima de los personajes.
+- **Tapados:** silueta plana con contorno, solo en la parte tapada. Enemigos en color hueso, que no es un color reservado; jugadores con su color. Elegí silueta y no roca transparente porque con 12 personajes habría rocas y árboles apareciendo y desapareciendo todo el tiempo. Falta el nombre del jugador tapado, que en las salas sí aparece.
+- **Cómo funciona:** las rocas y los árboles marcan sus píxeles en el stencil con un 2 y los personajes con un 1 (`comic_ghost.gdshader`). La pared del fondo y las piedritas no cuentan como algo que tapa.
+- **Destello de golpe:** 0,07 s en lugar de 0,12, y aclara el color sin llegar a blanco: se siguen viendo la forma, la sombra y el contorno.
+- **Nadie casi negro:** hay un mínimo de claridad para la ropa oscura y para el lado de la sombra, con el color de cada personaje. Con el azul de la sombra, los enemigos quedaban violáceos, que es un color reservado.
+- **Piso:** flores claras junto a las matas y piedritas al borde de la tierra y de las rocas. En el centro no hay. Sin flores de colores: los fuertes están reservados y el rosa a la sombra se ve violeta.

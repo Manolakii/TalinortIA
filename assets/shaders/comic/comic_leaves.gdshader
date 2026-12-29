@@ -2,6 +2,8 @@
 // que pertenece (INSTANCE_CUSTOM.rgb), así la copa se ilumina por masas y no hoja por hoja.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+// 2 = "esto tapa" (ver comic_ghost).
+stencil_mode write, 2;
 
 #include "res://assets/shaders/comic/comic_common.gdshaderinc"
 

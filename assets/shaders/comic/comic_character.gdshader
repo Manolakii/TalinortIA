@@ -3,6 +3,8 @@
 // cualquier fondo.
 shader_type spatial;
 render_mode specular_disabled, ambient_light_disabled;
+// 1 = personaje a la vista: ahí no se dibujan avisos ni siluetas de lo tapado (ver comic_ghost).
+stencil_mode write, 1;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform vec4 albedo_color : source_color = vec4(1.0);
@@ -23,6 +25,12 @@ uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.84);
 uniform vec3 glow = vec3(0.0);
 uniform sampler2D glow_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 
+// Destello de golpe, de 0 a 1. Aclara sin borrar: se siguen viendo la forma, la sombra y el contorno.
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
+// Lo más oscuro que puede quedar un color de base, y la luz mínima del lado de la sombra.
+uniform float darkest : hint_range(0.0, 0.3) = 0.06;
+uniform float shade_floor : hint_range(0.0, 0.1) = 0.036;
+
 void fragment() {
 	vec3 color = texture(albedo_tex, UV).rgb * albedo_color.rgb;
 	color *= mix(vec3(1.0), metal_tint, metal);
@@ -36,17 +44,29 @@ void fragment() {
 	// Aclara los tonos oscuros y medios sin quemar los claros. Se calcula sobre el canal más alto y
 	// se aplica igual a los tres, para no correr el color (si no, lo rojizo se va a naranja).
 	float top = max(max(color.r, color.g), max(color.b, 0.001));
-	ALBEDO = color * (1.0 - pow(1.0 - top, brightness)) / top;
+	color *= (1.0 - pow(1.0 - top, brightness)) / top;
+	// Lo que está por debajo del mínimo sube hasta ahí sin perder su color: el marrón oscuro queda
+	// marrón, y el negro, que no tiene color, un gris azulado.
+	float level = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	float missing = max(darkest - level, 0.0);
+	color += missing * mix(vec3(0.93, 1.0, 1.2), color / max(level, 0.001), smoothstep(0.0, 0.02, level) * 0.75);
+	ALBEDO = mix(color, vec3(1.0), flash * 0.5);
 	ROUGHNESS = 1.0;
 	// Relleno parejo: es lo que se ve en el lado de la sombra.
 	float grazing = smoothstep(0.5, 0.66, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0));
 	float upper = smoothstep(-0.25, 0.35, NORMAL.y);
-	EMISSION = ALBEDO * shade_tint * 0.55 + rim_color * grazing * upper * rim + glow * texture(glow_tex, UV).rgb;
+	vec3 fill = ALBEDO * shade_tint * 0.55;
+	// Si queda por debajo del mínimo, sube con el color del personaje y no con el azul de la sombra:
+	// si no, todos los enemigos se ven violáceos, y ese color está reservado.
+	const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+	fill += ALBEDO / max(dot(ALBEDO, LUMA), 0.001) * vec3(0.92, 1.0, 1.12) * max(shade_floor - dot(fill, LUMA), 0.0);
+	EMISSION = fill + rim_color * grazing * upper * rim + glow * texture(glow_tex, UV).rgb;
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float band = 0.62 * smoothstep(0.2, 0.2 + softness, ndl) + 0.38 * smoothstep(0.62, 0.62 + softness, ndl);
-	float lit = LIGHT_IS_DIRECTIONAL ? smoothstep(0.25, 0.75, ATTENUATION) : ATTENUATION;
+	// Adentro de una sombra igual llega un poco de sol: se sigue viendo la forma.
+	float lit = LIGHT_IS_DIRECTIONAL ? mix(0.3, 1.0, smoothstep(0.25, 0.75, ATTENUATION)) : ATTENUATION;
 	DIFFUSE_LIGHT += band * lit * LIGHT_COLOR / PI;
 }

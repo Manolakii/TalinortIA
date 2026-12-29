@@ -295,3 +295,45 @@ static func tuft(kind: int, rng: RandomNumberGenerator) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Piedrita suelta, bien bajita para no esconder los pies de nadie.
+static func pebble(rng: RandomNumberGenerator) -> ArrayMesh:
+	var size := Vector3(rng.randf_range(0.26, 0.34), rng.randf_range(0.09, 0.13), rng.randf_range(0.2, 0.28))
+	var builder := Builder.new()
+	builder.solid(_rock_planes(size, rng, 3), Transform3D.IDENTITY, size.y, rng)
+	return builder.commit()
+
+
+## Flor de cinco pétalos con su tallo. UV.x = 1 en el centro, UV.y = 1 en el tallo.
+static func flower() -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var add := func(points: Array, uv: Vector2) -> void:
+		for p: Vector3 in points:
+			vertices.append(p)
+			uvs.append(uv)
+	var top := Vector3(0, 0.2, 0)
+	add.call([Vector3(-0.012, 0, 0), Vector3(0.012, 0, 0), top], Vector2(0, 1))
+	for i: int in 5:
+		var a: float = TAU * i / 5.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-out.z, 0, out.x) * 0.045
+		var middle: Vector3 = top + out * 0.07 + Vector3.UP * 0.02
+		var tip: Vector3 = top + out * 0.115 + Vector3.UP * 0.01
+		add.call([top, middle - side, middle + side], Vector2.ZERO)
+		add.call([middle - side, tip, middle + side], Vector2.ZERO)
+		var b: float = TAU * (i + 1) / 5.0
+		var lift := Vector3.UP * 0.025
+		add.call([top + lift, top + lift + out * 0.035, top + lift + Vector3(cos(b), 0, sin(b)) * 0.035], Vector2(1, 0))
+	var normals := PackedVector3Array()
+	for v: Vector3 in vertices:
+		normals.append(Vector3.UP)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

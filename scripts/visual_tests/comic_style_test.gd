@@ -16,6 +16,10 @@ const GRASS_SHADER: Shader = preload("res://assets/shaders/comic/comic_grass.gds
 const ROCK_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock.gdshader")
 const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline.gdshader")
+const ROCK_LOW_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock_low.gdshader")
+const GHOST_SHADER: Shader = preload("res://assets/shaders/comic/comic_ghost.gdshader")
+const FLOWER_SHADER: Shader = preload("res://assets/shaders/comic/comic_flower.gdshader")
+const GHOST_OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_ghost_outline.gdshader")
 const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.gdshader")
 
 @export var start_comic: bool = true
@@ -35,6 +39,10 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 ## Radio del centro despejado, donde se pelea (x, z).
 @export var clear_center: Vector2 = Vector2(9.0, 5.5)
 @export var grass_area: Vector2 = Vector2(48, 30)
+## Qué parte de los manchones de pasto lleva flores.
+@export_range(0.0, 1.0) var flower_chance: float = 0.4
+## Grupitos de piedras sueltas, sobre todo al borde de la tierra.
+@export var pebble_groups: int = 34
 @export_group("Personajes cómic")
 ## Qué tan suave es el paso de luz a sombra.
 @export_range(0.01, 0.5) var shade_softness: float = 0.07
@@ -49,7 +57,22 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 @export var enemy_saturation: float = 0.45
 @export var enemy_rim: float = 0.22
 @export var enemy_outline_width: float = 0.045
+## Lo más oscuro que puede quedar un color de base (0 = como el modelo).
+@export_range(0.0, 0.3) var darkest_tone: float = 0.06
+## Luz mínima del lado de la sombra, para que nadie quede casi negro.
+@export_range(0.0, 0.1) var shade_floor: float = 0.036
+@export_subgroup("Destello de golpe")
+## Cuánto dura, en segundos. En el juego son 0,12.
+@export var flash_time: float = 0.07
+## Cuánto aclara: 1 = mitad de camino al blanco.
+@export_range(0.0, 1.0) var flash_strength: float = 0.7
+@export_subgroup("Tapados")
+## Silueta de los enemigos tapados. La de los jugadores usa su color.
+@export var enemy_ghost: Color = Color(0.74, 0.66, 0.57, 0.8)
+@export_range(0.0, 1.0) var player_ghost_alpha: float = 0.7
 @export_group("Avisos cómic")
+## Opacidad del relleno del aviso donde pasa por encima de una roca o un árbol. El borde va entero.
+@export_range(0.0, 1.0) var covered_warning_alpha: float = 0.6
 ## El mismo naranja del juego, con más luz: sobre el piso apagado se leía medio rojo.
 @export var telegraph_base: Color = Color(1.2, 0.58, 0.02, 0.3)
 @export var telegraph_fill: Color = Color(1.15, 0.5, 0.02, 0.92)
@@ -79,6 +102,8 @@ var enemies: Array[Enemy] = []
 var _comic: Node3D
 var _noise: NoiseTexture2D
 var _comic_materials: Dictionary[StandardMaterial3D, ShaderMaterial] = {}
+## El shader de los avisos del juego, cambiado para dibujarse donde algo lo tapa.
+var _covered_warning_shader: Shader
 ## Mallas del aspecto actual, para esconderlas sin sacarles el choque.
 var _game_meshes: Array[Node3D] = []
 
@@ -87,6 +112,7 @@ func _ready() -> void:
 	GameSettings.apply_to_environment(game_environment)
 	GameSettings.apply_to_environment(comic_environment)
 	_make_noise()
+	_make_covered_warning_shader()
 	for part: Node in [_ground, _wall, _rocks, _trees]:
 		for mesh: Node in part.find_children("*", "GeometryInstance3D", true, false):
 			_game_meshes.append(mesh as Node3D)
@@ -125,6 +151,8 @@ func set_comic(value: bool) -> void:
 	_style_everyone()
 	for enemy: Enemy in enemies:
 		var warning: ShaderMaterial = enemy.telegraph._material
+		if not value:
+			warning.next_pass = null
 		warning.set_shader_parameter("base_color", telegraph_base if value else Color(1.0, 0.45, 0.02, 0.2))
 		warning.set_shader_parameter("fill_color", telegraph_fill if value else Color(1.0, 0.45, 0.02, 0.6))
 	_label.text = "Estilo: %s   ·   TAB: cambiar estilo   ·   P: %s" % ["cómic" if value else "actual",
@@ -217,21 +245,21 @@ func _physics_process(_delta: float) -> void:
 ## las armas de Agucci).
 func _style_everyone() -> void:
 	for one: PlayerCharacter in players:
-		_style_models(one.visual, true)
+		_style_models(one.visual, true, one.slot.color)
 	for enemy: Enemy in enemies:
 		if is_instance_valid(enemy):
-			_style_models(enemy.visual, false)
+			_style_models(enemy.visual, false, enemy_ghost)
 
 
-func _style_models(root: Node3D, is_player: bool) -> void:
+func _style_models(root: Node3D, is_player: bool, ghost: Color) -> void:
 	for child: Node in root.get_children():
 		if child is PlayerModel or child is EnemyModel:
-			_style_character(child as Node3D, is_comic, is_player)
+			_style_character(child as Node3D, is_comic, is_player, ghost)
 
 
 ## Cambia los materiales del modelo por los de cómic (o vuelve a los suyos). Los originales siguen
 ## vivos: de ahí se copia el destello de daño.
-func _style_character(model: Node3D, comic: bool, is_player: bool) -> void:
+func _style_character(model: Node3D, comic: bool, is_player: bool, ghost: Color) -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
@@ -248,12 +276,12 @@ func _style_character(model: Node3D, comic: bool, is_player: bool) -> void:
 				continue
 			var material: ShaderMaterial = _comic_materials.get(original)
 			if material == null:
-				material = _character_material(original, is_player)
+				material = _character_material(original, is_player, ghost)
 				_comic_materials[original] = material
 			mesh.set_surface_override_material(i, material)
 
 
-func _character_material(original: StandardMaterial3D, is_player: bool) -> ShaderMaterial:
+func _character_material(original: StandardMaterial3D, is_player: bool, ghost: Color) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = CHARACTER_SHADER
 	if original.albedo_texture != null:
@@ -267,12 +295,56 @@ func _character_material(original: StandardMaterial3D, is_player: bool) -> Shade
 	material.set_shader_parameter("brightness", player_brightness if is_player else enemy_brightness)
 	material.set_shader_parameter("saturation", player_saturation if is_player else enemy_saturation)
 	material.set_shader_parameter("rim", player_rim if is_player else enemy_rim)
+	material.set_shader_parameter("darkest", darkest_tone)
+	material.set_shader_parameter("shade_floor", shade_floor)
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
 	outline.set_shader_parameter("outline_width", outline_width if is_player else enemy_outline_width)
 	outline.set_shader_parameter("outline_color", outline_color)
 	material.next_pass = outline
+	var silhouette := ShaderMaterial.new()
+	silhouette.shader = GHOST_SHADER
+	silhouette.set_shader_parameter("ghost_color", Color(ghost, player_ghost_alpha if is_player else enemy_ghost.a))
+	# Por encima de los avisos tapados: primero el borde y arriba el relleno.
+	silhouette.render_priority = 6
+	var edge := ShaderMaterial.new()
+	edge.shader = GHOST_OUTLINE_SHADER
+	edge.set_shader_parameter("outline_width", outline_width)
+	edge.set_shader_parameter("outline_color", outline_color)
+	edge.render_priority = 5
+	outline.next_pass = edge
+	edge.next_pass = silhouette
 	return material
+
+
+## Mismo dibujo que el aviso del juego, pero solo donde lo tapa una roca o un árbol.
+func _make_covered_warning_shader() -> void:
+	var code: String = Telegraph.SHADER.code
+	_covered_warning_shader = Shader.new()
+	_covered_warning_shader.code = code.replace("depth_draw_never;",
+			"depth_draw_never, depth_test_inverted;\nstencil_mode read, compare_equal, 2;")
+
+
+## Los avisos aparecen en cualquier momento (también los de las piedras del Hondero), así que se
+## revisan en cada cuadro los que están a la vista.
+func _update_covered_warnings() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"telegraphs"):
+		var warning := node as Telegraph
+		if warning == null:
+			continue
+		var material: ShaderMaterial = warning._material
+		var covered := material.next_pass as ShaderMaterial
+		if covered == null:
+			material.set_shader_parameter("base_color", telegraph_base)
+			material.set_shader_parameter("fill_color", telegraph_fill)
+			covered = ShaderMaterial.new()
+			covered.shader = _covered_warning_shader
+			covered.render_priority = 4
+			covered.set_shader_parameter("base_color", telegraph_base)
+			covered.set_shader_parameter("fill_color", Color(telegraph_fill, covered_warning_alpha))
+			material.next_pass = covered
+		for key: StringName in [&"shape", &"angle_deg", &"size_m", &"progress"]:
+			covered.set_shader_parameter(key, material.get_shader_parameter(key))
 
 
 func _process(_delta: float) -> void:
@@ -280,16 +352,29 @@ func _process(_delta: float) -> void:
 		return
 	if Engine.get_process_frames() % 20 == 0:
 		_style_everyone()
+	_update_covered_warnings()
+	var peak: float = Balance.combat.flash_energy
+	var game_time: float = Balance.combat.flash_duration
 	for original: StandardMaterial3D in _comic_materials:
 		var glow := Vector3.ZERO
-		if original.emission_enabled:
+		var flash: float = 0.0
+		if original.emission_enabled and original.emission == Color.WHITE:
+			# El blanco es el destello de golpe. El juego lo baja parejo desde `peak`, y de ahí sale
+			# cuánto tiempo pasó: acá se apaga antes y no tapa el color.
+			var energy: float = original.emission_energy_multiplier
+			if energy > 0.0:
+				var elapsed: float = (1.0 - minf(energy / peak, 1.0)) * game_time
+				flash = maxf(1.0 - elapsed / flash_time, 0.0) * flash_strength
+		elif original.emission_enabled:
 			var light: Color = original.emission.srgb_to_linear()
 			glow = Vector3(light.r, light.g, light.b) * original.emission_energy_multiplier
 		var comic: ShaderMaterial = _comic_materials[original]
 		comic.set_shader_parameter("glow", glow)
+		comic.set_shader_parameter("flash", flash)
 		# Capas que el juego agrega arriba del contorno (la sombra de la Posesión de Agucci).
-		if original.next_pass != null and comic.next_pass.next_pass != original.next_pass.next_pass:
-			comic.next_pass.next_pass = original.next_pass.next_pass
+		var silhouette: Material = comic.next_pass.next_pass.next_pass
+		if original.next_pass != null and silhouette.next_pass != original.next_pass.next_pass:
+			silhouette.next_pass = original.next_pass.next_pass
 
 
 # --- Escenario cómic ---
@@ -324,8 +409,9 @@ func _build_comic() -> void:
 	var stone: ShaderMaterial = _material(ROCK_SHADER)
 	_build_ground()
 	_build_grass()
+	_build_pebbles()
 	var wall_size: Vector3 = (($Wall/Mesh as MeshInstance3D).mesh as BoxMesh).size
-	_add_mesh(ComicMeshes.block_wall(wall_size, _rng(11)), _material(ROCK_SHADER,
+	_add_mesh(ComicMeshes.block_wall(wall_size, _rng(11)), _material(ROCK_LOW_SHADER,
 			{"base_color": Color(0.315, 0.325, 0.29), "edge_color": Color(0.5, 0.5, 0.43)}),
 			Transform3D(Basis.IDENTITY, Vector3(_wall.position.x, 0, _wall.position.z)))
 	for i: int in _rocks.get_child_count():
@@ -383,6 +469,82 @@ func _build_grass() -> void:
 			transforms[kind].append(Transform3D(basis, at))
 	for kind: int in transforms.size():
 		_add_tufts(kind, transforms[kind], rng)
+	_build_flowers(clumps)
+
+
+## Flores bajitas en grupos de 3 a 7, al borde de algunos manchones. Solo tonos
+## claros: los colores fuertes están reservados, y un rosa a la sombra se ve violeta (GDD, Presentación).
+func _build_flowers(clumps: Array[Vector3]) -> void:
+	var rng: RandomNumberGenerator = _rng(23)
+	var transforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	for clump: Vector3 in clumps:
+		if rng.randf() > flower_chance or clump.y < _wall.position.z:
+			continue
+		var color: Color = Color(0.72, 0.71, 0.64) if rng.randf() < 0.6 else Color(0.66, 0.7, 0.58)
+		var a: float = rng.randf() * TAU
+		var center := Vector3(clump.x, 0, clump.y) + Vector3(cos(a), 0, sin(a)) * clump.z * 0.9
+		for i: int in rng.randi_range(3, 7):
+			var at: Vector3 = center + Vector3(rng.randf_range(-0.45, 0.45), 0, rng.randf_range(-0.4, 0.4))
+			if _is_blocked(at) or _in_center(at) or _ground.dirt_at(Vector2(at.x, at.z)) > 0.5:
+				continue
+			var basis := Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.45)) * Basis(Vector3.UP, rng.randf() * TAU)
+			transforms.append(Transform3D(basis.scaled(Vector3.ONE * rng.randf_range(0.8, 1.25)), at))
+			colors.append((color * rng.randf_range(0.92, 1.06)).srgb_to_linear())
+	var material := _material(FLOWER_SHADER)
+	_add_scatter("Flowers", ComicMeshes.flower(), material, transforms, colors)
+
+
+## Piedritas en grupos: al borde de la tierra y al pie de las rocas grandes. En el centro, ninguna.
+func _build_pebbles() -> void:
+	var rng: RandomNumberGenerator = _rng(31)
+	var spots: Array[Vector3] = []
+	for rock: RockProp in _rocks.get_children():
+		for i: int in 2:
+			var a: float = rng.randf() * TAU
+			spots.append(rock.position + Vector3(cos(a), 0, sin(a)) * (maxf(rock.size.x, rock.size.z) * 0.5 + 0.35))
+	for attempt: int in pebble_groups * 40:
+		if spots.size() >= pebble_groups:
+			break
+		var p := Vector3(rng.randf_range(-0.5, 0.5) * grass_area.x, 0, rng.randf_range(-0.5, 0.5) * grass_area.y)
+		var dirt: float = _ground.dirt_at(Vector2(p.x, p.z))
+		if (dirt > 0.2 and dirt < 0.9) or rng.randf() < 0.02:
+			spots.append(p)
+	var groups: Array[Array] = [[], [], []]
+	for spot: Vector3 in spots:
+		for i: int in rng.randi_range(2, 5):
+			var at: Vector3 = spot + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.4, 0.4))
+			if _is_blocked(at) or _in_center(at):
+				continue
+			var s: float = rng.randf_range(0.45, 1.0) if i > 0 else rng.randf_range(1.0, 1.35)
+			groups[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at))
+	for kind: int in groups.size():
+		_add_scatter("Pebbles%d" % kind, ComicMeshes.pebble(rng), _material(ROCK_LOW_SHADER, {"moss_amount": 0.1,
+				"base_color": Color(0.33, 0.33, 0.295), "edge_amount": 0.0}),
+				groups[kind])
+
+
+## El centro despejado, donde se pelea.
+func _in_center(at: Vector3) -> bool:
+	return (Vector2(at.x, at.z) / clear_center).length() < 1.0
+
+
+func _add_scatter(node_name: String, mesh: Mesh, material: Material, transforms: Array, colors: Array = []) -> void:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = not colors.is_empty()
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i: int in transforms.size():
+		multimesh.set_instance_transform(i, transforms[i])
+		if not colors.is_empty():
+			multimesh.set_instance_color(i, colors[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = multimesh
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_comic.add_child(node)
 
 
 func _ring_clumps(clumps: Array[Vector3], center: Vector3, radius: float, rng: RandomNumberGenerator) -> void:
