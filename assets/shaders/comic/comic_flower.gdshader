@@ -1,4 +1,4 @@
-// Florcitas del piso de la prueba cómic. COLOR = color de los pétalos (uno por flor); UV.x = 1 en
+// Florcitas del piso del estilo cómic. COLOR = color de los pétalos (uno por flor); UV.x = 1 en
 // el centro de la flor, UV.y = 1 en el tallo.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;

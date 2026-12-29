@@ -1,4 +1,4 @@
-// Personajes y enemigos de la prueba cómic: toon suave de dos escalones, con la sombra teñida de
+// Personajes y enemigos del estilo cómic: toon suave de dos escalones, con la sombra teñida de
 // azul en vez de oscurecida. No usa la luz ambiente de la escena, así se ven igual de vivos en
 // cualquier fondo.
 shader_type spatial;
@@ -15,6 +15,8 @@ uniform float saturation = 1.0;
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 metal_tint : source_color = vec3(0.6, 0.64, 0.74);
 uniform float rim = 0.7;
+// Cuánta luz hay en la sala: 1 de día, menos de noche. Baja el relleno y la luz de borde.
+uniform float light_level : hint_range(0.0, 1.0) = 1.0;
 // Luz de borde: recorta la figura contra el piso, sobre todo de la mitad para arriba. No depende
 // del sol, así también se ve adentro de una sombra.
 uniform vec3 rim_color : source_color = vec3(1.0, 0.95, 0.84);
@@ -58,7 +60,7 @@ void fragment() {
 	// si no, todos los enemigos se ven violáceos, y ese color está reservado.
 	const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 	fill += ALBEDO / max(dot(ALBEDO, LUMA), 0.001) * vec3(0.92, 1.0, 1.12) * max(shade_floor - dot(fill, LUMA), 0.0);
-	EMISSION = fill + rim_color * grazing * upper * rim + glow * texture(glow_tex, UV).rgb;
+	EMISSION = (fill + rim_color * grazing * upper * rim) * light_level + glow * texture(glow_tex, UV).rgb;
 }
 
 void light() {

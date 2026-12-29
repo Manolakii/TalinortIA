@@ -7,11 +7,22 @@ extends SceneTree
 ##   Godot_v4.7.2-stable_win64_console.exe --path . -s tools/benchmark.gd
 ##   ... -s tools/benchmark.gd -- high          (un solo preset)
 ##   ... -s tools/benchmark.gd -- high boss      (un preset y una sala)
+##   ... -s tools/benchmark.gd -- high piedras comic   (la sala de prueba cómic, con ese estilo)
 ## Salas: combate, aguante, estampida, boss. Al terminar deja el preset que tenían elegido.
+## "piedras" (2026-12-29) es la sala Piedras paradas con la oleada común más grande, entera, y los 4
+## jugadores peleando solos: nadie muere, así la cantidad de enemigos no cambia. Último dato: actual o
+## comic. Solo corre si se la pide.
 
 const ROOMS: Dictionary = {"combate": 0, "aguante": 10, "estampida": 8, "boss": 9}
 const PRESETS: Array[StringName] = [&"low", &"medium", &"high"]
 const CHARACTERS: Array[StringName] = [&"tali", &"croco", &"agucci", &"champaka"]
+## Sala fija: la semilla que arma Piedras paradas de entrada y la oleada más grande del 1-1.
+const FIXED_ROOM := "piedras"
+const FIXED_SEED := 15
+const FIXED_WAVES := "res://data/rooms/stage1_combat_d.tres"
+const FIXED_WAVE := 1
+## A qué distancia pelea cada personaje.
+const FIGHT_DISTANCE: Array[float] = [5.0, 5.0, 2.0, 2.0]
 const WARMUP := 3.0
 const MEASURE := 8.0
 
@@ -29,6 +40,8 @@ func _initialize() -> void:
 	var rooms: Array = ROOMS.keys()
 	if args.size() > 1:
 		rooms = [args[1]]
+	var fixed: bool = rooms == [FIXED_ROOM]
+	var comic: bool = args.size() > 2 and args[2] == "comic"
 	var settings: Node = root.get_node("GameSettings")
 	var original_preset: StringName = settings.current_preset_id
 	# Sin sincronía vertical, para ver el margen real (no el tope de refresco del monitor).
@@ -43,21 +56,30 @@ func _initialize() -> void:
 		pm.join(false, 70 + i)
 	var input_script: GDScript = load("res://tools/benchmark_input.gd")
 	for slot: Variant in pm.active_slots():
-		slot.input = input_script.new(false, 70 + slot.index)
+		if fixed:
+			slot.input = load("res://scripts/visual_tests/fight_bot_input.gd").new(70 + slot.index,
+					FIGHT_DISTANCE[slot.index])
+		else:
+			slot.input = input_script.new(false, 70 + slot.index)
 		slot.character = balance.get_character(CHARACTERS[slot.index])
 	pm.joining_open = false
 	var rs: Node = root.get_node("RunState")
-	rs.start_run(1234)
+	rs.start_run(FIXED_SEED if fixed else 1234)
 	rs.run_log.save_enabled = false
 	_run = load("res://scenes/run/stage_run.tscn").instantiate()
 	root.add_child(_run)
+	if fixed:
+		for slot: Variant in pm.active_slots():
+			slot.input.player = _run.players[slot.index]
+	if comic:
+		_run.comic_look.set_on(true)
 	await _wait(1.0)
 	print("Benchmark: 4 jugadores (%s), ventana %s, %s" % [", ".join(CHARACTERS), root.size,
 			RenderingServer.get_video_adapter_name()])
 	for preset: StringName in presets:
 		settings.set_quality(preset)
 		for room_name: Variant in rooms:
-			await _measure(String(preset), String(room_name), ROOMS[room_name])
+			await _measure(String(preset), String(room_name), ROOMS.get(room_name, 0), fixed)
 	settings.set_quality(original_preset)
 	DisplayServer.window_set_vsync_mode(original_vsync)
 	print("\nResultados (objetivo: 60 fps; '1% bajo' = los peores cuadros, lo que se siente como tirones)")
@@ -67,10 +89,15 @@ func _initialize() -> void:
 	quit()
 
 
-func _measure(preset: String, room_name: String, type: int) -> void:
+func _measure(preset: String, room_name: String, type: int, fixed: bool) -> void:
 	_run._transitioning = false
 	_run._failed = false
+	_run._last_room_path = ""
 	_run.build_room(type)
+	if fixed:
+		print("Sala: %s" % _run.template.template_name)
+		_run.director.waves = load(FIXED_WAVES)
+		_run.director.wave_index = FIXED_WAVE - 1
 	var times: Array[float] = []
 	var draw_calls: int = 0
 	var objects: int = 0
@@ -85,7 +112,9 @@ func _measure(preset: String, room_name: String, type: int) -> void:
 		var frame: float = (now - last) / 1_000_000.0
 		last = now
 		elapsed += frame
-		_keep_players_alive()
+		_keep_alive(&"players")
+		if fixed:
+			_keep_alive(&"enemies")
 		if elapsed < WARMUP:
 			continue
 		times.append(frame)
@@ -117,8 +146,8 @@ func _measure(preset: String, room_name: String, type: int) -> void:
 		print("   tirones: ", "; ".join(spikes))
 
 
-func _keep_players_alive() -> void:
-	for node: Node in get_nodes_in_group(&"players"):
+func _keep_alive(group: StringName) -> void:
+	for node: Node in get_nodes_in_group(group):
 		var health: Variant = node.get("health")
 		if health != null and not health.is_dead:
 			health.current = health.max_health

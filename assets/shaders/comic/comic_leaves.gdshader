@@ -1,5 +1,5 @@
-// Hojas de los árboles de la prueba cómic. Cada hoja toma la normal de la bola de la copa a la
-// que pertenece (INSTANCE_CUSTOM.rgb), así la copa se ilumina por masas y no hoja por hoja.
+// Copas de los árboles del estilo cómic. La malla (ComicMeshes.crown) le da a cada hoja la normal de
+// la bola a la que pertenece, así la copa se ilumina por masas y no hoja por hoja. COLOR.r = tono.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 
@@ -8,20 +8,14 @@ render_mode cull_disabled, specular_disabled;
 uniform vec3 leaf_dark : source_color = vec3(0.12, 0.2, 0.2);
 uniform vec3 leaf_mid : source_color = vec3(0.19, 0.29, 0.22);
 uniform vec3 leaf_light : source_color = vec3(0.33, 0.41, 0.25);
-uniform bool use_instance_normal = true;
 
 varying vec3 mass_normal;
 varying float pick;
 
 void vertex() {
-	if (use_instance_normal) {
-		mass_normal = normalize(INSTANCE_CUSTOM.rgb * 2.0 - 1.0);
-		pick = INSTANCE_CUSTOM.a;
-	} else {
-		mass_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-		pick = 0.0;
-	}
-	VERTEX += leaf_sway(MODEL_MATRIX, TIME);
+	mass_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	pick = COLOR.r;
+	VERTEX += leaf_sway(MODEL_MATRIX, VERTEX, TIME);
 }
 
 void fragment() {

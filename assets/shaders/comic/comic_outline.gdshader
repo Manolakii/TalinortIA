@@ -1,4 +1,4 @@
-// Contorno de la prueba cómic: marca la silueta y no los detalles de adentro. Es el mismo casco
+// Contorno del estilo cómic: marca la silueta y no los detalles de adentro. Es el mismo casco
 // invertido del juego, pero corrido hacia atrás: lo que tiene cuerpo adelante queda tapado. Así
 // puede ser más grueso sin ensuciar los modelos con muchas piezas (Pipo, Champaka).
 shader_type spatial;

@@ -4,9 +4,8 @@ extends Node
 ## si una pared o roca queda entre la cámara y un personaje, se vuelve semitransparente,
 ## y el personaje tapado se ve como una silueta del color de su jugador, con su nombre.
 ##
-## Si se registran partes con add_part (por ahora, solo la escena de prueba cómic), trabaja de
-## otra manera: se transparenta solo la parte que tapa, también por enemigos y avisos de ataque,
-## y no hay siluetas.
+## Si se le pasan partes con set_parts (el estilo cómic), trabaja de otra manera: se transparenta
+## solo la parte que tapa, también por enemigos y avisos de ataque, y no hay siluetas.
 
 const FADED := 0.65
 const FADE_SPEED := 6.0
@@ -66,14 +65,18 @@ func _process(delta: float) -> void:
 
 # --- Por partes ---
 
-func add_part(part: OccluderPart) -> void:
-	_parts.append(part)
-
-
-## Deja todas las partes enteras, sin transición.
-func reset_parts() -> void:
+## Cambia de modo: con partes, por partes; con la lista vacía, como siempre. Lo que estaba
+## transparente vuelve a verse entero, sin transición.
+func set_parts(parts: Array[OccluderPart]) -> void:
 	for part: OccluderPart in _parts:
 		part.reset()
+	_parts = parts
+	_check_left = 0.0
+	_hide_all_silhouettes()
+	for geometry: Variant in _faded.keys():
+		if is_instance_valid(geometry):
+			(geometry as GeometryInstance3D).transparency = 0.0
+	_faded.clear()
 
 
 func _update_parts(camera: Camera3D, delta: float) -> void:
@@ -81,8 +84,11 @@ func _update_parts(camera: Camera3D, delta: float) -> void:
 	if _check_left <= 0.0:
 		_check_left = CHECK_EVERY
 		var points: PackedVector3Array = _points_to_keep_visible(camera)
+		var frustum: Array[Plane] = camera.get_frustum()
 		for part: OccluderPart in _parts:
-			part.set_covering(part.covers(camera.global_position, points))
+			# Lo que no está en pantalla no tapa nada.
+			if part.is_on_screen(frustum):
+				part.set_covering(part.covers(camera.global_position, points))
 	for part: OccluderPart in _parts:
 		part.update(delta)
 

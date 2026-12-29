@@ -1,4 +1,4 @@
-// Prueba de estilo cómic (2026-12-29): lo que comparten los shaders del escenario.
+// Estilo cómic (2026-12-29): lo que comparten los shaders del escenario.
 // El ruido sale de una textura simplex sin costuras. NO usar el fract(sin(...)) de los shaders
 // viejos: se parte en el borde de cada celda y es lo que dibuja los bloquecitos cuadrados.
 
@@ -34,8 +34,8 @@ float toon_shadow(float attenuation, bool is_sun) {
 }
 
 // Vaivén de las hojas. Está acá porque comic_see_through_depth tiene que mover todo exactamente igual.
-vec3 leaf_sway(mat4 model, float time) {
-	vec3 world = (model * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+vec3 leaf_sway(mat4 model, vec3 vertex, float time) {
+	vec3 world = (model * vec4(vertex, 1.0)).xyz;
 	vec3 sway = vec3(1.0, 0.0, 0.4) * 0.03 * sin(time * 1.1 + world.x * 0.8 + world.y);
 	return (inverse(model) * vec4(sway, 0.0)).xyz;
 }

@@ -10,7 +10,7 @@ uniform bool is_leaves = false;
 
 void vertex() {
 	if (is_leaves) {
-		VERTEX += leaf_sway(MODEL_MATRIX, TIME);
+		VERTEX += leaf_sway(MODEL_MATRIX, VERTEX, TIME);
 	}
 }
 

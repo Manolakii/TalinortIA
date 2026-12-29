@@ -19,6 +19,8 @@ extends Resource
 @export var combat_rooms_1: Array[PackedScene] = []
 @export var combat_rooms_2: Array[PackedScene] = []
 @export var combat_rooms_3: Array[PackedScene] = []
+## Salas que se pueden ver en estilo cómic con F5 (prueba, 2026-12-29). Las demás no cambian.
+@export var comic_rooms: Array[PackedScene] = []
 
 
 ## Salas hechas a mano para este escenario (vacío si no hay).

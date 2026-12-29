@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/comic_rock.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/materials/comic/comic_noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/base_color = Color(0.32, 0.25, 0.18, 1)
+shader_parameter/edge_color = Color(0.46, 0.37, 0.26, 1)
+shader_parameter/edge_width = 0.02
+shader_parameter/edge_amount = 0.15
+shader_parameter/moss_amount = 0.4

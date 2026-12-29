@@ -1,0 +1,253 @@
+class_name ComicActors
+extends Node
+## Estilo cómic de lo que se mueve o aparece: jugadores, enemigos, vasijas y avisos de ataque. Les cambia el material a
+## los modelos y se lo devuelve al apagarse. No toca nada más.
+##
+## Los materiales originales siguen vivos y el juego los sigue usando (destello de golpe, brillos,
+## cambios de color): de ahí se copia todo en cada cuadro.
+
+const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
+const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline.gdshader")
+const GAME_OUTLINE: Shader = preload("res://assets/shaders/outline.gdshader")
+
+
+enum Kind { PLAYER, ENEMY, PROP }
+
+
+## Un material del juego con su versión cómic y lo último que se le copió.
+class ActorSkin:
+	var original: StandardMaterial3D
+	var comic: ShaderMaterial
+	var mesh: MeshInstance3D
+	var glow := Vector3.ZERO
+	var flash: float = 0.0
+	var albedo: Color
+
+
+var style: ComicStyle
+## 1 de día, menos de noche.
+var light_level: float = 1.0
+var active: bool = false
+var _skins: Dictionary[StandardMaterial3D, ActorSkin] = {}
+## Mallas y avisos cambiados (id -> true), para devolverles lo suyo. Por id, porque se van borrando.
+var _styled: Dictionary[int, bool] = {}
+var _warnings: Dictionary[int, bool] = {}
+var _turn: int = 0
+
+
+func set_active(value: bool) -> void:
+	if value == active:
+		return
+	active = value
+	set_process(value)
+	if value:
+		get_tree().node_added.connect(_on_node_added)
+		for actor: Combatant in _actors():
+			style_actor(actor)
+		for node: Node in get_tree().get_nodes_in_group(&"breakables"):
+			if node is Vase:
+				_style_vase(node)
+	else:
+		get_tree().node_added.disconnect(_on_node_added)
+		_restore()
+
+
+func _ready() -> void:
+	set_process(active)
+
+
+func _exit_tree() -> void:
+	if active:
+		set_active(false)
+
+
+func _actors() -> Array[Combatant]:
+	var result: Array[Combatant] = []
+	for group: StringName in [&"players", &"enemies"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			if node is Combatant and not node.is_queued_for_deletion():
+				result.append(node)
+	return result
+
+
+## Los enemigos que van llegando aparecen ya con el estilo (al final del cuadro, con el modelo armado).
+func _on_node_added(node: Node) -> void:
+	if node is Combatant or node is Vase:
+		_style_new.call_deferred(node.get_instance_id())
+
+
+func _style_new(id: int) -> void:
+	var node := instance_from_id(id) as Node
+	if not active or node == null or not node.is_inside_tree():
+		return
+	if node is Vase:
+		_style_vase(node)
+	else:
+		style_actor(node as Combatant)
+
+
+func _style_vase(vase: Vase) -> void:
+	for mesh: MeshInstance3D in vase.find_children("*", "MeshInstance3D", true, false):
+		_style_surface(mesh, -1, mesh.material_override as StandardMaterial3D, Kind.PROP)
+
+
+func style_actor(actor: Combatant) -> void:
+	if actor.visual == null:
+		return
+	var kind: Kind = Kind.PLAYER if actor is PlayerCharacter else Kind.ENEMY
+	for mesh: MeshInstance3D in actor.visual.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		if mesh.material_override != null:
+			# Sin modelo (Croco todavía es una cápsula): el cuerpo es lo que lleva el contorno del juego.
+			_style_surface(mesh, -1, mesh.material_override as StandardMaterial3D, kind)
+			continue
+		for i: int in mesh.mesh.get_surface_count():
+			_style_surface(mesh, i, mesh.get_surface_override_material(i) as StandardMaterial3D, kind)
+
+
+## `surface` -1 = el material de toda la malla.
+func _style_surface(mesh: MeshInstance3D, surface: int, current: StandardMaterial3D, kind: Kind) -> void:
+	# null: ya tiene el cómic, o es de otra cosa. Lo transparente (rayos, auras, humo) queda como está.
+	if current == null or current.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return
+	var outline := current.next_pass as ShaderMaterial
+	if surface < 0 and kind != Kind.PROP and (outline == null or outline.shader != GAME_OUTLINE):
+		return
+	var skin: ActorSkin = _skins.get(current)
+	if skin == null:
+		skin = ActorSkin.new()
+		skin.original = current
+		skin.comic = _make_material(current, kind)
+		skin.albedo = current.albedo_color
+		_skins[current] = skin
+	skin.mesh = mesh
+	mesh.set_meta(_meta_key(surface), current)
+	_styled[mesh.get_instance_id()] = true
+	_set_material(mesh, surface, skin.comic)
+
+
+func _meta_key(surface: int) -> StringName:
+	return StringName("game_material_%d" % surface if surface >= 0 else "game_material_body")
+
+
+func _set_material(mesh: MeshInstance3D, surface: int, material: Material) -> void:
+	if surface < 0:
+		mesh.material_override = material
+	else:
+		mesh.set_surface_override_material(surface, material)
+
+
+func _make_material(original: StandardMaterial3D, kind: Kind) -> ShaderMaterial:
+	var is_player: bool = kind == Kind.PLAYER
+	var saturation: float = [style.player_saturation, style.enemy_saturation, style.prop_saturation][kind]
+	var material := ShaderMaterial.new()
+	material.shader = CHARACTER_SHADER
+	if original.albedo_texture != null:
+		material.set_shader_parameter("albedo_tex", original.albedo_texture)
+	if original.emission_texture != null:
+		material.set_shader_parameter("glow_tex", original.emission_texture)
+	material.set_shader_parameter("albedo_color", original.albedo_color)
+	material.set_shader_parameter("metal", original.metallic)
+	material.set_shader_parameter("shade_tint", style.shade_tint)
+	material.set_shader_parameter("softness", style.shade_softness)
+	material.set_shader_parameter("brightness", style.player_brightness if is_player else style.enemy_brightness)
+	material.set_shader_parameter("saturation", saturation)
+	material.set_shader_parameter("rim", style.player_rim if is_player else style.enemy_rim)
+	material.set_shader_parameter("darkest", style.darkest_tone)
+	material.set_shader_parameter("shade_floor", style.shade_floor)
+	material.set_shader_parameter("light_level", light_level)
+	if kind == Kind.PROP:
+		return material  # el contorno es solo de personajes y enemigos
+	var outline := ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	outline.set_shader_parameter("outline_width", style.outline_width if is_player else style.enemy_outline_width)
+	outline.set_shader_parameter("outline_color", style.outline_color)
+	material.next_pass = outline
+	return material
+
+
+func _process(_delta: float) -> void:
+	# De a uno por cuadro: agarra lo que aparece después (la Furia de Tali, las armas de Agucci).
+	var actors: Array[Combatant] = _actors()
+	if not actors.is_empty():
+		_turn = (_turn + 1) % actors.size()
+		style_actor(actors[_turn])
+	_style_warnings()
+	var peak: float = Balance.combat.flash_energy
+	var game_time: float = Balance.combat.flash_duration
+	for original: StandardMaterial3D in _skins.keys():
+		var skin: ActorSkin = _skins[original]
+		if not is_instance_valid(skin.mesh):
+			_skins.erase(original)
+			continue
+		_copy_changes(skin, peak, game_time)
+
+
+func _copy_changes(skin: ActorSkin, peak: float, game_time: float) -> void:
+	var original: StandardMaterial3D = skin.original
+	var glow := Vector3.ZERO
+	var flash: float = 0.0
+	if original.emission_enabled:
+		var energy: float = original.emission_energy_multiplier
+		if original.emission != Color.WHITE:
+			var light: Color = original.emission.srgb_to_linear()
+			glow = Vector3(light.r, light.g, light.b) * energy
+		elif energy > 0.0:
+			# El blanco es el destello de golpe. El juego lo baja parejo desde `peak`, y de ahí sale
+			# cuánto tiempo pasó: acá se apaga antes y no tapa el color.
+			var elapsed: float = (1.0 - minf(energy / peak, 1.0)) * game_time
+			flash = maxf(1.0 - elapsed / style.flash_time, 0.0) * style.flash_strength
+	if glow != skin.glow:
+		skin.glow = glow
+		skin.comic.set_shader_parameter("glow", glow)
+	if flash != skin.flash:
+		skin.flash = flash
+		skin.comic.set_shader_parameter("flash", flash)
+	if original.albedo_color != skin.albedo:
+		skin.albedo = original.albedo_color
+		skin.comic.set_shader_parameter("albedo_color", skin.albedo)
+	# Capas que el juego agrega arriba del contorno (la sombra de la Posesión de Agucci).
+	if original.next_pass != null and skin.comic.next_pass != null and skin.comic.next_pass.next_pass != original.next_pass.next_pass:
+		skin.comic.next_pass.next_pass = original.next_pass.next_pass
+
+
+## Las piedras del Hondero y las bombas traen su propio aviso, que aparece en cualquier momento.
+func _style_warnings() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"telegraphs"):
+		var warning := node as Telegraph
+		if warning == null or _warnings.has(warning.get_instance_id()):
+			continue
+		warning._material.set_shader_parameter("base_color", style.telegraph_base)
+		warning._material.set_shader_parameter("fill_color", style.telegraph_fill)
+		_warnings[warning.get_instance_id()] = true
+	# Lo que ya no existe se olvida cada tanto.
+	if Engine.get_process_frames() % 120 == 0:
+		for changed: Dictionary in [_styled, _warnings]:
+			for id: int in changed.keys():
+				if not is_instance_id_valid(id):
+					changed.erase(id)
+
+
+func _restore() -> void:
+	for id: int in _styled:
+		var mesh := instance_from_id(id) as MeshInstance3D
+		if mesh != null:
+			_restore_mesh(mesh)
+	for id: int in _warnings:
+		var warning := instance_from_id(id) as Telegraph
+		if warning != null:
+			# null = el color de siempre, el del shader.
+			warning._material.set_shader_parameter("base_color", null)
+			warning._material.set_shader_parameter("fill_color", null)
+	_styled.clear()
+	_warnings.clear()
+	_skins.clear()
+
+
+func _restore_mesh(mesh: MeshInstance3D) -> void:
+	for surface: int in range(-1, mesh.mesh.get_surface_count() if mesh.mesh != null else 0):
+		var key: StringName = _meta_key(surface)
+		if mesh.has_meta(key):
+			_set_material(mesh, surface, mesh.get_meta(key))
+			mesh.remove_meta(key)

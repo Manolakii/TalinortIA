@@ -92,3 +92,15 @@ func test_telegraph_points_are_inside_the_warning() -> void:
 	assert_gt(warning.sample_points().size(), 20)
 	for point: Vector3 in warning.sample_points():
 		assert_true(warning.contains(point, 0.05))
+
+
+func test_off_screen_parts_are_skipped() -> void:
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.fov = 32.0
+	camera.look_at_from_position(CAMERA, Vector3.ZERO)
+	var frustum: Array[Plane] = camera.get_frustum()
+	assert_true(_rock().is_on_screen(frustum), "en el medio del cuadro")
+	var far := OccluderPart.new()
+	far.add_box(AABB(Vector3(-60, 0, -0.5), Vector3(2.5, 3, 1)))
+	assert_false(far.is_on_screen(frustum), "muy a la izquierda")

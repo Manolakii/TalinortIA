@@ -1,4 +1,4 @@
-// Matas de pasto de la prueba cómic. UV.y = 0 en la raíz y 1 en la punta.
+// Matas de pasto del estilo cómic. UV.y = 0 en la raíz y 1 en la punta.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 

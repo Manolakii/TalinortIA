@@ -643,3 +643,19 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Transición:** 0,2 s. Para que no parpadee, una vez transparente el objeto cuenta como un 15% más grande y espera 0,25 s sin tapar a nadie antes de volver.
 - **Sombra y colisiones:** la sombra la da una copia que no cambia nunca. Las colisiones no se tocan ni se usan: cada parte tiene su propia forma (`scripts/rooms/occluder_part.gd`).
 - **`occlusion_helper.gd`** tiene ahora dos modos. Con partes registradas trabaja como arriba. Sin partes, que es el caso de todas las salas, sigue igual que antes, con siluetas. El GDD todavía pide silueta del color del jugador (Choques): hay que cambiarlo antes de pasar esto a las salas.
+
+## 2026-12-29 — Estilo cómic en una sala de verdad (Piedras paradas, 1-1), con F5
+
+- **Una sola sala, a modo de prueba.** Es Piedras paradas. La lista está en `data/rooms/stage1.tres` (`comic_rooms`): las que no están ahí no cambian. El GDD sigue diciendo "semirrealista (decidido)" y pidiendo siluetas para los tapados; hay que cambiarlo antes de pasar el resto.
+- **F5** cambia entre el aspecto actual y el cómic en el momento, también en pausa. Arranca con el actual y queda como lo dejaron hasta cerrar el juego. No usé TAB porque en la partida abre el inventario.
+- **Para ir directo:** `scenes/visual_tests/comic_room_start.tscn` es la pantalla de unión de siempre, pero arranca en Piedras paradas con la semilla 15, sin pasar por Birig Bamba. Es una partida común: se registra y da McoinIA.
+- **Código compartido** en `scripts/rooms/comic/`, el mismo para la escena de prueba y la partida:
+  - `ComicScenery` arma el escenario a partir de lo que ya hay en la sala. Ninguna escena de sala se tocó.
+  - `ComicActors` cambia los materiales de personajes, vasijas y avisos.
+  - `ComicRoomLook` prende y apaga todo.
+  - Los números están en `data/visual/comic_style.tres` y los materiales en `assets/materials/comic/`.
+- **Mismas medidas y choques.** Las rocas cómicas tienen el alto que se ve en el juego (en la escena de prueba eran algo más altas). Los árboles son pinos en el lugar y del tamaño de los de KayKit.
+- **Vasijas más apagadas:** con la luz cómica quedaban del naranja de los avisos de ataque.
+- **De noche y con lluvia** la luz cómica baja en la misma proporción que la del juego.
+- **Rendimiento** (`tools/benchmark.gd -- high piedras actual|comic`: 4 jugadores peleando solos contra una oleada entera de 11 enemigos, 1080p, RTX 4060): actual 166 a 173 fps, cómic 144 a 146. Los peores cuadros: 87 a 94 contra 79 a 90. En Medio y Bajo casi no cambia, así que lo que limita es el procesador.
+- **Falta para otras salas:** agua, barro, vados, cercos, ruinas, casas, carreta, huesos y utilería todavía no tienen versión cómica. En una sala que los tenga se verían con el aspecto actual. Tampoco las puertas ni el cofre.

@@ -57,6 +57,9 @@ var in_challenge: bool = false
 ## Variantes de esta sala (RoomVariants): espejada, de noche, con lluvia, otra tropa...
 var variants: Dictionary = {}
 var _main: Dictionary = {}
+## Estilo cómic (solo en las salas de config.comic_rooms, con F5).
+var comic_look: ComicRoomLook
+var _light: LightPreset
 
 
 func _ready() -> void:
@@ -81,6 +84,9 @@ func _ready() -> void:
 	_result_screen = RESULT_SCENE.instantiate()
 	add_child(_result_screen)
 	_build_fade()
+	comic_look = ComicRoomLook.new()
+	add_child(comic_look)
+	comic_look.setup(self)
 	if RunState.riddle_room < 0:
 		var rng: RandomNumberGenerator = RunState.room_rng(&"riddle")
 		RunState.riddle_room = config.riddle_scenario * config.rooms_per_scenario \
@@ -142,6 +148,7 @@ func build_room(type: int) -> void:
 	_riddle_solved = false
 	_secret_found = false
 	_cracked_rock = null
+	comic_look.leave()
 	_clear_leftovers()
 	_event = null
 	_chest = null
@@ -290,14 +297,23 @@ func build_room(type: int) -> void:
 			else config.scenario_lights[mini(RunState.scenario, config.scenario_lights.size() - 1)]
 			if not config.scenario_lights.is_empty() else null)
 	_apply_weather()
+	_enter_comic_look()
 	Events.floating_text_requested.emit(Vector3(0, 3.5, 7.0), RoomKind.display_name(type).replace("Evento: ", ""),
 			Color.WHITE)
 	if HINTS.has(type):
 		show_banner(HINTS[type], 6.0)
 	elif RoomVariants.hint(variants) != "":
 		show_banner(RoomVariants.hint(variants), 5.0)
+	elif comic_look.scenery != null:
+		show_banner("\n" + ComicRoomLook.HINT, 6.0)
 	else:
 		show_banner("", 0.0)
+
+
+func _enter_comic_look() -> void:
+	for room: PackedScene in config.comic_rooms:
+		if room.resource_path == template.scene_file_path:
+			comic_look.enter(_room_root, _light, config.scenario_lights[0])
 
 
 ## Noche o lluvia (variantes de sala): luz propia y lo que va arriba de la sala.
@@ -898,6 +914,7 @@ func return_from_challenge() -> void:
 		player.knockback_velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
 	_camera.snap_to_targets()
+	_enter_comic_look()
 	Sound.music(Sound.scenario_track(RunState.scenario))
 	show_banner("¡Volvieron! Elijan una puerta con E / X.", -1.0)
 	var back: Tween = create_tween()
@@ -981,6 +998,7 @@ func _all_players_down() -> bool:
 func _apply_light(preset: LightPreset) -> void:
 	if preset == null:
 		return
+	_light = preset
 	var sun := get_node_or_null("Sun") as DirectionalLight3D
 	if sun != null:
 		sun.light_color = preset.sun_color

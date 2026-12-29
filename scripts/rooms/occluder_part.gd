@@ -25,6 +25,8 @@ var _solid: Array[Material] = []
 var _see_through: Array[Material] = []
 var _ellipsoids: Array[Transform3D] = []  # del mundo a una esfera de radio 1
 var _boxes: Array[AABB] = []
+## Caja que encierra todo, para descartar rápido lo que está fuera de pantalla.
+var _bounds := AABB()
 
 
 ## `see_through` es el material mientras está transparente (null = el mismo de siempre).
@@ -36,10 +38,27 @@ func add_geometry(geometry: GeometryInstance3D, see_through: Material = null) ->
 
 func add_ellipsoid(at: Transform3D, half_size: Vector3) -> void:
 	_ellipsoids.append((at * Transform3D(Basis.from_scale(half_size), Vector3.ZERO)).affine_inverse())
+	_grow_bounds(at * AABB(-half_size, half_size * 2.0))
 
 
 func add_box(box: AABB) -> void:
 	_boxes.append(box)
+	_grow_bounds(box)
+
+
+func _grow_bounds(box: AABB) -> void:
+	_bounds = _bounds.merge(box) if _bounds.has_volume() else box
+
+
+## ¿Se ve algo de esta pieza? `frustum`: los planos de la cámara (Camera3D.get_frustum), que miran
+## hacia afuera.
+func is_on_screen(frustum: Array[Plane]) -> bool:
+	var center: Vector3 = _bounds.get_center()
+	var radius: float = _bounds.size.length() * 0.5
+	for plane: Plane in frustum:
+		if plane.distance_to(center) > radius:
+			return false
+	return true
 
 
 ## ¿Queda alguno de los puntos detrás de esta pieza, visto desde la cámara?

@@ -1,5 +1,5 @@
 class_name ComicMeshes
-## Mallas de la prueba de estilo cómic (2026-12-29): piedras y bloques de caras planas, troncos,
+## Mallas del estilo cómic (2026-12-29): piedras y bloques de caras planas, troncos,
 ## copas de hojas y matas de pasto. Todo se arma por código y con semilla, sin assets nuevos.
 ## Convención para comic_rock.gdshader: UV.x = distancia al filo (m), COLOR.r = tono de la cara,
 ## COLOR.g = altura relativa.
@@ -116,7 +116,8 @@ static func block_wall(size: Vector3, section: float, rng: RandomNumberGenerator
 	for i: int in ceili(size.x / section):
 		builders.append(Builder.new())
 	var cap: float = 0.38
-	var rows: int = 3
+	# Hiladas de unos 87 cm: la pared baja del sur tiene una y la del norte, tres.
+	var rows: int = maxi(roundi((size.y - cap) / 0.87), 1)
 	var row_height: float = (size.y - cap) / rows
 	for row: int in rows + 1:
 		var is_cap: bool = row == rows
@@ -174,6 +175,13 @@ static func trunk(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
 	return builder.commit()
 
 
+## Tronco simple para los pinos: casi todo queda adentro de la copa.
+static func post(height: float, radius: float, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	_tube(builder, [Vector3.DOWN * 0.1, Vector3.UP * height], [radius * 1.25, radius * 0.8], 6, height, rng)
+	return builder.commit()
+
+
 static func _tube(builder: Builder, points: Array, radii: Array, sides: int, height: float,
 		rng: RandomNumberGenerator) -> void:
 	var rings: Array[PackedVector3Array] = []
@@ -212,12 +220,111 @@ static func crown_masses(size: Vector3, rng: RandomNumberGenerator) -> Array[Vec
 	return masses
 
 
-## Hojas pegadas a la superficie de las bolas, en un solo MultiMesh.
-static func leaves(masses: Array[Vector4], per_square_meter: float, rng: RandomNumberGenerator) -> MultiMesh:
-	var transforms: Array[Transform3D] = []
-	var customs: Array[Color] = []
+## Pisos de un pino como los de KayKit, de abajo para arriba: [altura de abajo, de arriba, radio],
+## en partes del alto y del radio del pino entero.
+const PINE_TIERS: Array[Array] = [[0.14, 0.6, 1.0], [0.38, 0.82, 0.78], [0.62, 1.0, 0.54]]
+
+
+## Copa de pino en una sola malla: conos encimados, con hileras de hojas que cuelgan como tejas.
+## Misma convención que crown(). `height` y `radius` son las medidas del pino entero.
+static func pine(height: float, radius: float, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := LeafBuilder.new()
+	# Hojas a la medida del árbol: en los chiquitos, las de los árboles grandes quedaban como escamas.
+	var leaf: float = clampf(radius * 0.8, 0.4, 1.0)
+	for tier: Array in PINE_TIERS:
+		var low: float = height * float(tier[0])
+		var high: float = height * float(tier[1])
+		var wide: float = radius * float(tier[2]) * 0.86
+		var slant := Vector2(wide, high - low)
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = wide * 0.92
+		cone.height = (high - low) * 0.94
+		cone.radial_segments = 10
+		cone.rings = 1
+		builder.add_mesh(cone, Vector3(0, low + cone.height * 0.5, 0))
+		var rows: int = maxi(roundi(slant.length() / (0.3 * leaf)), 3)
+		for row: int in rows:
+			var up: float = (row + 0.15) / rows
+			var around: float = wide * (1.0 - up)
+			var count: int = maxi(roundi(TAU * around / (0.23 * leaf)), 4)
+			for i: int in count:
+				var a: float = TAU * (i + 0.5 * (row % 2) + rng.randf_range(-0.25, 0.25)) / count
+				var out := Vector3(cos(a), 0, sin(a))
+				var n: Vector3 = (out * slant.y + Vector3.UP * slant.x).normalized()
+				var down: Vector3 = (out * slant.x - Vector3.UP * slant.y).normalized()
+				down = down.rotated(n, rng.randf_range(-0.35, 0.35))
+				# Las de la hilera de abajo se abren más: el borde de cada piso queda en puntas.
+				var open: float = rng.randf_range(0.1, 0.25) + (0.25 if row == 0 else 0.0)
+				var at: Vector3 = out * around + Vector3.UP * lerpf(low, high, up)
+				builder.leaf(at, n, (down + n * open).normalized(), leaf * rng.randf_range(0.9, 1.3), rng.randf())
+	return builder.commit()
+
+
+## Elipsoides que cubren la copa de un pino, para saber a quién tapa: [centro, radio, medio alto].
+static func pine_volumes(height: float, radius: float) -> Array[Array]:
+	var volumes: Array[Array] = []
+	for tier: Array in PINE_TIERS:
+		var low: float = height * float(tier[0])
+		var high: float = height * float(tier[1])
+		volumes.append([Vector3(0, lerpf(low, high, 0.35), 0), radius * float(tier[2]), (high - low) * 0.6])
+	return volumes
+
+
+## Junta bolas o conos con hojas sueltas en una sola malla.
+class LeafBuilder:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+
+	func add_mesh(shape: PrimitiveMesh, center: Vector3) -> void:
+		var arrays: Array = shape.get_mesh_arrays()
+		var first: int = vertices.size()
+		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			vertices.append(center + v)
+			colors.append(Color.BLACK)
+		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+		for i: int in arrays[Mesh.ARRAY_INDEX]:
+			indices.append(first + i)
+
+	## Hoja en punta. `tip` es hacia dónde apunta y `normal` la de la copa en ese lugar.
+	func leaf(at: Vector3, normal: Vector3, tip: Vector3, scale: float, tone: float) -> void:
+		var side: Vector3 = tip.cross(normal).normalized()
+		var lift: Vector3 = side.cross(tip)
+		var first: int = vertices.size()
+		vertices.append_array([at - tip * 0.16 * scale, at + (side * 0.15 + lift * 0.03 + tip * 0.02) * scale,
+				at + (side * -0.15 + lift * 0.03 + tip * 0.02) * scale, at + tip * 0.32 * scale])
+		for k: int in 4:
+			normals.append(normal)
+			colors.append(Color(tone, 0, 0))
+		for k: int in [0, 2, 1, 1, 2, 3]:
+			indices.append(first + k)
+
+	func commit() -> ArrayMesh:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return mesh
+
+
+## Copa entera en una sola malla: las bolas de adentro y las hojas pegadas a la superficie. La
+## normal es la de la bola, así se ilumina por masas. COLOR.r = tono de cada hoja (0 en las bolas).
+static func crown(masses: Array[Vector4], per_square_meter: float, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := LeafBuilder.new()
 	for mass: Vector4 in masses:
 		var center := Vector3(mass.x, mass.y, mass.z)
+		var ball := SphereMesh.new()
+		ball.radius = mass.w * 0.95
+		ball.height = mass.w * 1.9 * 0.85
+		ball.radial_segments = 16
+		ball.rings = 8
+		builder.add_mesh(ball, center)
 		var count: int = int(4.0 * PI * mass.w * mass.w * per_square_meter)
 		for i: int in count:
 			# Reparto parejo sobre la esfera (espiral de Fibonacci), con un poco de azar.
@@ -233,31 +340,17 @@ static func leaves(masses: Array[Vector4], per_square_meter: float, rng: RandomN
 			down = down.normalized().rotated(n, rng.randf_range(-0.7, 0.7))
 			var lift: Vector3 = (n + down * rng.randf_range(0.15, 0.5)).normalized()
 			var tip: Vector3 = (down - lift * down.dot(lift)).normalized()
-			var s: float = rng.randf_range(0.8, 1.25)
-			transforms.append(Transform3D(Basis(tip.cross(lift) * -s, lift * s, -tip * -s), center + n * Vector3(1, 0.85, 1) * mass.w))
-			customs.append(Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5, rng.randf()))
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_custom_data = true
-	multimesh.mesh = _leaf_mesh()
-	multimesh.instance_count = transforms.size()
-	for i: int in transforms.size():
-		multimesh.set_instance_transform(i, transforms[i])
-		multimesh.set_instance_custom_data(i, customs[i])
-	return multimesh
+			builder.leaf(center + n * Vector3(1, 0.85, 1) * mass.w, n, tip, rng.randf_range(0.8, 1.25), rng.randf())
+	return builder.commit()
 
 
-## Hoja en punta, acostada: +Y es la cara y +Z la punta.
-static func _leaf_mesh() -> ArrayMesh:
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, -0.16), Vector3(-0.15, 0.03, 0.02),
-			Vector3(0.15, 0.03, 0.02), Vector3(0, 0, 0.32)])
-	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 1, 2, 3])
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+## Junta varias mallas en una (la sombra de una pared entera, que no va por tramos).
+static func merge(meshes: Array[ArrayMesh]) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	for mesh: ArrayMesh in meshes:
+		if mesh.get_surface_count() > 0:
+			tool.append_from(mesh, 0, Transform3D.IDENTITY)
+	return tool.commit()
 
 
 ## Las cuatro matas: [briznas, alto mínimo, alto máximo, medio ancho, cuánto se abre].

@@ -105,14 +105,16 @@ func _on_room_tint(color: Color, duration: float) -> void:
 		set_meta(&"sun_energy", sun.light_energy)
 	var base_color: Color = get_meta(&"sun_color")
 	var base_energy: float = get_meta(&"sun_energy")
+	# La luz de base puede cambiar mientras dura el tinte (F5, estilo cómic): al volver se mira de nuevo.
+	var restore := func(amount: float, from_color: Color, from_energy: float) -> void:
+		sun.light_color = from_color.lerp(get_meta(&"sun_color"), amount)
+		sun.light_energy = lerpf(from_energy, get_meta(&"sun_energy"), amount)
 	var tween: Tween = create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(sun, "light_color", base_color.lerp(color, 0.7), 0.4)
 	tween.tween_property(sun, "light_energy", base_energy * 0.7, 0.4)
 	tween.chain().tween_interval(maxf(duration - 0.8, 0.0))
-	tween.chain().set_parallel(true)
-	tween.tween_property(sun, "light_color", base_color, 0.4)
-	tween.tween_property(sun, "light_energy", base_energy, 0.4)
+	tween.chain().tween_method(restore.bind(base_color.lerp(color, 0.7), base_energy * 0.7), 0.0, 1.0, 0.4)
 	# Velo de color sobre la escena (debajo del HUD), porque el cielo sigue iluminando.
 	var layer := CanvasLayer.new()
 	layer.layer = 1
