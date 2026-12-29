@@ -3,8 +3,6 @@
 // cualquier fondo.
 shader_type spatial;
 render_mode specular_disabled, ambient_light_disabled;
-// 1 = personaje a la vista: ahí no se dibujan avisos ni siluetas de lo tapado (ver comic_ghost).
-stencil_mode write, 1;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform vec4 albedo_color : source_color = vec4(1.0);

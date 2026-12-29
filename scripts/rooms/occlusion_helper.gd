@@ -3,12 +3,21 @@ extends Node
 ## Lo que tapa a los personajes (GDD, Choques: "las paredes del sur tapan personajes"):
 ## si una pared o roca queda entre la cámara y un personaje, se vuelve semitransparente,
 ## y el personaje tapado se ve como una silueta del color de su jugador, con su nombre.
+##
+## Si se registran partes con add_part (por ahora, solo la escena de prueba cómic), trabaja de
+## otra manera: se transparenta solo la parte que tapa, también por enemigos y avisos de ataque,
+## y no hay siluetas.
 
 const FADED := 0.65
 const FADE_SPEED := 6.0
 ## Paredes (1) y obstáculos como rocas (512).
 const OCCLUDER_MASK := 1 | 512
 
+## Cada cuánto se revisa qué parte tapa a quién. La transición sí avanza en cada cuadro.
+const CHECK_EVERY := 0.05
+
+var _parts: Array[OccluderPart] = []
+var _check_left: float = 0.0
 var _faded: Dictionary = {}  # GeometryInstance3D -> transparencia objetivo
 var _silhouettes: Dictionary = {}  # PlayerCharacter -> MeshInstance3D
 
@@ -17,6 +26,9 @@ func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		_hide_all_silhouettes()
+		return
+	if not _parts.is_empty():
+		_update_parts(camera, delta)
 		return
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var occluding_now: Array[GeometryInstance3D] = []
@@ -51,6 +63,54 @@ func _process(delta: float) -> void:
 		if target == 0.0 and instance.transparency <= 0.0:
 			_faded.erase(geometry)
 
+
+# --- Por partes ---
+
+func add_part(part: OccluderPart) -> void:
+	_parts.append(part)
+
+
+## Deja todas las partes enteras, sin transición.
+func reset_parts() -> void:
+	for part: OccluderPart in _parts:
+		part.reset()
+
+
+func _update_parts(camera: Camera3D, delta: float) -> void:
+	_check_left -= delta
+	if _check_left <= 0.0:
+		_check_left = CHECK_EVERY
+		var points: PackedVector3Array = _points_to_keep_visible(camera)
+		for part: OccluderPart in _parts:
+			part.set_covering(part.covers(camera.global_position, points))
+	for part: OccluderPart in _parts:
+		part.update(delta)
+
+
+## Puntos que no pueden quedar tapados: el cuerpo de jugadores y enemigos, y toda la zona de los
+## avisos de ataque.
+func _points_to_keep_visible(camera: Camera3D) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var right: Vector3 = camera.global_basis.x
+	for group: StringName in [&"players", &"enemies"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			var one := node as Combatant
+			if one == null or one.health.is_dead or not one.visual.is_visible_in_tree():
+				continue
+			if one is PlayerCharacter and (one as PlayerCharacter).is_out():
+				continue
+			for height: float in [0.15, 0.5, 0.95]:
+				var middle: Vector3 = one.global_position + Vector3.UP * one.hurtbox.height * height
+				points.append(middle - right * one.hurtbox.radius)
+				points.append(middle + right * one.hurtbox.radius)
+	for node: Node in get_tree().get_nodes_in_group(&"telegraphs"):
+		var warning := node as Telegraph
+		if warning != null and warning.is_visible_in_tree():
+			points.append_array(warning.sample_points())
+	return points
+
+
+# --- Por colisiones (las salas) ---
 
 ## Primer obstáculo que se VE entre la cámara y el punto. Las colisiones sin nada dibujado
 ## (bug del grupo, 2026-11-28: jugadores trabados con un cilindro de su color después de los

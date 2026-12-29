@@ -109,8 +109,12 @@ static func _rock_planes(size: Vector3, rng: RandomNumberGenerator, cuts: int = 
 
 
 ## Pared de bloques tallados, centrada en x y apoyada en y = 0. Mismas medidas que la del juego.
-static func block_wall(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
-	var builder := Builder.new()
+## Viene en tramos de `section` metros, cortados por las juntas de los bloques, para poder
+## transparentar uno solo.
+static func block_wall(size: Vector3, section: float, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
+	var builders: Array[Builder] = []
+	for i: int in ceili(size.x / section):
+		builders.append(Builder.new())
 	var cap: float = 0.38
 	var rows: int = 3
 	var row_height: float = (size.y - cap) / rows
@@ -126,9 +130,13 @@ static func block_wall(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
 				var block := Vector3(w - 0.05, h - 0.04, depth)
 				var at := Vector3(x + w * 0.5, row * row_height, rng.randf_range(-0.04, 0.04))
 				var turn := Basis(Vector3.UP, rng.randf_range(-0.025, 0.025))
-				builder.solid(_block_planes(block, rng), Transform3D(turn, at), size.y, rng)
+				var index: int = clampi(int((at.x + size.x * 0.5) / section), 0, builders.size() - 1)
+				builders[index].solid(_block_planes(block, rng), Transform3D(turn, at), size.y, rng)
 			x += w
-	return builder.commit()
+	var meshes: Array[ArrayMesh] = []
+	for builder: Builder in builders:
+		meshes.append(builder.commit())
+	return meshes
 
 
 static func _block_planes(size: Vector3, rng: RandomNumberGenerator) -> Array[Plane]:

@@ -16,10 +16,8 @@ const GRASS_SHADER: Shader = preload("res://assets/shaders/comic/comic_grass.gds
 const ROCK_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock.gdshader")
 const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline.gdshader")
-const ROCK_LOW_SHADER: Shader = preload("res://assets/shaders/comic/comic_rock_low.gdshader")
-const GHOST_SHADER: Shader = preload("res://assets/shaders/comic/comic_ghost.gdshader")
+const SEE_THROUGH_DEPTH_SHADER: Shader = preload("res://assets/shaders/comic/comic_see_through_depth.gdshader")
 const FLOWER_SHADER: Shader = preload("res://assets/shaders/comic/comic_flower.gdshader")
-const GHOST_OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_ghost_outline.gdshader")
 const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.gdshader")
 
 @export var start_comic: bool = true
@@ -31,6 +29,9 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 @export var game_sun_energy: float = 1.5
 @export var comic_sun_color: Color = Color(1, 0.88, 0.7)
 @export var comic_sun_energy: float = 1.45
+@export_group("Pared cómic")
+## Largo de cada tramo que se puede transparentar por separado.
+@export var wall_section: float = 2.5
 @export_group("Pasto cómic")
 ## Manchones de matas por metro de borde, al pie de rocas, árboles y pared.
 @export var clumps_per_meter: float = 0.62
@@ -66,13 +67,7 @@ const LEAVES_SHADER: Shader = preload("res://assets/shaders/comic/comic_leaves.g
 @export var flash_time: float = 0.07
 ## Cuánto aclara: 1 = mitad de camino al blanco.
 @export_range(0.0, 1.0) var flash_strength: float = 0.7
-@export_subgroup("Tapados")
-## Silueta de los enemigos tapados. La de los jugadores usa su color.
-@export var enemy_ghost: Color = Color(0.74, 0.66, 0.57, 0.8)
-@export_range(0.0, 1.0) var player_ghost_alpha: float = 0.7
 @export_group("Avisos cómic")
-## Opacidad del relleno del aviso donde pasa por encima de una roca o un árbol. El borde va entero.
-@export_range(0.0, 1.0) var covered_warning_alpha: float = 0.6
 ## El mismo naranja del juego, con más luz: sobre el piso apagado se leía medio rojo.
 @export var telegraph_base: Color = Color(1.2, 0.58, 0.02, 0.3)
 @export var telegraph_fill: Color = Color(1.15, 0.5, 0.02, 0.92)
@@ -102,8 +97,9 @@ var enemies: Array[Enemy] = []
 var _comic: Node3D
 var _noise: NoiseTexture2D
 var _comic_materials: Dictionary[StandardMaterial3D, ShaderMaterial] = {}
-## El shader de los avisos del juego, cambiado para dibujarse donde algo lo tapa.
-var _covered_warning_shader: Shader
+## Vuelve semitransparente lo que tapa a alguien (la copa, la roca, el tramo de pared).
+var _occlusion := OcclusionHelper.new()
+var _see_through: Dictionary[ShaderMaterial, ShaderMaterial] = {}
 ## Mallas del aspecto actual, para esconderlas sin sacarles el choque.
 var _game_meshes: Array[Node3D] = []
 
@@ -112,11 +108,11 @@ func _ready() -> void:
 	GameSettings.apply_to_environment(game_environment)
 	GameSettings.apply_to_environment(comic_environment)
 	_make_noise()
-	_make_covered_warning_shader()
 	for part: Node in [_ground, _wall, _rocks, _trees]:
 		for mesh: Node in part.find_children("*", "GeometryInstance3D", true, false):
 			_game_meshes.append(mesh as Node3D)
 	_build_comic()
+	add_child(_occlusion)
 	_spawn_player()
 	_spawn_enemies()
 	set_comic(start_comic)
@@ -142,6 +138,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func set_comic(value: bool) -> void:
 	is_comic = value
 	_comic.visible = value
+	_occlusion.reset_parts()
+	_occlusion.set_process(value)
 	for mesh: Node3D in _game_meshes:
 		mesh.visible = not value
 	_environment.environment = comic_environment if value else game_environment
@@ -151,8 +149,6 @@ func set_comic(value: bool) -> void:
 	_style_everyone()
 	for enemy: Enemy in enemies:
 		var warning: ShaderMaterial = enemy.telegraph._material
-		if not value:
-			warning.next_pass = null
 		warning.set_shader_parameter("base_color", telegraph_base if value else Color(1.0, 0.45, 0.02, 0.2))
 		warning.set_shader_parameter("fill_color", telegraph_fill if value else Color(1.0, 0.45, 0.02, 0.6))
 	_label.text = "Estilo: %s   ·   TAB: cambiar estilo   ·   P: %s" % ["cómic" if value else "actual",
@@ -245,21 +241,21 @@ func _physics_process(_delta: float) -> void:
 ## las armas de Agucci).
 func _style_everyone() -> void:
 	for one: PlayerCharacter in players:
-		_style_models(one.visual, true, one.slot.color)
+		_style_models(one.visual, true)
 	for enemy: Enemy in enemies:
 		if is_instance_valid(enemy):
-			_style_models(enemy.visual, false, enemy_ghost)
+			_style_models(enemy.visual, false)
 
 
-func _style_models(root: Node3D, is_player: bool, ghost: Color) -> void:
+func _style_models(root: Node3D, is_player: bool) -> void:
 	for child: Node in root.get_children():
 		if child is PlayerModel or child is EnemyModel:
-			_style_character(child as Node3D, is_comic, is_player, ghost)
+			_style_character(child as Node3D, is_comic, is_player)
 
 
 ## Cambia los materiales del modelo por los de cómic (o vuelve a los suyos). Los originales siguen
 ## vivos: de ahí se copia el destello de daño.
-func _style_character(model: Node3D, comic: bool, is_player: bool, ghost: Color) -> void:
+func _style_character(model: Node3D, comic: bool, is_player: bool) -> void:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
@@ -276,12 +272,12 @@ func _style_character(model: Node3D, comic: bool, is_player: bool, ghost: Color)
 				continue
 			var material: ShaderMaterial = _comic_materials.get(original)
 			if material == null:
-				material = _character_material(original, is_player, ghost)
+				material = _character_material(original, is_player)
 				_comic_materials[original] = material
 			mesh.set_surface_override_material(i, material)
 
 
-func _character_material(original: StandardMaterial3D, is_player: bool, ghost: Color) -> ShaderMaterial:
+func _character_material(original: StandardMaterial3D, is_player: bool) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = CHARACTER_SHADER
 	if original.albedo_texture != null:
@@ -302,49 +298,16 @@ func _character_material(original: StandardMaterial3D, is_player: bool, ghost: C
 	outline.set_shader_parameter("outline_width", outline_width if is_player else enemy_outline_width)
 	outline.set_shader_parameter("outline_color", outline_color)
 	material.next_pass = outline
-	var silhouette := ShaderMaterial.new()
-	silhouette.shader = GHOST_SHADER
-	silhouette.set_shader_parameter("ghost_color", Color(ghost, player_ghost_alpha if is_player else enemy_ghost.a))
-	# Por encima de los avisos tapados: primero el borde y arriba el relleno.
-	silhouette.render_priority = 6
-	var edge := ShaderMaterial.new()
-	edge.shader = GHOST_OUTLINE_SHADER
-	edge.set_shader_parameter("outline_width", outline_width)
-	edge.set_shader_parameter("outline_color", outline_color)
-	edge.render_priority = 5
-	outline.next_pass = edge
-	edge.next_pass = silhouette
 	return material
 
 
-## Mismo dibujo que el aviso del juego, pero solo donde lo tapa una roca o un árbol.
-func _make_covered_warning_shader() -> void:
-	var code: String = Telegraph.SHADER.code
-	_covered_warning_shader = Shader.new()
-	_covered_warning_shader.code = code.replace("depth_draw_never;",
-			"depth_draw_never, depth_test_inverted;\nstencil_mode read, compare_equal, 2;")
-
-
-## Los avisos aparecen en cualquier momento (también los de las piedras del Hondero), así que se
-## revisan en cada cuadro los que están a la vista.
-func _update_covered_warnings() -> void:
+## Las piedras del Hondero traen su propio aviso, que aparece en cualquier momento.
+func _style_warnings() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"telegraphs"):
 		var warning := node as Telegraph
-		if warning == null:
-			continue
-		var material: ShaderMaterial = warning._material
-		var covered := material.next_pass as ShaderMaterial
-		if covered == null:
-			material.set_shader_parameter("base_color", telegraph_base)
-			material.set_shader_parameter("fill_color", telegraph_fill)
-			covered = ShaderMaterial.new()
-			covered.shader = _covered_warning_shader
-			covered.render_priority = 4
-			covered.set_shader_parameter("base_color", telegraph_base)
-			covered.set_shader_parameter("fill_color", Color(telegraph_fill, covered_warning_alpha))
-			material.next_pass = covered
-		for key: StringName in [&"shape", &"angle_deg", &"size_m", &"progress"]:
-			covered.set_shader_parameter(key, material.get_shader_parameter(key))
+		if warning != null:
+			warning._material.set_shader_parameter("base_color", telegraph_base)
+			warning._material.set_shader_parameter("fill_color", telegraph_fill)
 
 
 func _process(_delta: float) -> void:
@@ -352,7 +315,7 @@ func _process(_delta: float) -> void:
 		return
 	if Engine.get_process_frames() % 20 == 0:
 		_style_everyone()
-	_update_covered_warnings()
+	_style_warnings()
 	var peak: float = Balance.combat.flash_energy
 	var game_time: float = Balance.combat.flash_duration
 	for original: StandardMaterial3D in _comic_materials:
@@ -372,9 +335,8 @@ func _process(_delta: float) -> void:
 		comic.set_shader_parameter("glow", glow)
 		comic.set_shader_parameter("flash", flash)
 		# Capas que el juego agrega arriba del contorno (la sombra de la Posesión de Agucci).
-		var silhouette: Material = comic.next_pass.next_pass.next_pass
-		if original.next_pass != null and silhouette.next_pass != original.next_pass.next_pass:
-			silhouette.next_pass = original.next_pass.next_pass
+		if original.next_pass != null and comic.next_pass.next_pass != original.next_pass.next_pass:
+			comic.next_pass.next_pass = original.next_pass.next_pass
 
 
 # --- Escenario cómic ---
@@ -410,15 +372,30 @@ func _build_comic() -> void:
 	_build_ground()
 	_build_grass()
 	_build_pebbles()
-	var wall_size: Vector3 = (($Wall/Mesh as MeshInstance3D).mesh as BoxMesh).size
-	_add_mesh(ComicMeshes.block_wall(wall_size, _rng(11)), _material(ROCK_LOW_SHADER,
-			{"base_color": Color(0.315, 0.325, 0.29), "edge_color": Color(0.5, 0.5, 0.43)}),
-			Transform3D(Basis.IDENTITY, Vector3(_wall.position.x, 0, _wall.position.z)))
+	_build_wall()
 	for i: int in _rocks.get_child_count():
 		var rock: RockProp = _rocks.get_child(i)
-		_add_mesh(ComicMeshes.rock(rock.size, _rng(40 + i)), stone, rock.global_transform)
+		var part := OccluderPart.new()
+		_add_covering_mesh(part, ComicMeshes.rock(rock.size, _rng(40 + i)), stone, rock.global_transform)
+		part.add_ellipsoid(rock.global_transform, Vector3(rock.size.x * 0.5, rock.size.y, rock.size.z * 0.5))
+		_occlusion.add_part(part)
 	for i: int in _trees.get_child_count():
 		_build_tree(_trees.get_child(i) as RoomWall, _rng(70 + i))
+
+
+## Un tramo de pared es una parte: se transparenta el que tapa y el resto queda igual.
+func _build_wall() -> void:
+	var size: Vector3 = (($Wall/Mesh as MeshInstance3D).mesh as BoxMesh).size
+	var at := Vector3(_wall.position.x, 0, _wall.position.z)
+	var material: ShaderMaterial = _material(ROCK_SHADER, {"base_color": Color(0.315, 0.325, 0.29),
+			"edge_color": Color(0.5, 0.5, 0.43)})
+	var sections: Array[ArrayMesh] = ComicMeshes.block_wall(size, wall_section, _rng(11))
+	for i: int in sections.size():
+		var part := OccluderPart.new()
+		_add_covering_mesh(part, sections[i], material, Transform3D(Basis.IDENTITY, at))
+		part.add_box(AABB(at + Vector3(i * wall_section - size.x * 0.5, 0, -size.z * 0.5),
+				Vector3(wall_section, size.y, size.z)))
+		_occlusion.add_part(part)
 
 
 func _build_ground() -> void:
@@ -519,7 +496,7 @@ func _build_pebbles() -> void:
 			var s: float = rng.randf_range(0.45, 1.0) if i > 0 else rng.randf_range(1.0, 1.35)
 			groups[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), at))
 	for kind: int in groups.size():
-		_add_scatter("Pebbles%d" % kind, ComicMeshes.pebble(rng), _material(ROCK_LOW_SHADER, {"moss_amount": 0.1,
+		_add_scatter("Pebbles%d" % kind, ComicMeshes.pebble(rng), _material(ROCK_SHADER, {"moss_amount": 0.1,
 				"base_color": Color(0.33, 0.33, 0.295), "edge_amount": 0.0}),
 				groups[kind])
 
@@ -591,6 +568,8 @@ func _build_tree(tree: RoomWall, rng: RandomNumberGenerator) -> void:
 	_add_mesh(ComicMeshes.trunk(tree.size, rng), _material(ROCK_SHADER, {"base_color": Color(0.32, 0.25, 0.18),
 			"edge_color": Color(0.46, 0.37, 0.26), "edge_width": 0.02, "edge_amount": 0.15, "moss_amount": 0.4}), at)
 	var masses: Array[Vector4] = ComicMeshes.crown_masses(tree.size, rng)
+	# La copa es la parte que se transparenta. El tronco queda.
+	var crown := OccluderPart.new()
 	var inside: ShaderMaterial = _material(LEAVES_SHADER, {"use_instance_normal": false})
 	for mass: Vector4 in masses:
 		var ball := SphereMesh.new()
@@ -598,13 +577,53 @@ func _build_tree(tree: RoomWall, rng: RandomNumberGenerator) -> void:
 		ball.height = mass.w * 1.9 * 0.85
 		ball.radial_segments = 16
 		ball.rings = 8
-		_add_mesh(ball, inside, at.translated_local(Vector3(mass.x, mass.y, mass.z)))
+		var center: Transform3D = at.translated_local(Vector3(mass.x, mass.y, mass.z))
+		_add_covering_mesh(crown, ball, inside, center, true)
+		# Un poco más que la bola: las hojas asoman.
+		crown.add_ellipsoid(center, Vector3(1.0, 0.85, 1.0) * mass.w * 1.08)
 	var leaves := MultiMeshInstance3D.new()
 	leaves.name = "Leaves"
 	leaves.multimesh = ComicMeshes.leaves(masses, 16.0, rng)
 	leaves.material_override = _material(LEAVES_SHADER)
 	leaves.transform = at
-	_comic.add_child(leaves)
+	_add_covering(crown, leaves, true)
+	_occlusion.add_part(crown)
+
+
+func _add_covering_mesh(part: OccluderPart, mesh: Mesh, material: ShaderMaterial, at: Transform3D,
+		is_leaves: bool = false) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.transform = at
+	_add_covering(part, instance, is_leaves)
+
+
+## Agrega algo que puede tapar. Va dos veces: lo que se ve, que se transparenta, y una copia que
+## solo da sombra y no cambia nunca.
+func _add_covering(part: OccluderPart, geometry: GeometryInstance3D, is_leaves: bool) -> void:
+	var shadow := geometry.duplicate() as GeometryInstance3D
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_comic.add_child(geometry)
+	_comic.add_child(shadow)
+	part.add_geometry(geometry, _see_through_material(geometry.material_override as ShaderMaterial, is_leaves))
+
+
+## Material mientras está transparente: primero la distancia y después el dibujo de siempre. Va
+## después de los avisos y los aros del piso (prioridad 0), para que se vean a través.
+func _see_through_material(solid: ShaderMaterial, is_leaves: bool) -> ShaderMaterial:
+	if _see_through.has(solid):
+		return _see_through[solid]
+	var paint: ShaderMaterial = solid.duplicate()
+	paint.render_priority = 2
+	var depth := ShaderMaterial.new()
+	depth.shader = SEE_THROUGH_DEPTH_SHADER
+	depth.set_shader_parameter("is_leaves", is_leaves)
+	depth.render_priority = 1
+	depth.next_pass = paint
+	_see_through[solid] = depth
+	return depth
 
 
 func _add_mesh(mesh: Mesh, material: Material, at: Transform3D) -> void:

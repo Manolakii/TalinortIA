@@ -32,3 +32,10 @@ float toon_band(float ndl, float softness) {
 float toon_shadow(float attenuation, bool is_sun) {
 	return is_sun ? mix(0.14, 1.0, smoothstep(0.25, 0.75, attenuation)) : attenuation;
 }
+
+// Vaivén de las hojas. Está acá porque comic_see_through_depth tiene que mover todo exactamente igual.
+vec3 leaf_sway(mat4 model, float time) {
+	vec3 world = (model * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 sway = vec3(1.0, 0.0, 0.4) * 0.03 * sin(time * 1.1 + world.x * 0.8 + world.y);
+	return (inverse(model) * vec4(sway, 0.0)).xyz;
+}

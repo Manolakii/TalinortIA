@@ -85,6 +85,28 @@ func contains(point: Vector3, margin: float = 0.4) -> bool:
 	return absf(local.x) <= _width * 0.5 + margin and local.z <= margin and local.z >= -_length - margin
 
 
+## Puntos repartidos por toda la zona, cada `spacing` metros más o menos (para saber si algo del
+## escenario la tapa).
+func sample_points(spacing: float = 0.9) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	if _shape == 1:
+		var rows: int = maxi(ceili(_length / spacing), 1)
+		for i: int in rows + 1:
+			for side: float in [-0.5, 0.0, 0.5]:
+				points.append(global_transform * Vector3(_width * side, 0.0, -_length * i / rows))
+		return points
+	points.append(global_position)
+	var rings: int = maxi(ceili(_radius / spacing), 1)
+	var arc: float = deg_to_rad(_angle_deg)
+	for ring: int in range(1, rings + 1):
+		var r: float = _radius * ring / rings
+		var steps: int = maxi(ceili(arc * r / spacing), 2)
+		for i: int in steps + 1:
+			var angle: float = arc * (float(i) / steps - 0.5)
+			points.append(global_transform * Vector3(sin(angle) * r, 0.0, -cos(angle) * r))
+	return points
+
+
 func _start(duration: float) -> void:
 	started.emit(duration)
 	_duration = maxf(duration, 0.01)

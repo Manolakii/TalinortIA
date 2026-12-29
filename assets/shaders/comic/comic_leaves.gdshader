@@ -2,8 +2,6 @@
 // que pertenece (INSTANCE_CUSTOM.rgb), así la copa se ilumina por masas y no hoja por hoja.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-// 2 = "esto tapa" (ver comic_ghost).
-stencil_mode write, 2;
 
 #include "res://assets/shaders/comic/comic_common.gdshaderinc"
 
@@ -23,9 +21,7 @@ void vertex() {
 		mass_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		pick = 0.0;
 	}
-	vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	vec3 sway = vec3(1.0, 0.0, 0.4) * 0.03 * sin(TIME * 1.1 + world.x * 0.8 + world.y);
-	VERTEX += (inverse(MODEL_MATRIX) * vec4(sway, 0.0)).xyz;
+	VERTEX += leaf_sway(MODEL_MATRIX, TIME);
 }
 
 void fragment() {

@@ -635,3 +635,11 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Destello de golpe:** 0,07 s en lugar de 0,12, y aclara el color sin llegar a blanco: se siguen viendo la forma, la sombra y el contorno.
 - **Nadie casi negro:** hay un mínimo de claridad para la ropa oscura y para el lado de la sombra, con el color de cada personaje. Con el azul de la sombra, los enemigos quedaban violáceos, que es un color reservado.
 - **Piso:** flores claras junto a las matas y piedritas al borde de la tierra y de las rocas. En el centro no hay. Sin flores de colores: los fuertes están reservados y el rosa a la sombra se ve violeta.
+
+## 2026-12-29 — Prueba de estilo cómic: lo que tapa se transparenta (sin siluetas)
+
+- **Al grupo no le gustaron las siluetas**, así que se sacaron de la escena de prueba. Reemplaza lo anotado sobre "Avisos siempre a la vista" y "Tapados" en la tercera vuelta. Capturas en `docs/capturas/2026-12-29_estilo_comic_v4/`.
+- **Regla:** si un jugador, un enemigo o un aviso de ataque queda detrás de un árbol, una roca o la pared, se transparenta (75%) solo la parte que tapa: la copa, la roca o un tramo de pared de 2,5 m. El tronco queda entero.
+- **Transición:** 0,2 s. Para que no parpadee, una vez transparente el objeto cuenta como un 15% más grande y espera 0,25 s sin tapar a nadie antes de volver.
+- **Sombra y colisiones:** la sombra la da una copia que no cambia nunca. Las colisiones no se tocan ni se usan: cada parte tiene su propia forma (`scripts/rooms/occluder_part.gd`).
+- **`occlusion_helper.gd`** tiene ahora dos modos. Con partes registradas trabaja como arriba. Sin partes, que es el caso de todas las salas, sigue igual que antes, con siluetas. El GDD todavía pide silueta del color del jugador (Choques): hay que cambiarlo antes de pasar esto a las salas.
