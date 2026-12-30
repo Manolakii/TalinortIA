@@ -24,5 +24,6 @@ mkdir -p "$OUT/licencias"
 cp "$REPO"/assets/fonts/OFL_*.txt "$REPO"/assets/models/kaykit/LICENSE_*.txt "$OUT/licencias/"
 curl -fsSL -o "$OUT/licencias/Godot.txt" "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt"
 rm -f "$REPO/export/TalinortIA_prueba.zip"
-powershell -NoProfile -Command "Compress-Archive -Path '$WIN/export/TalinortIA' -DestinationPath '$(cygpath -m "$REPO")/export/TalinortIA_prueba.zip'"
+# El tar de Windows arma un .zip que se abre bien en cualquier programa.
+(cd "$COPY/export" && /c/Windows/System32/tar.exe -a -c -f "$(cygpath -w "$REPO/export")\\TalinortIA_prueba.zip" TalinortIA)
 ls -la "$REPO/export/TalinortIA_prueba.zip"

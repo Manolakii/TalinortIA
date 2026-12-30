@@ -4,6 +4,8 @@ Desde el 2026-12-30. El modo en la misma pantalla sigue igual que siempre.
 
 ## Cómo se juega
 
+**Sin Godot:** `TalinortIA_prueba.zip` (se arma con `tools/exportar.sh`). Se descomprime y se abre `TalinortIA.exe`. Todos tienen que tener el mismo .zip.
+
 1. Todos necesitan **la misma versión del juego**. Si alguien tiene otra, la sala de espera avisa.
 2. Uno entra a **Jugar online → Crear una partida**. Arriba aparece un código, por ejemplo `K7PQ2-9XMRT`. Con **C** se copia.
 3. Los demás van a **Jugar online**, pegan el código y tocan **Unirse**. Si están en la misma casa, la partida aparece sola en la lista.
