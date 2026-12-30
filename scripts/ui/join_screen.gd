@@ -252,7 +252,7 @@ func _build_ui() -> void:
 		root.move_child(_online_label, 1)
 
 	if GameSettings.unlock_all_difficulties:
-		var debug := _label("Debug: todas las dificultades desbloqueadas", 16, MUTED_TEXT)
+		var debug := _label("Versión de prueba: todas las dificultades desbloqueadas", 16, MUTED_TEXT)
 		debug.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		root.add_child(debug)
 

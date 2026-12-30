@@ -789,3 +789,10 @@ Pedido del grupo: jugando solo u online, cada uno ve sus propios menús en panta
 - **Diálogos y demás paneles:** el texto se escribe de a poco (el primer botón lo completa) y los paneles entran con una animación corta. El puesto de McoinIA se puede usar con el mouse.
 - **Textos (sin cambiar números):** el ADN fúngico decía "0,3 de chance" y ahora dice "30%". El Acelerador Espiritual muestra en la tienda solo lo que le hace a tu personaje.
 - **Prueba rápida:** `scenes/visual_tests/big_menus_prototype.tscn` abre estos menús sin tener que jugar hasta encontrarlos. No guarda nada.
+
+## 2026-12-30 — Ejecutable de prueba para Windows
+Para probar el online entre dos casas sin que los demás instalen Godot. El definitivo queda para casi el final.
+
+- **Cómo se arma:** `bash tools/exportar.sh "ruta de Godot"`. Sale en `export/TalinortIA_prueba.zip`, que no se sube al repo. Adentro va `LEEME.txt` con las instrucciones.
+- **Dificultades:** el de prueba las trae todas abiertas. Sin eso solo quedaba Fácil, porque las otras se desbloqueaban solo desde Godot. Falta programar el desbloqueo del GDD (Normal al vencer al Gronk Gigante, Difícil al ganar en Normal) antes del definitivo.
+- **Misma versión:** la sala de espera avisa si alguien tiene otro .zip, o si uno juega con el ejecutable y otro desde Godot.

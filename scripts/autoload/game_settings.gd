@@ -31,7 +31,9 @@ var fullscreen: bool = false
 
 # --- Flags de debug ---
 ## Todas las dificultades disponibles sin haberlas desbloqueado (DECISIONES 2026-11-12).
-var unlock_all_difficulties: bool = OS.is_debug_build()
+## También en el ejecutable de prueba (marca "prueba" en export_presets.cfg), para que nadie quede solo
+## con Fácil. El definitivo va sin esa marca.
+var unlock_all_difficulties: bool = OS.is_debug_build() or OS.has_feature("prueba")
 var show_debug_overlay: bool = OS.is_debug_build()
 ## En la sala de prueba los jugadores se levantan solos al caer. En las salas de combate
 ## no (revivir llega en la Fase 4): si caen todos, se pierde.

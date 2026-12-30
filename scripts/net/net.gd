@@ -553,7 +553,12 @@ func is_mine(slot_index: int) -> bool:
 ## Un número que cambia si cambian los archivos del juego, para avisar si no tienen lo mismo.
 func fingerprint() -> int:
 	if _fingerprint == 0:
-		_fingerprint = hash(_files_of("res://scripts") + _files_of("res://data") + _files_of("res://scenes"))
+		# Exportado, todo el juego está en el .pck que va al lado del .exe: alcanza con ese archivo.
+		var pack: String = OS.get_executable_path().get_basename() + ".pck"
+		if OS.has_feature("template") and FileAccess.file_exists(pack):
+			_fingerprint = hash(FileAccess.get_md5(pack))
+		else:
+			_fingerprint = hash(_files_of("res://scripts") + _files_of("res://data") + _files_of("res://scenes"))
 	return _fingerprint
 
 
