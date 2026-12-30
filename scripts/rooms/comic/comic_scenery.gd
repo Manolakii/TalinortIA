@@ -31,6 +31,8 @@ var _walls: Array[StaticBody3D] = []
 var _rocks: Array[RockProp] = []
 var _cracked: Array[CrackedRock] = []
 var _tree_walls: Array[RoomWall] = []
+## Pies de las puertas que ya están al armar la sala.
+var _door_feet: Array[Vector3] = []
 var _pines: Array[Dictionary] = []  # {at: Transform3D, id: String, size: Vector2 (alto, radio)}
 ## Dibujos del juego que se esconden mientras se ve este.
 var _game_meshes: Array[Node3D] = []
@@ -102,6 +104,12 @@ func _collect(root: Node) -> void:
 		elif node is CrackedRock:
 			_cracked.append(node)
 			_block_circle((node as CrackedRock).global_position, 0.9)
+		elif node is RoomDoor:
+			# En el paso no crece nada; al pie de los pilares, matas.
+			for x: float in [-1.5, -0.75, 0.0, 0.75, 1.5]:
+				_block_circle((node as RoomDoor).global_position + Vector3(x, 0, 0), 0.45)
+			for x: float in [-1.6, 1.6]:
+				_door_feet.append((node as RoomDoor).global_position + Vector3(x, 0, 0))
 		elif node is RoomWall and (node as RoomWall).style == &"tree":
 			_tree_walls.append(node)
 			_block_circle((node as RoomWall).global_position, (node as RoomWall).size.x * 0.6)
@@ -314,6 +322,8 @@ func _build_grass() -> void:
 		_ring_clumps(clumps, tree.global_position, tree.size.x * 0.75, rng)
 	for pine: Dictionary in _pines:
 		_ring_clumps(clumps, (pine["at"] as Transform3D).origin, 0.5, rng)
+	for foot: Vector3 in _door_feet:
+		_ring_clumps(clumps, foot, 0.65, rng)
 	for wall: Rect2 in _boxes:
 		_edge_clumps(clumps, wall, rng)
 	var loose: int = roundi(style.loose_clumps * _area.get_area() / 100.0)

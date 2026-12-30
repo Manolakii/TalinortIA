@@ -49,6 +49,8 @@ var _done: bool = false
 var _failed: bool = false
 var _transitioning: bool = false
 var _doors_shown: bool = false
+## Las puertas de salida, puestas y cerradas desde que empieza la sala.
+var _exit_doors: Array[RoomDoor] = []
 var _riddle_solved: bool = false
 var _secret_found: bool = false
 var _cracked_rock: CrackedRock
@@ -297,6 +299,9 @@ func build_room(type: int) -> void:
 			else config.scenario_lights[mini(RunState.scenario, config.scenario_lights.size() - 1)]
 			if not config.scenario_lights.is_empty() else null)
 	_apply_weather()
+	_exit_doors.clear()
+	if not in_challenge and type != RoomKind.Type.BOSS:
+		_place_exit_doors(_boss_is_next())
 	_enter_comic_look()
 	Events.floating_text_requested.emit(Vector3(0, 3.5, 7.0), RoomKind.display_name(type).replace("Evento: ", ""),
 			Color.WHITE)
@@ -564,7 +569,7 @@ func _room_done(event_perfect: bool = false, bonus_item: bool = false, event_los
 ## Después del 1-3: una sola puerta, la del 1-4 (GDD: el X-4 es una sola sala, la del boss).
 func _show_boss_door() -> void:
 	_doors_shown = true
-	_add_room_door(RoomKind.Type.BOSS, Vector3(0, 0, DOOR_Z))
+	_open_exit_doors(true)
 	show_banner("¡El 1-4! El Gronk Gigante los espera. Entren cuando estén listos (E / X).", -1.0)
 
 
@@ -711,14 +716,38 @@ func _on_riddle_solved() -> void:
 		_add_room_door(RoomKind.Type.PIPO_CABIN, Vector3(0, 0, DOOR_Z))
 
 
-func _show_doors() -> void:
-	_doors_shown = true
+func _boss_is_next() -> bool:
+	return RunState.is_last_room_of_scenario(config.rooms_per_scenario) \
+			and RunState.scenario >= config.scenario_names.size() - 1
+
+
+## Las dos puertas con premio, o la del boss, cerradas. Los premios salen de la semilla de la sala: da lo
+## mismo sortearlos al entrar que al terminar.
+func _place_exit_doors(boss: bool) -> void:
+	for door: RoomDoor in _exit_doors:
+		door.queue_free()
+	_exit_doors.clear()
+	if boss:
+		_exit_doors.append(_add_room_door(RoomKind.Type.BOSS, Vector3(0, 0, DOOR_Z), true))
+		return
 	var rewards: Array[int] = pick_distinct(config.reward_weights, 2, RunState.room_rng(&"doors"))
 	var extra: String = ""
-	if RunState.room_index >= config.rooms_per_scenario - 1:
-		extra = "\n" + config.scenario_names[RunState.scenario + 1].get_slice(" · ", 0)
-	_add_reward_door(rewards[0], Vector3(-DOOR_X, 0, DOOR_Z), extra)
-	_add_reward_door(rewards[1], Vector3(DOOR_X, 0, DOOR_Z), extra)
+	if RunState.room_index >= config.rooms_per_scenario - 1 and not _boss_is_next():
+		extra = "\n" + config.scenario_names[mini(RunState.scenario + 1, config.scenario_names.size() - 1)].get_slice(" · ", 0)
+	_exit_doors.append(_add_reward_door(rewards[0], Vector3(-DOOR_X, 0, DOOR_Z), extra, true))
+	_exit_doors.append(_add_reward_door(rewards[1], Vector3(DOOR_X, 0, DOOR_Z), extra, true))
+
+
+func _open_exit_doors(boss: bool) -> void:
+	if _exit_doors.size() != (1 if boss else 2):
+		_place_exit_doors(boss)
+	for door: RoomDoor in _exit_doors:
+		door.open_up()
+
+
+func _show_doors() -> void:
+	_doors_shown = true
+	_open_exit_doors(false)
 	if _riddle_solved:
 		_add_room_door(RoomKind.Type.PIPO_CABIN, Vector3(0, 0, DOOR_Z))
 	if _secret_found:
@@ -762,20 +791,24 @@ func roll_room_type(rng: RandomNumberGenerator) -> int:
 	return pick_distinct(weights, 1, rng)[0]
 
 
-func _add_reward_door(reward: int, at: Vector3, extra: String = "") -> void:
+func _add_reward_door(reward: int, at: Vector3, extra: String = "", closed: bool = false) -> RoomDoor:
 	var door := RoomDoor.new()
 	door.position = at
 	_room_root.add_child(door)
-	door.setup_reward(reward, extra)
+	door.setup_reward(reward, extra, closed)
 	door.chosen.connect(go_through)
+	comic_look.add_door(door)
+	return door
 
 
-func _add_room_door(type: int, at: Vector3) -> void:
+func _add_room_door(type: int, at: Vector3, closed: bool = false) -> RoomDoor:
 	var door := RoomDoor.new()
 	door.position = at
 	_room_root.add_child(door)
-	door.setup(type)
+	door.setup(type, "", closed)
 	door.chosen.connect(go_through)
+	comic_look.add_door(door)
+	return door
 
 
 ## Cruza la puerta: si es de premio, lo de adentro sale al azar. La de Desafío es de ida y vuelta.

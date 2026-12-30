@@ -149,3 +149,102 @@ func test_splits_a_model_with_several_trees() -> void:
 	for tree: AABB in trees:
 		assert_almost_eq(tree.end.y, 3.0, 0.01)
 		assert_almost_eq(tree.position.y, 0.15, 0.01)
+
+
+# --- Puertas ---
+
+func _doors() -> Array[RoomDoor]:
+	var result: Array[RoomDoor] = []
+	for child: Node in _run._room_root.get_children():
+		if child is RoomDoor and not child.is_queued_for_deletion():
+			result.append(child)
+	return result
+
+
+func test_exit_doors_wait_closed_and_light_up() -> void:
+	await _start(COMIC_START.SEED)
+	_run.comic_look.set_on(true)
+	var doors: Array[RoomDoor] = _doors()
+	assert_eq(doors.size(), 2)
+	# Los mismos premios que daba antes el sorteo del final, en el mismo lugar.
+	var rewards: Array[int] = _run.pick_distinct(_run.config.reward_weights, 2, RunState.room_rng(&"doors"))
+	assert_eq([doors[0].reward, doors[1].reward], rewards)
+	assert_eq([doors[0].position, doors[1].position], [Vector3(-7, 0, -12.5), Vector3(7, 0, -12.5)])
+	for door: RoomDoor in doors:
+		assert_false(door.is_open)
+		assert_true(door._comic.visible, "Cerrada, pero se ve")
+		assert_eq(door._comic.power, 0.0, "Apagada")
+		assert_false(door._labels.visible, "Sin cartel durante la pelea")
+
+	_run._show_doors()
+	await wait_physics_frames(2)
+	assert_false(doors[0]._ready_to_use, "Todavía se está prendiendo")
+	await wait_seconds(RoomDoor.OPEN_TIME + 0.2)
+	for door: RoomDoor in doors:
+		assert_true(door.is_open and door._ready_to_use)
+		assert_eq(door._comic.power, 1.0)
+		assert_eq(door.position.y, 0.0)
+
+
+func test_closed_door_cannot_be_used() -> void:
+	await _start(COMIC_START.SEED)
+	_run.comic_look.set_on(true)
+	var door: RoomDoor = _doors()[0]
+	_run.players[0].global_position = door.global_position + Vector3(0, 0, 1)
+	await wait_physics_frames(3)
+	assert_false(door._prompt.is_visible_in_tree())
+	assert_false(door._prompt.visible)
+
+
+## Con el aspecto actual es todo como siempre: nada a la vista hasta limpiar la sala.
+func test_doors_in_the_current_look() -> void:
+	await _start(COMIC_START.SEED)
+	var door: RoomDoor = _doors()[0]
+	assert_false(door._game_visual.visible)
+	assert_false(door._comic.visible)
+	_run._show_doors()
+	assert_true(door._game_visual.visible)
+	_run.comic_look.set_on(true)
+	assert_true(door._comic.visible)
+	assert_false(door._game_visual.visible)
+	_run.comic_look.set_on(false)
+	assert_false(door._comic.visible)
+	assert_true(door._game_visual.visible)
+
+
+func test_doors_have_no_collision() -> void:
+	await _start(COMIC_START.SEED)
+	_run.comic_look.set_on(true)
+	assert_true(_doors()[0].find_children("*", "CollisionObject3D", true, false).is_empty())
+
+
+func test_hidden_door_arrives_lit() -> void:
+	await _start(COMIC_START.SEED)
+	_run.comic_look.set_on(true)
+	var parts: int = _run.get_node("Occlusion")._parts.size()
+	var door: RoomDoor = _run._add_room_door(RoomKind.Type.TREASURE, Vector3.ZERO)
+	assert_true(door._comic.visible)
+	assert_gt(_run.get_node("Occlusion")._parts.size(), parts, "También se transparenta si tapa a alguien")
+	await wait_seconds(RoomDoor.OPEN_TIME + 0.2)
+	assert_eq(door._comic.power, 1.0)
+	assert_almost_eq(door._comic.position.y, 0.0, 0.001)
+
+
+func test_each_prize_has_its_color() -> void:
+	var style: DoorStyle = ComicDoor.STYLE
+	assert_ne(style.reward_color(RoomKind.Reward.GOLD), style.reward_color(RoomKind.Reward.ITEM))
+	assert_ne(style.reward_color(RoomKind.Reward.CHALLENGE), style.reward_color(RoomKind.Reward.ITEM))
+
+
+## La última sala del stage tiene una sola puerta: la del boss.
+func test_last_room_shows_only_the_boss_door() -> void:
+	await _start(COMIC_START.SEED)
+	RunState.scenario = _run.config.scenario_names.size() - 1
+	RunState.room_index = _run.config.rooms_per_scenario - 1
+	_run.build_room(RoomKind.Type.COMBAT)
+	await wait_physics_frames(2)
+	assert_eq(_doors().size(), 1)
+	_run._show_boss_door()
+	assert_eq(_doors().size(), 1, "Se abre esa, no aparece otra")
+	assert_eq(_doors()[0].room_type, RoomKind.Type.BOSS)
+	assert_true(_doors()[0].is_open)

@@ -658,7 +658,7 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Vasijas más apagadas:** con la luz cómica quedaban del naranja de los avisos de ataque.
 - **De noche y con lluvia** la luz cómica baja en la misma proporción que la del juego.
 - **Rendimiento** (`tools/benchmark.gd -- high piedras actual|comic`: 4 jugadores peleando solos contra una oleada entera de 11 enemigos, 1080p, RTX 4060): actual 166 a 173 fps, cómic 144 a 146. Los peores cuadros: 87 a 94 contra 79 a 90. En Medio y Bajo casi no cambia, así que lo que limita es el procesador.
-- **Falta para otras salas:** agua, barro, vados, cercos, ruinas, casas, carreta, huesos y utilería todavía no tienen versión cómica. En una sala que los tenga se verían con el aspecto actual. Tampoco las puertas ni el cofre.
+- **Falta para otras salas:** agua, barro, vados, cercos, ruinas, casas, carreta, huesos y utilería todavía no tienen versión cómica. En una sala que los tenga se verían con el aspecto actual. Tampoco el cofre (las puertas se hicieron después, ver abajo).
 
 ## 2026-12-29 — Efectos de golpe estilo Hades, empezando por el Maestro Uwey
 
@@ -687,3 +687,15 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Mismo daño y ritmo:** 20 s pegando sin parar dan el mismo daño y la misma cantidad de golpes que antes en los seis, incluidos la Furia, la Posesión y las tres armas del Croco.
 - **Error arreglado de paso:** el rayo que baja de la nave de Pipo no se veía nunca, porque el dibujo viejo no sabía apuntar para abajo.
 - **Rendimiento:** sin cambios fuera de la variación de la máquina (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060, con otros programas abiertos). Cómic: 120 a 125 fps antes y 115 a 122 ahora. Actual: 145 a 151 antes y 135 a 142 ahora. Peores cuadros: 64 a 81 antes y 62 a 73 ahora.
+
+## 2026-12-29 — Puertas en estilo cómic
+
+- **Solo se ven con el estilo cómic** (Piedras paradas, F5). En las demás salas, y con el aspecto actual, las puertas siguen igual: salen del piso al terminar. Capturas en `docs/capturas/2026-12-29_puertas/`.
+- **Qué son:** arco de piedra roto con enredadera, portal que gira y el premio flotando arriba. Todo por código (`scripts/rooms/comic/comic_door.gd` y `comic_door_meshes.gd`), sin assets nuevos. Colores, tamaños y tiempos en `data/visual/door_style.tres`.
+- **Cerradas desde el principio:** las dos puertas de salida están puestas durante la pelea, grises y quietas, con el ícono apagado. O sea que ahora se puede ver qué premios hay antes de terminar. Los premios son los mismos que salían antes con cada semilla.
+- **Se prenden cuando se pueden usar:** después de cobrar el premio de la sala, en el mismo momento en que antes salían del piso, y tardan lo mismo (0,7 s).
+- **Las que son sorpresa no se muestran cerradas** (Desafío, Tesoro escondido, Cabaña de Pipo): salen del piso ya prendiéndose, para no delatarlas.
+- **Colores:** oro dorado, con monedas; objeto plateado frío, con el rombo (como las cartas de "OBJETO"); Desafío frambuesa, con espadas y un rombo dorado; Tesoro dorado, con cofre; Cabaña crema; boss color hueso, con corona. Ninguno usa el naranja de los avisos, el violeta de la sombra ni el verde agua de la curación.
+- **Posición y colisión:** iguales. Las puertas nunca tuvieron colisión, y como ahora se ven durante la pelea, se nota que se puede caminar a través del arco. Queda así porque el pedido era no tocarla.
+- **Tapan como el resto del escenario:** si alguien o un aviso queda detrás, se transparenta el pilar, la curva, el portal o el ícono que tape. Los avisos se dibujan encima del portal.
+- **Rendimiento** (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060): cómic 156 fps, peores cuadros 103; actual 200 y 114. Son más altos que los de la medición anterior porque la máquina estaba más libre, así que no sirven para comparar entre sí.

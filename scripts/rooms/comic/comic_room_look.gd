@@ -22,6 +22,8 @@ var _sun: DirectionalLight3D
 var _occlusion: OcclusionHelper
 var _ground: GroundWithGrass
 var _walls: Array[StaticBody3D] = []
+## Puertas de la sala (RoomDoor). Sin tipo, porque la del Desafío se borra al usarla.
+var _doors: Array = []
 var _inside: Rect2
 var _comic_environment: Environment
 var _game_environment: Environment
@@ -66,6 +68,9 @@ func enter(room: Node3D, light: LightPreset, day: LightPreset) -> void:
 	var area := Rect2(-_ground.grass_area * 0.5, _ground.grass_area)
 	scenery.build(STYLE, _ground, _walls, pieces, _inside, area)
 	scenery.set_shown(false)
+	for child: Node in room.get_children():
+		if child is RoomDoor:
+			add_door(child)
 	_prepare_light(light, day)
 	set_shown(wanted)
 
@@ -77,6 +82,17 @@ func leave() -> void:
 	set_shown(false)
 	scenery.remove()
 	scenery = null
+	_doors.clear()
+
+
+## Le da el dibujo cómico a una puerta. También a las que aparecen con la sala empezada.
+func add_door(door: RoomDoor) -> void:
+	if scenery == null or door in _doors:
+		return
+	_doors.append(door)
+	# La lista de partes es la misma que ya usa OcclusionHelper.
+	scenery.parts.append_array(door.prepare_comic())
+	door.set_comic(shown)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -98,6 +114,9 @@ func set_shown(value: bool) -> void:
 	shown = value
 	scenery.set_shown(value)
 	actors.set_active(value)
+	for door: Variant in _doors:
+		if is_instance_valid(door):
+			(door as RoomDoor).set_comic(value)
 	var no_parts: Array[OccluderPart] = []
 	_occlusion.set_parts(scenery.parts if value else no_parts)
 	var stage: Node = get_parent()

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/comic/comic_leaves.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/materials/comic/comic_noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/leaf_dark = Color(0.17, 0.27, 0.2, 1)
+shader_parameter/leaf_mid = Color(0.25, 0.36, 0.23, 1)
+shader_parameter/leaf_light = Color(0.39, 0.47, 0.28, 1)
