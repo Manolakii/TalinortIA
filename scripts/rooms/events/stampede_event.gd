@@ -14,7 +14,8 @@ signal resolved(won: bool)
 const HALF_X := 23.6
 const HALF_Z := 15.6
 const LANE_MARGIN := 0.8
-const GRONK_COLOR := Color(0.42, 0.33, 0.24)
+## Más chicos que los de pelea: van en fila y no se tienen que encimar.
+const STAMPEDE_GRONK_SIZE := 0.72
 
 var _config: StageRoomsConfig
 var _rng: RandomNumberGenerator
@@ -172,29 +173,9 @@ func _trample(herd: Dictionary, from: Vector3, to: Vector3) -> void:
 func _build_gronks(direction: Vector3) -> Array:
 	var bodies: Array = []
 	for i: int in _config.stampede_herd_size:
-		var gronk := Node3D.new()
+		var gronk := GronkBody.create(STAMPEDE_GRONK_SIZE, DamageInfo.Team.ENEMIES)
 		add_child(gronk)
 		gronk.rotation.y = atan2(-direction.x, -direction.z)
-		var body := MeshInstance3D.new()
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.75
-		capsule.height = 2.4
-		body.mesh = capsule
-		body.rotation.x = PI * 0.5
-		body.position.y = 0.8
-		body.material_override = Fx.flat_material(GRONK_COLOR)
-		gronk.add_child(body)
-		for side: float in [-1.0, 1.0]:
-			var horn := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = 0.16
-			cone.height = 0.7
-			horn.mesh = cone
-			horn.position = Vector3(side * 0.45, 1.3, -1.0)
-			horn.rotation.x = -0.9
-			horn.material_override = Fx.flat_material(Color(0.92, 0.88, 0.8))
-			gronk.add_child(horn)
 		bodies.append(gronk)
 	return bodies
 

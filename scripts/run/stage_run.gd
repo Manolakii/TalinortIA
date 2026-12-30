@@ -59,7 +59,7 @@ var in_challenge: bool = false
 ## Variantes de esta sala (RoomVariants): espejada, de noche, con lluvia, otra tropa...
 var variants: Dictionary = {}
 var _main: Dictionary = {}
-## Estilo cómic (solo en las salas de config.comic_rooms, con F5).
+## Estilo cómic. F5 lo cambia por el aspecto anterior.
 var comic_look: ComicRoomLook
 var _light: LightPreset
 
@@ -309,16 +309,15 @@ func build_room(type: int) -> void:
 		show_banner(HINTS[type], 6.0)
 	elif RoomVariants.hint(variants) != "":
 		show_banner(RoomVariants.hint(variants), 5.0)
-	elif comic_look.scenery != null:
-		show_banner(ComicRoomLook.HINT, 6.0)
 	else:
 		show_banner("", 0.0)
 
 
 func _enter_comic_look() -> void:
-	for room: PackedScene in config.comic_rooms:
-		if room.resource_path == template.scene_file_path:
-			comic_look.enter(_room_root, _light, config.scenario_lights[0])
+	if not config.scenario_lights.is_empty():
+		comic_look.enter(_room_root, _light, config.scenario_lights[0],
+				ComicRoomLook.STYLE.palette_for(RunState.scenario, room_type == RoomKind.Type.BOSS),
+				_light in [config.night_light, config.rain_light])
 
 
 ## Noche o lluvia (variantes de sala): luz propia y lo que va arriba de la sala.

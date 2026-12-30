@@ -27,11 +27,7 @@ func setup(data: EnemyData) -> bool:
 	# Los modelos de glTF miran a +Z; el "adelante" de los enemigos es -Z (reportado por el grupo:
 	# caminaban en moonwalk y pegaban de espalda).
 	rotation.y = PI
-	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		if data.model_hide.has(String(mesh.name)):
-			mesh.visible = false
-			continue
-		_tint(mesh, data.model_tint)
+	materials = paint(model, data.model_tint, data.model_hide)
 	var top: float = _model_height(model)
 	if top > 0.01:
 		scale = Vector3.ONE * (data.body_height * data.model_scale / top)
@@ -39,6 +35,7 @@ func setup(data: EnemyData) -> bool:
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer
 		_attack_anim = data.anim_attack
+		make_loops(_anim)
 		_play("Idle")
 	return true
 
@@ -93,19 +90,43 @@ func _play(animation: String, speed: float = 1.0, restart: bool = false) -> void
 		_anim.seek(0.0, true)
 
 
-## Copia los materiales, los tiñe y les pone el contorno de los personajes.
-func _tint(mesh: MeshInstance3D, tint: Color) -> void:
-	if mesh.mesh == null:
-		return
-	for i: int in mesh.mesh.get_surface_count():
-		var original := mesh.get_active_material(i) as StandardMaterial3D
-		var copy: StandardMaterial3D = original.duplicate() if original != null else StandardMaterial3D.new()
-		copy.albedo_color = copy.albedo_color * tint
-		var outline := ShaderMaterial.new()
-		outline.shader = OUTLINE_SHADER
-		copy.next_pass = outline
-		mesh.set_surface_override_material(i, copy)
-		materials.append(copy)
+## Los modelos nuestros llegan de Blender sin repetición: quieto, caminar y correr se repiten.
+static func make_loops(player: AnimationPlayer) -> void:
+	for animation: String in ["Idle", "Walking_A", "Running_A"]:
+		if player.has_animation(animation):
+			player.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+
+
+## Copia los materiales, los tiñe y les pone el contorno de los personajes. Devuelve las copias, una por
+## superficie.
+static func paint(root: Node3D, tint: Color, hidden := PackedStringArray()) -> Array[StandardMaterial3D]:
+	var copies: Array[StandardMaterial3D] = []
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if hidden.has(String(mesh.name)):
+			mesh.visible = false
+			continue
+		if mesh.mesh == null:
+			continue
+		for i: int in mesh.mesh.get_surface_count():
+			var original := mesh.get_active_material(i) as StandardMaterial3D
+			var copy: StandardMaterial3D = original.duplicate() if original != null else StandardMaterial3D.new()
+			copy.albedo_color = copy.albedo_color * tint
+			if original != null:
+				copy.resource_name = original.resource_name
+			var outline := ShaderMaterial.new()
+			outline.shader = OUTLINE_SHADER
+			copy.next_pass = outline
+			mesh.set_surface_override_material(i, copy)
+			copies.append(copy)
+	return copies
+
+
+## Un material del modelo por su nombre en Blender (null si no está).
+func material_named(material_name: String) -> StandardMaterial3D:
+	for material: StandardMaterial3D in materials:
+		if material.resource_name == material_name:
+			return material
+	return null
 
 
 ## Alto del modelo (sin estar en el árbol): suma las transformaciones hasta la raíz.

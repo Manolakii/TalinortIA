@@ -205,6 +205,8 @@ func _on_interrupted() -> void:
 
 
 func _build_extras() -> void:
+	if has_model():
+		return
 	# El cuerpo base es una cápsula parada; el Gronk se ve como una bestia en cuatro patas.
 	var body := visual.get_child(0) as MeshInstance3D
 	body.rotation.x = PI * 0.5

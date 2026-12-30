@@ -5,7 +5,10 @@ extends StaticBody3D
 
 signal opened(by: PlayerCharacter)
 
-const WOOD := Color(0.42, 0.26, 0.14)
+const BASE: PackedScene = preload("res://assets/models/props/cofre_base.glb")
+const LID: PackedScene = preload("res://assets/models/props/cofre_tapa.glb")
+## Bisagra de la tapa en el modelo (tools/modelos/cofre.py).
+const HINGE := Vector3(0, 0.5, -0.35)
 const TRIM := Color(1.0, 0.78, 0.2)
 
 ## Si está cerrado con llave, no se puede abrir (por ejemplo, hasta terminar la sala).
@@ -33,43 +36,13 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position.y = 0.4
 	add_child(shape)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = WOOD
-	wood.roughness = 0.8
-	var trim := Fx.flat_material(TRIM, 0.6)
-	trim.metallic = 0.7
-	var base := MeshInstance3D.new()
-	var base_mesh := BoxMesh.new()
-	base_mesh.size = Vector3(1.0, 0.5, 0.65)
-	base.mesh = base_mesh
-	base.position.y = 0.25
-	base.material_override = wood
-	add_child(base)
-	var band := MeshInstance3D.new()
-	var band_mesh := BoxMesh.new()
-	band_mesh.size = Vector3(1.04, 0.08, 0.69)
-	band.mesh = band_mesh
-	band.position.y = 0.45
-	band.material_override = trim
-	add_child(band)
+	add_child(BASE.instantiate())
 	# La tapa gira sobre la bisagra de atrás.
 	_lid = Node3D.new()
-	_lid.position = Vector3(0, 0.5, -0.32)
+	_lid.position = HINGE
 	add_child(_lid)
-	var lid := MeshInstance3D.new()
-	var lid_mesh := BoxMesh.new()
-	lid_mesh.size = Vector3(1.0, 0.22, 0.65)
-	lid.mesh = lid_mesh
-	lid.position = Vector3(0, 0.11, 0.32)
-	lid.material_override = wood
-	_lid.add_child(lid)
-	var lock := MeshInstance3D.new()
-	var lock_mesh := BoxMesh.new()
-	lock_mesh.size = Vector3(0.16, 0.18, 0.06)
-	lock.mesh = lock_mesh
-	lock.position = Vector3(0, 0.05, 0.66)
-	lock.material_override = trim
-	_lid.add_child(lock)
+	_lid.add_child(LID.instantiate())
+	_shine_gold()
 	_glow = OmniLight3D.new()
 	_glow.light_color = TRIM
 	_glow.light_energy = 0.0
@@ -89,6 +62,15 @@ func _ready() -> void:
 	add_to_group(&"chests")
 	if is_mimic:
 		_build_clue()
+
+
+## La cerradura y los remaches brillan un poco: es una recompensa.
+func _shine_gold() -> void:
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		for i: int in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if material != null and material.resource_name == "Oro":
+				mesh.set_surface_override_material(i, Fx.flat_material(TRIM, 0.5))
 
 
 func _physics_process(_delta: float) -> void:
@@ -138,7 +120,7 @@ func _build_clue() -> void:
 			mesh.size = Vector3(0.1, 0.12, 0.04)
 			tooth.mesh = mesh
 			tooth.rotation.z = PI
-			tooth.position = Vector3(-0.3 + i * 0.2, -0.03, 0.67)
+			tooth.position = Vector3(-0.36 + i * 0.24, -0.03, 0.72)
 			tooth.material_override = Fx.flat_material(Color(0.95, 0.93, 0.85))
 			_lid.add_child(tooth)
 	else:

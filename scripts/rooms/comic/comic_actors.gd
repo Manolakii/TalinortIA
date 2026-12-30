@@ -1,7 +1,7 @@
 class_name ComicActors
 extends Node
-## Estilo cómic de lo que se mueve o aparece: jugadores, enemigos, vasijas y avisos de ataque. Les cambia el material a
-## los modelos y se lo devuelve al apagarse. No toca nada más.
+## Estilo cómic de lo que se mueve o aparece: jugadores, enemigos, vasijas, utilería de la sala y
+## avisos de ataque. Les cambia el material a los modelos y se lo devuelve al apagarse. No toca nada más.
 ##
 ## Los materiales originales siguen vivos y el juego los sigue usando (destello de golpe, brillos,
 ## cambios de color): de ahí se copia todo en cada cuadro.
@@ -11,7 +11,9 @@ const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline
 const GAME_OUTLINE: Shader = preload("res://assets/shaders/outline.gdshader")
 
 
-enum Kind { PLAYER, ENEMY, PROP }
+## PROP: vasijas. SCENERY: utilería y cosas de los eventos. SIGNAL: lo que brilla para avisar algo (el
+## oro, los símbolos), que conserva su color.
+enum Kind { PLAYER, ENEMY, PROP, SCENERY, SIGNAL }
 
 
 ## Un material del juego con su versión cómic y lo último que se le copió.
@@ -22,12 +24,16 @@ class ActorSkin:
 	var glow := Vector3.ZERO
 	var flash: float = 0.0
 	var albedo: Color
+	var kind: Kind
 
 
 var style: ComicStyle
 ## 1 de día, menos de noche.
 var light_level: float = 1.0
 var active: bool = false
+## De acá para adentro, la utilería también va con el estilo. Lo que ya dibuja ComicScenery, no.
+var room: Node
+var scenery: ComicScenery
 var _skins: Dictionary[StandardMaterial3D, ActorSkin] = {}
 ## Mallas y avisos cambiados (id -> true), para devolverles lo suyo. Por id, porque se van borrando.
 var _styled: Dictionary[int, bool] = {}
@@ -47,6 +53,9 @@ func set_active(value: bool) -> void:
 		for node: Node in get_tree().get_nodes_in_group(&"breakables"):
 			if node is Vase:
 				_style_vase(node)
+		if room != null:
+			for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
+				_style_scenery(mesh)
 	else:
 		get_tree().node_added.disconnect(_on_node_added)
 		_restore()
@@ -72,7 +81,7 @@ func _actors() -> Array[Combatant]:
 
 ## Los enemigos que van llegando aparecen ya con el estilo (al final del cuadro, con el modelo armado).
 func _on_node_added(node: Node) -> void:
-	if node is Combatant or node is Vase:
+	if node is Combatant or node is Vase or node is GronkBody or (node is MeshInstance3D and room != null and room.is_ancestor_of(node)):
 		_style_new.call_deferred(node.get_instance_id())
 
 
@@ -82,6 +91,10 @@ func _style_new(id: int) -> void:
 		return
 	if node is Vase:
 		_style_vase(node)
+	elif node is GronkBody:
+		_style_body(node, Kind.PLAYER if (node as GronkBody).team == DamageInfo.Team.PLAYERS else Kind.ENEMY)
+	elif node is MeshInstance3D:
+		_style_scenery(node)
 	else:
 		style_actor(node as Combatant)
 
@@ -91,12 +104,42 @@ func _style_vase(vase: Vase) -> void:
 		_style_surface(mesh, -1, mesh.material_override as StandardMaterial3D, Kind.PROP)
 
 
+## Utilería de la sala: todo lo que no es personaje, puerta, vasija ni parte del escenario.
+func _style_scenery(mesh: MeshInstance3D) -> void:
+	if mesh.mesh == null or _styled.has(mesh.get_instance_id()) or (scenery != null and scenery.owns(mesh)):
+		return
+	var above: Node = mesh.get_parent()
+	while above != null and above != room:
+		if above is Combatant or above is RoomDoor or above is Vase or above is GronkBody:
+			return
+		above = above.get_parent()
+	if mesh.material_override != null:
+		_style_scenery_surface(mesh, -1, mesh.material_override as StandardMaterial3D)
+		return
+	for i: int in mesh.mesh.get_surface_count():
+		_style_scenery_surface(mesh, i, mesh.get_active_material(i) as StandardMaterial3D)
+
+
+func _style_scenery_surface(mesh: MeshInstance3D, surface: int, current: StandardMaterial3D) -> void:
+	if current == null or current.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	var outline := current.next_pass as ShaderMaterial
+	if outline != null and outline.shader == GAME_OUTLINE:
+		# Con contorno es un personaje: Yole y los Birigbambenses.
+		_style_surface(mesh, surface, current, Kind.PLAYER)
+		return
+	_style_surface(mesh, surface, current, Kind.SIGNAL if current.emission_enabled else Kind.SCENERY)
+
+
 func style_actor(actor: Combatant) -> void:
 	var body: Node3D = actor.get("visual")
 	if body == null:
 		return
 	# La tortuga del Maestro también es de los jugadores.
-	var kind: Kind = Kind.PLAYER if actor.team == DamageInfo.Team.PLAYERS else Kind.ENEMY
+	_style_body(body, Kind.PLAYER if actor.team == DamageInfo.Team.PLAYERS else Kind.ENEMY)
+
+
+func _style_body(body: Node3D, kind: Kind) -> void:
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
@@ -114,7 +157,7 @@ func _style_surface(mesh: MeshInstance3D, surface: int, current: StandardMateria
 	if current == null or current.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return
 	var outline := current.next_pass as ShaderMaterial
-	if surface < 0 and kind != Kind.PROP and (outline == null or outline.shader != GAME_OUTLINE):
+	if surface < 0 and kind <= Kind.ENEMY and (outline == null or outline.shader != GAME_OUTLINE):
 		return
 	var skin: ActorSkin = _skins.get(current)
 	if skin == null:
@@ -122,6 +165,7 @@ func _style_surface(mesh: MeshInstance3D, surface: int, current: StandardMateria
 		skin.original = current
 		skin.comic = _make_material(current, kind)
 		skin.albedo = current.albedo_color
+		skin.kind = kind
 		_skins[current] = skin
 	skin.mesh = mesh
 	mesh.set_meta(_meta_key(surface), current)
@@ -142,7 +186,8 @@ func _set_material(mesh: MeshInstance3D, surface: int, material: Material) -> vo
 
 func _make_material(original: StandardMaterial3D, kind: Kind) -> ShaderMaterial:
 	var is_player: bool = kind == Kind.PLAYER
-	var saturation: float = [style.player_saturation, style.enemy_saturation, style.prop_saturation][kind]
+	var saturation: float = [style.player_saturation, style.enemy_saturation, style.prop_saturation,
+			style.scenery_saturation, 1.0][kind]
 	var material := ShaderMaterial.new()
 	material.shader = CHARACTER_SHADER
 	if original.albedo_texture != null:
@@ -150,17 +195,22 @@ func _make_material(original: StandardMaterial3D, kind: Kind) -> ShaderMaterial:
 	if original.emission_texture != null:
 		material.set_shader_parameter("glow_tex", original.emission_texture)
 	material.set_shader_parameter("albedo_color", original.albedo_color)
+	if original.uv1_triplanar:
+		# Los materiales de Deco proyectan su ruido desde el mundo: acá va el color liso.
+		material.set_shader_parameter("albedo_tex", null)
+		material.set_shader_parameter("albedo_color", ComicBaker.color_of(original))
 	material.set_shader_parameter("metal", original.metallic)
 	material.set_shader_parameter("painted", 1.0 if original.vertex_color_use_as_albedo else 0.0)
 	material.set_shader_parameter("shade_tint", style.shade_tint)
 	material.set_shader_parameter("softness", style.shade_softness)
-	material.set_shader_parameter("brightness", style.player_brightness if is_player else style.enemy_brightness)
+	material.set_shader_parameter("brightness", style.player_brightness if is_player
+			else (style.scenery_brightness if kind == Kind.SCENERY else style.enemy_brightness))
 	material.set_shader_parameter("saturation", saturation)
-	material.set_shader_parameter("rim", style.player_rim if is_player else style.enemy_rim)
+	material.set_shader_parameter("rim", style.player_rim if is_player else (style.enemy_rim if kind <= Kind.PROP else 0.0))
 	material.set_shader_parameter("darkest", style.darkest_tone)
 	material.set_shader_parameter("shade_floor", style.shade_floor)
 	material.set_shader_parameter("light_level", light_level)
-	if kind == Kind.PROP:
+	if kind >= Kind.PROP:
 		return material  # el contorno es solo de personajes y enemigos
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
@@ -193,9 +243,9 @@ func _copy_changes(skin: ActorSkin, peak: float, game_time: float) -> void:
 	var flash: float = 0.0
 	if original.emission_enabled:
 		var energy: float = original.emission_energy_multiplier
-		if original.emission != Color.WHITE:
+		if original.emission != Color.WHITE or skin.kind == Kind.SIGNAL:
 			var light: Color = original.emission.srgb_to_linear()
-			glow = Vector3(light.r, light.g, light.b) * energy
+			glow = Vector3(light.r, light.g, light.b) * energy * (style.signal_glow if skin.kind == Kind.SIGNAL else 1.0)
 		elif energy > 0.0:
 			# El blanco es el destello de golpe. El juego lo baja parejo desde `peak`, y de ahí sale
 			# cuánto tiempo pasó: acá se apaga antes y no tapa el color.

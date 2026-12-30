@@ -662,7 +662,8 @@ func _build_model() -> bool:
 		return false
 	_body_material = model.materials[0]
 	for material: StandardMaterial3D in model.materials:
-		if material != _body_material:
+		# Lo que brilla solo (los ojos de los Gronks) no se apaga con el destello.
+		if material != _body_material and not material.emission_enabled:
 			register_flash_material(material)
 	return true
 

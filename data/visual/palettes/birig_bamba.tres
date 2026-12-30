@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ComicPalette" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/comic_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+grass_deep = Color(0.262, 0.248, 0.268, 1)
+grass_mid = Color(0.28, 0.264, 0.284, 1)
+grass_high = Color(0.3, 0.283, 0.302, 1)
+grass_tip = Color(0.38, 0.4, 0.46, 1)
+grass_amount = 0.0
+flower_amount = 0.0
+dirt_deep = Color(0.275, 0.26, 0.278, 1)
+dirt_mid = Color(0.293, 0.277, 0.294, 1)
+dirt_high = Color(0.314, 0.296, 0.312, 1)
+dirt_bias = 0.05
+paving = 1.0
+slab_color = Color(0.325, 0.31, 0.325, 1)
+outside_shade = 0.08
+rock = Color(0.37, 0.35, 0.375, 1)
+rock_edge = Color(0.53, 0.51, 0.55, 1)
+wall = Color(0.335, 0.315, 0.34, 1)
+wall_edge = Color(0.5, 0.475, 0.52, 1)
+moss = Color(0.27, 0.255, 0.29, 1)
+moss_amount = 0.2
+piece_tint = Color(1.15, 1.1, 1.08, 1)
+piece_saturation = 0.9
+ambient_tint = Color(1.25, 1.0, 0.92, 1)

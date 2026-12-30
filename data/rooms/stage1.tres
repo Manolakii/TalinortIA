@@ -120,7 +120,6 @@ night_light = SubResource("light_night")
 rain_light = SubResource("light_rain")
 boss_scenario_name = "1-4 · Gronk Gigante"
 templates = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
-comic_rooms = Array[PackedScene]([ExtResource("hand4")])
 combat_rooms_1 = Array[PackedScene]([ExtResource("hand1"), ExtResource("hand2"), ExtResource("hand3"), ExtResource("hand4"), ExtResource("hand5"), ExtResource("hand6"), ExtResource("hand20"), ExtResource("hand21")])
 combat_rooms_2 = Array[PackedScene]([ExtResource("hand7"), ExtResource("hand8"), ExtResource("hand9"), ExtResource("hand10"), ExtResource("hand11"), ExtResource("hand12"), ExtResource("hand22"), ExtResource("hand23")])
 combat_rooms_3 = Array[PackedScene]([ExtResource("hand13"), ExtResource("hand14"), ExtResource("hand15"), ExtResource("hand16"), ExtResource("hand17"), ExtResource("hand18"), ExtResource("hand19"), ExtResource("hand24"), ExtResource("hand25")])

@@ -49,3 +49,7 @@ body_height = 2.2
 body_radius = 1.0
 body_color = Color(0.42, 0.37, 0.3, 1)
 id = &"gronk"
+model_path = "res://assets/models/characters/gronk/gronk.glb"
+model_scale = 0.95
+anim_attack = "Attack"
+model_tint = Color(0.8, 0.78, 0.76, 1)

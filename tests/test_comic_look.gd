@@ -1,6 +1,6 @@
 extends GutTest
-## Estilo cómic en una sala de la partida (2026-12-29): solo en Piedras paradas, se prende y se apaga
-## sin dejar rastros, y no toca las colisiones.
+## Estilo cómic de la partida (2026-12-29; desde el 2026-12-30, en todo el Stage 1 y Birig Bamba): se
+## prende y se apaga sin dejar rastros, y no toca las colisiones.
 
 const PIEDRAS := "res://scenes/rooms/hand/1_piedras.tscn"
 const COMIC_START := preload("res://scripts/visual_tests/comic_room_start.gd")
@@ -57,18 +57,98 @@ func test_shortcut_seed_starts_in_the_comic_room() -> void:
 	assert_false(_run.comic_look.shown, "Arranca con el aspecto actual")
 
 
-func test_other_rooms_do_not_have_it() -> void:
+## Todos los tipos de sala, repartidos en los tres escenarios, y el boss.
+func test_every_kind_of_room_has_it() -> void:
 	await _start(COMIC_START.SEED)
-	_run.comic_look.set_on(true)
-	_run._last_room_path = PIEDRAS
-	_run.build_room(RoomKind.Type.COMBAT)
-	await wait_physics_frames(2)
-	assert_ne(_run.template.scene_file_path, PIEDRAS)
-	assert_null(_run.comic_look.scenery)
-	assert_false(_run.comic_look.shown)
-	assert_true((_run.get_node("Ground") as Node3D).visible, "Se ve el piso de siempre")
-	assert_true((_run.get_node("Walls/North/Mesh") as Node3D).visible, "Y las paredes")
-	assert_true(_run.get_node("Occlusion")._parts.is_empty(), "Los tapados, como siempre")
+	var look: ComicRoomLook = _run.comic_look
+	for type: int in RoomKind.Type.values():
+		RunState.scenario = type % 3
+		look.set_on(false)
+		_run.build_room(type)
+		await wait_physics_frames(2)  # los eventos sacan rocas al empezar
+		var collisions: Array[String] = _collisions()
+		var game_look: Array = _look_of_room()
+		look.set_on(true)
+		await wait_physics_frames(2)
+		var room_name: String = RoomKind.Type.keys()[type]
+		assert_true(look.shown, room_name)
+		assert_eq(look.scenery.palette, ComicRoomLook.STYLE.palette_for(type % 3, type == RoomKind.Type.BOSS), room_name)
+		assert_false((_run.get_node("Walls/North/Mesh") as Node3D).visible, room_name)
+		assert_eq(_collisions(), collisions, "%s: los choques no cambian" % room_name)
+		look.set_on(false)
+		assert_eq(_look_of_room(), game_look, "%s: vuelve a verse como antes" % room_name)
+
+
+## Material y visibilidad de cada malla fija de la sala.
+func _look_of_room() -> Array:
+	var result: Array = []
+	for mesh: MeshInstance3D in _run._room_root.find_children("*", "MeshInstance3D", true, false):
+		var above: Node = mesh.get_parent()
+		while above != _run._room_root and not above is Combatant:
+			above = above.get_parent()
+		if not above is Combatant and not mesh in _run.comic_look.scenery._guests:
+			result.append([mesh.get_path(), mesh.visible, mesh.material_override])
+	return result
+
+
+## Las salas hechas a mano: agua, barro, vacío, puentes, casas.
+func test_hand_made_rooms_keep_their_collisions() -> void:
+	await _start(COMIC_START.SEED)
+	var look: ComicRoomLook = _run.comic_look
+	for file: String in ["1_arroyo", "2_puente", "2_torre", "3_barranco", "3_telaranas"]:
+		var room: Node3D = load("res://scenes/rooms/hand/%s.tscn" % file).instantiate()
+		_run._room_root.add_child(room)
+		look.set_on(false)
+		look.leave()
+		var collisions: Array[String] = _collisions()
+		look.enter(_run._room_root, null, null, ComicRoomLook.STYLE.palette_for(int(file.left(1)) - 1, false))
+		look.set_on(true)
+		await wait_physics_frames(2)
+		assert_eq(_collisions(), collisions, file)
+		for zone: Node in room.find_children("*", "RoomZone", true, false):
+			for mesh: Node in zone.find_children("*", "GeometryInstance3D", true, false):
+				if not mesh in look.scenery._guests:
+					assert_false((mesh as Node3D).visible, "%s: %s ya tiene su dibujo cómico" % [file, mesh.name])
+		look.set_on(false)
+		look.leave()
+		room.free()
+
+
+func test_each_place_has_its_palette() -> void:
+	var style: ComicStyle = ComicRoomLook.STYLE
+	var seen: Array[ComicPalette] = [style.palette_for(0, false), style.palette_for(1, false), style.palette_for(2, false),
+			style.palette_for(2, true)]
+	for i: int in seen.size():
+		assert_eq(seen.find(seen[i]), i, "Una distinta por lugar")
+
+
+func test_birig_bamba() -> void:
+	RunState.run_log.save_enabled = false
+	RunState.start_run(COMIC_START.SEED)
+	RunState.run_log.save_enabled = false
+	ComicRoomLook.wanted = true
+	_run = load("res://scenes/hub/birig_bamba.tscn").instantiate()
+	add_child(_run)
+	await wait_physics_frames(3)
+	var look: ComicRoomLook = _run.comic_look
+	assert_true(look.shown)
+	assert_false(_run._game_floor.visible)
+	assert_true(_run._ship.is_inside_tree(), "La nave se sigue pudiendo usar")
+	look.set_on(false)
+	assert_true(_run._game_floor.visible)
+
+
+## El Gronk, el Gigante y el mímico tienen modelo: no quedan formas simples.
+func test_beasts_have_models() -> void:
+	await _start(COMIC_START.SEED)
+	for file: String in ["gronk", "gronk_gigante", "mimic"]:
+		var beast: Enemy = load("res://scenes/enemies/%s.tscn" % file).instantiate()
+		_run._room_root.add_child(beast)
+		await wait_physics_frames(2)
+		var imported: Array = beast.visual.find_children("*", "MeshInstance3D", true, false).filter(
+				func(m: MeshInstance3D) -> bool: return m.mesh is ArrayMesh and m.is_visible_in_tree())
+		assert_gt(imported.size(), 0, file)
+		beast.queue_free()
 
 
 func test_toggle_leaves_everything_as_it_was() -> void:
@@ -120,7 +200,7 @@ func test_coming_back_from_a_challenge_keeps_the_style() -> void:
 	_run._room_root.add_child(door)
 	door.setup_reward(RoomKind.Reward.CHALLENGE, "")
 	await _run.enter_challenge(door)
-	assert_false(_run.comic_look.shown, "El desafío se ve como siempre")
+	assert_true(_run.comic_look.shown, "El desafío también")
 	await _run.return_from_challenge()
 	assert_eq(_run.template.scene_file_path, PIEDRAS)
 	assert_true(_run.comic_look.shown, "Al volver sigue en cómic")

@@ -7,11 +7,12 @@ extends SceneTree
 ##   Godot_v4.7.2-stable_win64_console.exe --path . -s tools/benchmark.gd
 ##   ... -s tools/benchmark.gd -- high          (un solo preset)
 ##   ... -s tools/benchmark.gd -- high boss      (un preset y una sala)
-##   ... -s tools/benchmark.gd -- high piedras comic   (la sala de prueba cómic, con ese estilo)
+##   ... -s tools/benchmark.gd -- high piedras,boss actual   (varias salas, con el aspecto anterior)
+##   ... -s tools/benchmark.gd -- high 3_telaranas          (una sala hecha a mano, por su archivo)
 ## Salas: combate, aguante, estampida, boss. Al terminar deja el preset que tenían elegido.
 ## "piedras" (2026-12-29) es la sala Piedras paradas con la oleada común más grande, entera, y los 4
-## jugadores peleando solos: nadie muere, así la cantidad de enemigos no cambia. Último dato: actual o
-## comic. Solo corre si se la pide.
+## jugadores peleando solos: nadie muere, así la cantidad de enemigos no cambia. Las hechas a mano se
+## miden igual. Solo corren si se las pide. Último dato: comic (lo normal) o actual.
 
 const ROOMS: Dictionary = {"combate": 0, "aguante": 10, "estampida": 8, "boss": 9}
 const PRESETS: Array[StringName] = [&"low", &"medium", &"high"]
@@ -39,9 +40,9 @@ func _initialize() -> void:
 		presets = [StringName(args[0])]
 	var rooms: Array = ROOMS.keys()
 	if args.size() > 1:
-		rooms = [args[1]]
-	var fixed: bool = rooms == [FIXED_ROOM]
-	var comic: bool = args.size() > 2 and args[2] == "comic"
+		rooms = Array(args[1].split(","))
+	var fighting: bool = rooms.any(_is_fixed)
+	var comic: bool = args.size() < 3 or args[2] == "comic"
 	var settings: Node = root.get_node("GameSettings")
 	var original_preset: StringName = settings.current_preset_id
 	# Sin sincronía vertical, para ver el margen real (no el tope de refresco del monitor).
@@ -56,7 +57,7 @@ func _initialize() -> void:
 		pm.join(false, 70 + i)
 	var input_script: GDScript = load("res://tools/benchmark_input.gd")
 	for slot: Variant in pm.active_slots():
-		if fixed:
+		if fighting:
 			slot.input = load("res://scripts/visual_tests/fight_bot_input.gd").new(70 + slot.index,
 					FIGHT_DISTANCE[slot.index])
 		else:
@@ -64,22 +65,21 @@ func _initialize() -> void:
 		slot.character = balance.get_character(CHARACTERS[slot.index])
 	pm.joining_open = false
 	var rs: Node = root.get_node("RunState")
-	rs.start_run(FIXED_SEED if fixed else 1234)
+	rs.start_run(FIXED_SEED if fighting else 1234)
 	rs.run_log.save_enabled = false
 	_run = load("res://scenes/run/stage_run.tscn").instantiate()
 	root.add_child(_run)
-	if fixed:
+	if fighting:
 		for slot: Variant in pm.active_slots():
 			slot.input.player = _run.players[slot.index]
-	if comic:
-		_run.comic_look.set_on(true)
+	_run.comic_look.set_on(comic)
 	await _wait(1.0)
 	print("Benchmark: 4 jugadores (%s), ventana %s, %s" % [", ".join(CHARACTERS), root.size,
 			RenderingServer.get_video_adapter_name()])
 	for preset: StringName in presets:
 		settings.set_quality(preset)
 		for room_name: Variant in rooms:
-			await _measure(String(preset), String(room_name), ROOMS.get(room_name, 0), fixed)
+			await _measure(String(preset), String(room_name), ROOMS.get(room_name, 0), _is_fixed(room_name))
 	settings.set_quality(original_preset)
 	DisplayServer.window_set_vsync_mode(original_vsync)
 	print("\nResultados (objetivo: 60 fps; '1% bajo' = los peores cuadros, lo que se siente como tirones)")
@@ -89,10 +89,20 @@ func _initialize() -> void:
 	quit()
 
 
+func _is_fixed(room_name: String) -> bool:
+	return not ROOMS.has(room_name)
+
+
 func _measure(preset: String, room_name: String, type: int, fixed: bool) -> void:
 	_run._transitioning = false
 	_run._failed = false
 	_run._last_room_path = ""
+	if fixed and room_name != FIXED_ROOM:
+		var one: Array[PackedScene] = [load("res://scenes/rooms/hand/%s.tscn" % room_name)]
+		var scenario: int = int(room_name.left(1))
+		root.get_node("RunState").scenario = scenario - 1
+		_run.config = _run.config.duplicate()
+		_run.config.set("combat_rooms_%d" % scenario, one)
 	_run.build_room(type)
 	if fixed:
 		print("Sala: %s" % _run.template.template_name)

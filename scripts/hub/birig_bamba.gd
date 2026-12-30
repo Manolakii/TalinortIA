@@ -2,7 +2,8 @@ extends "res://scripts/rooms/test_room.gd"
 ## Birig Bamba (GDD, LORE): el asteroide-estación con luces de neón y el Salón Beláustegui en el
 ## medio. Acá no se pelea (Pacto del Bombo). Está Yole Sajor con su mercado (negro), la fuente
 ## que cura una vez por visita, NPCs para charlar y la nave a Talinorthland.
-## Por ahora todo es placeholder (formas simples), con la luz de neón ya puesta.
+## Los Birigbambenses todavía son placeholder (cápsulas). Lo demás se arma con formas simples, que el
+## estilo cómic talla solo (2026-12-30): cada cosa va en su grupo, `_group`. F5 cambia de aspecto.
 
 const STAGE_SCENE := "res://scenes/run/stage_run.tscn"
 const NEON_PINK := Color(1.0, 0.25, 0.7)
@@ -12,6 +13,10 @@ const WOOD := Color(0.36, 0.24, 0.15)
 const ENTRY_SPOTS: Array[Vector3] = [Vector3(-1.5, 0, 9.5), Vector3(1.5, 0, 9.5),
 		Vector3(-1.5, 0, 11.5), Vector3(1.5, 0, 11.5)]
 const BEAT := 0.6
+## Luz y colores del asteroide en estilo cómic.
+const COMIC_LIGHT: LightPreset = preload("res://data/visual/birig_bamba_light.tres")
+const COMIC_PALETTE: ComicPalette = preload("res://data/visual/palettes/birig_bamba.tres")
+const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
 const YOLE_SCENE: PackedScene = preload("res://scenes/hub/yole_sajor.tscn")
 
 var _result_screen: CanvasLayer
@@ -19,6 +24,11 @@ var _beat_nodes: Array[Node3D] = []
 var _beat_timer: float = 0.0
 var _ship: HubInteractable
 var _yole: YoleSajor
+var comic_look: ComicRoomLook
+## Todo lo que se arma acá, y el grupo donde va lo que se está armando.
+var _decor: Node3D
+var _into: Node3D
+var _game_floor: MeshInstance3D
 
 
 func _ready() -> void:
@@ -47,6 +57,10 @@ func _ready() -> void:
 	_camera.snap_to_targets()
 	_result_screen = RESULT_SCENE.instantiate()
 	add_child(_result_screen)
+	_decor = Node3D.new()
+	_decor.name = "Decor"
+	add_child(_decor)
+	_into = _decor
 	_build_floor()
 	_build_salon()
 	_build_market()
@@ -55,6 +69,7 @@ func _ready() -> void:
 	_build_ship()
 	_build_mcoinia_booth()
 	_build_achievements_board()
+	_enter_comic_look()
 	Sound.music("birig_bamba")
 	Fx.prewarm(_camera_focus_node())
 
@@ -134,7 +149,23 @@ func _use_ship(_by: PlayerCharacter) -> void:
 			"El Stage 2 (Planeta Uwey) llega después del MVP. ¡Talinorthland, donde la supervivencia es un éxito!")
 
 
-# --- Armado (placeholder con neón) ---
+# --- Armado ---
+
+func _enter_comic_look() -> void:
+	comic_look = ComicRoomLook.new()
+	add_child(comic_look)
+	comic_look.setup(self)
+	comic_look.enter(_decor, COMIC_LIGHT, Balance.stage_rooms(0).scenario_lights[0], COMIC_PALETTE, true)
+	comic_look.scenery.hide_in_comic(_game_floor)
+
+
+## Lo que se arme de acá en más va junto: en estilo cómic es una sola pieza tallada.
+func _group(group_name: String) -> void:
+	_into = Node3D.new()
+	_into.name = group_name
+	_into.add_to_group(ComicScenery.CARVED_GROUP)
+	_decor.add_child(_into)
+
 
 func _set_night() -> void:
 	var env: Environment = _environment.environment.duplicate()
@@ -159,23 +190,34 @@ func _set_night() -> void:
 
 
 func _build_floor() -> void:
-	_box(Vector3(50, 0.1, 34), Vector3(0, -0.04, 0), Fx.flat_material(Color(0.27, 0.25, 0.31)))
+	_game_floor = _box(Vector3(50, 0.1, 34), Vector3(0, -0.04, 0), Fx.flat_material(Color(0.27, 0.25, 0.31)))
 	# Tiras de neón en el piso.
 	for z: float in [-14.0, 14.0]:
-		_box(Vector3(46, 0.05, 0.12), Vector3(0, 0.03, z), Fx.flat_material(NEON_CYAN, 3.0))
+		_box(Vector3(46, 0.05, 0.12), Vector3(0, 0.03, z), Fx.flat_material(NEON_CYAN, 3.0), self)
 	for x: float in [-22.5, 22.5]:
-		_box(Vector3(0.12, 0.05, 28), Vector3(x, 0.03, 0), Fx.flat_material(NEON_PINK, 3.0))
+		_box(Vector3(0.12, 0.05, 28), Vector3(x, 0.03, 0), Fx.flat_material(NEON_PINK, 3.0), self)
 	for spot: Vector3 in [Vector3(-18, 3, 12), Vector3(18, 3, 12), Vector3(-18, 3, -12), Vector3(18, 3, -12)]:
 		_light(spot, NEON_BLUE, 2.5, 12.0)
 
 
 func _build_salon() -> void:
 	var wood := Fx.flat_material(WOOD)
-	_box(Vector3(20, 0.06, 9), Vector3(0, 0.0, -7.5), Fx.flat_material(Color(0.3, 0.2, 0.13)))
+	# Piso de tablones, no todos del mismo tono.
+	_group("Planks")
+	for i: int in 12:
+		var board := Color(0.3, 0.2, 0.13).lightened(0.05 * ((i * 5) % 3))
+		_box(Vector3(20, 0.06, 0.72), Vector3(0, 0.0, -11.62 + i * 0.75), Fx.flat_material(board))
+	_into = _decor
 	_wall(Vector3(20, 3.0, 0.5), Vector3(0, 1.5, -12))
 	_wall(Vector3(0.5, 3.0, 9), Vector3(-10, 1.5, -7.5))
 	_wall(Vector3(0.5, 3.0, 9), Vector3(10, 1.5, -7.5))
+	# Tubo de neón arriba de las paredes del Salón.
+	var tube := Fx.flat_material(NEON_PINK, 3.0)
+	_box(Vector3(20, 0.1, 0.1), Vector3(0, 3.08, -11.7), tube, self)
+	for x: float in [-9.75, 9.75]:
+		_box(Vector3(0.1, 0.1, 9), Vector3(x, 3.08, -7.5), tube, self)
 	# Barra y barman.
+	_group("Bar")
 	var bar := _box(Vector3(12, 1.1, 1.0), Vector3(0, 0.55, -9.8), wood)
 	_solid(bar, Vector3(12, 1.1, 1.0))
 	_npc(Vector3(0, 0, -10.9), Color(0.75, 0.55, 0.35), "barman", "Hablar con Pocho (E / X)")
@@ -184,8 +226,10 @@ func _build_salon() -> void:
 			Color(0.8, 0.7, 0.4), Color(0.6, 0.5, 0.45)]
 	var i: int = 0
 	for table: Vector3 in [Vector3(-6, 0, -6), Vector3(-2, 0, -7.2), Vector3(3, 0, -6), Vector3(7, 0, -7)]:
+		_group("Table")
 		var top := _box(Vector3(1.6, 0.1, 1.6), table + Vector3(0, 0.8, 0), wood)
 		_solid(top, Vector3(1.6, 0.9, 1.6))
+		_box(Vector3(0.3, 0.75, 0.3), table + Vector3(0, 0.38, 0), wood)
 		for side: float in [-1.0, 1.0]:
 			var guest := _capsule(table + Vector3(side * 1.1, 0, 0.3), colors[i % colors.size()], 0.35, 1.3)
 			_beat_nodes.append(guest)
@@ -203,6 +247,7 @@ func _build_salon() -> void:
 
 func _build_market() -> void:
 	var center := Vector3(-16, 0, -4)
+	_group("Market")
 	var cloth := Fx.flat_material(Color(0.35, 0.15, 0.4))
 	# Lona atrás del puesto (un techo taparía a Yole desde la cámara de arriba).
 	_box(Vector3(5.5, 2.6, 0.08), center + Vector3(0, 1.6, -1.7), cloth)
@@ -220,7 +265,7 @@ func _build_market() -> void:
 	_yole = YOLE_SCENE.instantiate()
 	_yole.position = center + Vector3(0, 0, -0.3)
 	_yole.rotation.y = PI
-	add_child(_yole)
+	_decor.add_child(_yole)
 	var spot := HubInteractable.new()
 	spot.position = center + Vector3(0, 0, 1.0)
 	add_child(spot)
@@ -236,6 +281,7 @@ func _build_market() -> void:
 
 func _build_fountain() -> void:
 	var center := Vector3(15, 0, -4)
+	_group("Fountain")
 	var stone: Material = preload("res://assets/materials/rock_material.tres")
 	var basin := MeshInstance3D.new()
 	var ring := CylinderMesh.new()
@@ -245,7 +291,7 @@ func _build_fountain() -> void:
 	ring.material = stone
 	basin.mesh = ring
 	basin.position = center + Vector3(0, 0.35, 0)
-	add_child(basin)
+	_into.add_child(basin)
 	_solid(basin, Vector3(4.2, 0.7, 4.2))
 	var water := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -255,7 +301,7 @@ func _build_fountain() -> void:
 	water.mesh = disc
 	water.position = center + Vector3(0, 0.72, 0)
 	water.material_override = Fx.flat_material(HealMushroom.CAP_COLOR, 1.8)
-	add_child(water)
+	_into.add_child(water)
 	_beat_nodes.append(water)
 	_box(Vector3(0.4, 1.8, 0.4), center + Vector3(0, 0.9, 0), stone)
 	_light(center + Vector3(0, 2.0, 0), HealMushroom.CAP_COLOR, 2.0, 7.0)
@@ -268,18 +314,33 @@ func _build_fountain() -> void:
 
 func _build_drum() -> void:
 	var center := Vector3(13, 0, 7)
+	_group("Drum")
 	var drum := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 1.6
 	cylinder.bottom_radius = 1.6
 	cylinder.height = 1.6
 	drum.mesh = cylinder
-	drum.position = center + Vector3(0, 0.8, 0)
 	drum.material_override = Fx.flat_material(Color(0.6, 0.2, 0.25))
-	add_child(drum)
-	_solid(drum, Vector3(3.2, 1.6, 3.2))
-	drum.set_meta(&"base_scale", Vector3.ONE)
-	_beat_nodes.append(drum)
+	# El que late es el nodo de afuera, con todo adentro.
+	var beating := Node3D.new()
+	beating.position = center + Vector3(0, 0.8, 0)
+	beating.set_meta(&"base_scale", Vector3.ONE)
+	_into.add_child(beating)
+	beating.add_child(drum)
+	_solid(beating, Vector3(3.2, 1.6, 3.2))
+	_beat_nodes.append(beating)
+	# Parche claro y aros: laten con el tambor.
+	for ring: Array in [[1.5, 0.06, 0.82, Color(0.82, 0.74, 0.6)], [1.68, 0.16, 0.68, WOOD], [1.68, 0.16, -0.66, WOOD]]:
+		var hoop := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = ring[0]
+		disc.bottom_radius = ring[0]
+		disc.height = ring[1]
+		hoop.mesh = disc
+		hoop.position.y = ring[2]
+		hoop.material_override = Fx.flat_material(ring[3])
+		beating.add_child(hoop)
 	var label := _label("El Bombo", 54, NEON_PINK)
 	label.position = center + Vector3(0, 2.6, 0)
 	add_child(label)
@@ -287,6 +348,7 @@ func _build_drum() -> void:
 
 func _build_ship() -> void:
 	var center := Vector3(-16, 0, 9)
+	_group("Ship")
 	var hull := MeshInstance3D.new()
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 1.1
@@ -295,10 +357,19 @@ func _build_ship() -> void:
 	hull.rotation.z = PI * 0.5
 	hull.position = center + Vector3(0, 1.3, 0)
 	hull.material_override = Fx.flat_material(Color(0.6, 0.62, 0.7))
-	add_child(hull)
+	_into.add_child(hull)
 	_solid(hull, Vector3(5.0, 2.2, 2.2))
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(1.6, 0.12, 1.2), center + Vector3(-1.2, 1.3, side * 1.3), Fx.flat_material(Color(0.45, 0.47, 0.55)))
+	# Cabina, trompa, franja, tobera y aleta.
+	var dark := Fx.flat_material(Color(0.2, 0.24, 0.34))
+	var red := Fx.flat_material(Color(0.55, 0.22, 0.24))
+	var metal := Fx.flat_material(Color(0.36, 0.37, 0.43))
+	_ball(Vector3(1.0, 0.75, 0.8), center + Vector3(0.9, 2.05, 0), dark)
+	_ball(Vector3(0.55, 0.85, 0.85), center + Vector3(2.15, 1.3, 0), red)
+	_tube(1.14, 0.35, center + Vector3(-0.2, 1.3, 0), red)
+	_tube(0.75, 0.7, center + Vector3(-2.6, 1.3, 0), metal)
+	_box(Vector3(1.1, 0.9, 0.16), center + Vector3(-1.9, 2.6, 0), red)
 	_light(center + Vector3(2.6, 1.3, 0), NEON_CYAN, 2.0, 5.0)
 	var label := _label("Nave a Talinorthland", 54, Color.WHITE)
 	label.position = center + Vector3(0, 3.6, 0)
@@ -324,6 +395,7 @@ func _npc(at: Vector3, color: Color, npc_id: String, prompt_text: String) -> voi
 ## Puesto de McoinIA (GDD: las mejoras permanentes se compran con McoinIA).
 func _build_mcoinia_booth() -> void:
 	var center := Vector3(16, 0, 9)
+	_group("Booth")
 	var counter := _box(Vector3(3.0, 1.1, 1.0), center + Vector3(0, 0.55, 0), Fx.flat_material(Color(0.2, 0.22, 0.3)))
 	_solid(counter, Vector3(3.0, 1.1, 1.0))
 	_box(Vector3(3.2, 0.12, 1.2), center + Vector3(0, 1.15, 0), Fx.flat_material(Color(1.0, 0.82, 0.3), 1.5))
@@ -346,6 +418,7 @@ func _build_mcoinia_booth() -> void:
 ## Cartelera de logros (pedido del grupo): un pizarrón al lado de la entrada.
 func _build_achievements_board() -> void:
 	var center := Vector3(-8, 0, 10.5)
+	_group("Board")
 	var board := _box(Vector3(3.2, 2.0, 0.15), center + Vector3(0, 1.6, -0.4), Fx.flat_material(WOOD.darkened(0.2)))
 	_solid(board, Vector3(3.2, 2.0, 0.4))
 	for x: float in [-1.3, 1.3]:
@@ -370,19 +443,52 @@ func _build_achievements_board() -> void:
 
 # --- Ayudas para armar formas ---
 
-func _box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+## `parent`: el neón va directo en la escena, para que conserve su brillo en los dos aspectos.
+func _box(size: Vector3, at: Vector3, material: Material, parent: Node3D = null) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	node.mesh = mesh
 	node.position = at
 	node.material_override = material
-	add_child(node)
+	(parent if parent != null else _into).add_child(node)
 	return node
 
 
+## Bola estirada.
+func _ball(radii: Vector3, at: Vector3, material: Material) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	node.mesh = mesh
+	node.scale = radii
+	node.position = at
+	node.material_override = material
+	_into.add_child(node)
+
+
+## Cilindro acostado a lo largo de x.
+func _tube(radius: float, length: float, at: Vector3, material: Material) -> void:
+	var node := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = length
+	node.mesh = mesh
+	node.rotation.z = PI * 0.5
+	node.position = at
+	node.material_override = material
+	_into.add_child(node)
+
+
 func _wall(size: Vector3, at: Vector3) -> void:
+	# Cada pared en su propio nodo: el estilo cómic la arma con bloques.
+	_into = Node3D.new()
+	_into.name = "Wall"
+	_decor.add_child(_into)
 	var wall := _box(size, at, preload("res://assets/materials/rock_material.tres"))
+	_into = _decor
 	_solid(wall, size)
 
 
@@ -400,7 +506,7 @@ func _solid(node: Node3D, size: Vector3) -> void:
 
 
 func _capsule(at: Vector3, color: Color, radius: float, height: float) -> MeshInstance3D:
-	return _capsule_at(self, at, color, radius, height)
+	return _capsule_at(_decor, at, color, radius, height)
 
 
 func _capsule_at(parent: Node3D, at: Vector3, color: Color, radius: float, height: float) -> MeshInstance3D:
@@ -410,7 +516,12 @@ func _capsule_at(parent: Node3D, at: Vector3, color: Color, radius: float, heigh
 	capsule.height = height
 	node.mesh = capsule
 	node.position = at + Vector3(0, height * 0.5, 0)
-	node.material_override = Fx.flat_material(color)
+	var material: StandardMaterial3D = Fx.flat_material(color)
+	# Son personajes: llevan contorno.
+	var outline := ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	material.next_pass = outline
+	node.material_override = material
 	node.set_meta(&"base_scale", Vector3.ONE)
 	parent.add_child(node)
 	return node

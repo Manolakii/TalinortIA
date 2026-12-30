@@ -4,7 +4,8 @@ extends TalinorteanoCegado
 ## elegir mal, sale ENORME y es un problema. Muerde rápido y con mucho alcance (con el aviso
 ## naranja de siempre) y, si te alejás, escupe un abanico de monedas truchas y dientes.
 
-const WOOD := Color(0.36, 0.24, 0.15)
+const BASE: PackedScene = preload("res://assets/models/props/mimico_base.glb")
+const LID: PackedScene = preload("res://assets/models/props/mimico_tapa.glb")
 ## Tamaño del cofre (el original medía 1 m de ancho).
 const SIZE := 2.0
 ## Aviso del escupitajo (lo multiplica la dificultad, como todos los avisos).
@@ -98,41 +99,21 @@ func _build_body() -> void:
 	collision.shape = shape
 	collision.position.y = 0.45 * SIZE
 	add_child(collision)
-	var body := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.0, 0.5, 0.7) * SIZE
-	body.mesh = mesh
-	body.position.y = 0.25 * SIZE
-	_body_material = _make_material(WOOD)
-	body.material_override = _body_material
-	visual.add_child(body)
+	# El mismo cofre de siempre, con dientes, lengua y ojos. Los modelos miran a +Z y el frente es -Z.
+	var chest := Node3D.new()
+	chest.rotation.y = PI
+	chest.scale = Vector3.ONE * SIZE
+	visual.add_child(chest)
+	chest.add_child(BASE.instantiate())
 	_lid = Node3D.new()
-	_lid.position = Vector3(0, 0.5, 0.35) * SIZE
-	visual.add_child(_lid)
-	var lid := MeshInstance3D.new()
-	var lid_mesh := BoxMesh.new()
-	lid_mesh.size = Vector3(1.0, 0.22, 0.7) * SIZE
-	lid.mesh = lid_mesh
-	lid.position = Vector3(0, 0.11, -0.35) * SIZE
-	lid.material_override = _body_material
-	_lid.add_child(lid)
-	# Dientes y lengua.
-	for i: int in 7:
-		var tooth := MeshInstance3D.new()
-		var prism := PrismMesh.new()
-		prism.size = Vector3(0.12, 0.18, 0.06) * SIZE
-		tooth.mesh = prism
-		tooth.rotation.z = PI
-		tooth.position = Vector3(-0.42 + i * 0.14, -0.06, -0.66) * SIZE
-		tooth.material_override = _make_material(Color(0.92, 0.9, 0.82), false)
-		_lid.add_child(tooth)
-	var tongue := MeshInstance3D.new()
-	var tongue_mesh := BoxMesh.new()
-	tongue_mesh.size = Vector3(0.3, 0.05, 0.5) * SIZE
-	tongue.mesh = tongue_mesh
-	tongue.position = Vector3(0, 0.52, -0.25) * SIZE
-	tongue.material_override = _make_material(Color(0.6, 0.25, 0.3), false)
-	visual.add_child(tongue)
+	_lid.position = Chest.HINGE
+	chest.add_child(_lid)
+	_lid.add_child(LID.instantiate())
+	for material: StandardMaterial3D in EnemyModel.paint(chest, Color.WHITE):
+		if _body_material == null:
+			_body_material = material
+		elif not material.emission_enabled:
+			register_flash_material(material)
 	# La boca abierta, con hambre.
 	_lid.rotation.x = -0.5
 

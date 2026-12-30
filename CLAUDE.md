@@ -8,7 +8,7 @@ Roguelike de acción 3D en Godot, cooperativo local de 1 a 4 jugadores, hecho po
 2. `docs/KITS_MVP.md`: kits de los 4 personajes de la primera versión, con daño por golpe.
 3. `docs/PLAN_MVP.md`: fases del MVP y qué tiene que funcionar al final de cada una.
 4. `docs/LORE.md`: resumen del lore, para nombres, textos y tono.
-5. `docs/referencias/`: imágenes de referencia de estilo (usamos la opción **B, semirrealista**).
+5. `docs/referencias/`: imágenes de referencia. Las de estilo A/B son de antes: desde el 2026-12-30 el estilo es **cómic** (ver `docs/capturas/2026-12-30_fase2/`).
 
 Reglas:
 - **No inventes diseño.** Si algo no está en los docs, preguntá antes de decidir. Si tenés que asumir algo para seguir, dejalo anotado en `docs/DECISIONES.md` con la fecha.
@@ -52,13 +52,13 @@ Reglas:
 
 ## Estilo visual (decidido)
 
-- **Estilizado semirrealista** (referencias: Ravenswatch, Torchlight, V Rising, Diablo III). Ver `docs/referencias/`.
+- **Cómic** (referencias: Hades, Gunfire Reborn, Risk of Rain 2; GDD, Estilo visual). El código está en `scripts/rooms/comic/`, los materiales en `assets/materials/comic/` y los colores de cada lugar en `data/visual/palettes/`. F5 lo compara con el aspecto anterior.
 - `WorldEnvironment`: tonemap ACES, SSAO, SSIL, glow en efectos, niebla leve, un poco más de contraste y saturación. Pasto con MultiMesh.
 - Legibilidad: contorno finito solo en personajes y enemigos, más un aro del color del jugador bajo los pies.
 - **Colores de jugador:** P1 azul, P2 rojo, P3 verde lima, P4 amarillo.
 - **Colores reservados:** avisos de ataque enemigo en naranja intenso con borde blanco y relleno que avanza (nunca rojo ni violeta). Violeta = sombra. Verde agua = curación. Dorado = oro y recompensa (moneda con brillo o rombo).
 - Enemigos con colores más apagados que los jugadores.
-- Mientras no haya modelos finales, se usan **placeholders** (cápsulas o formas simples con el color del jugador), pero con el entorno y la iluminación ya semirrealistas.
+- Mientras no haya modelos finales, se usan **placeholders** (cápsulas o formas simples con el color del jugador), pero con el entorno y la iluminación ya en estilo cómic.
 
 ## Assets y licencias
 

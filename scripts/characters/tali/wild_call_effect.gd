@@ -12,7 +12,7 @@ const BIRDS_LIFETIME := 1.2
 const BUGS_TRAVEL_TIME := 0.6
 const BIRD_COLOR := Color(0.13, 0.13, 0.16)
 const BUG_COLOR := Color(0.2, 0.14, 0.08)
-const GRONK_COLOR := Color(0.42, 0.37, 0.3)
+const GRONK_SIZE := 0.8
 
 ## Bichos infecciosos: 70 de daño en 5 s (2026-12-03).
 const POISON_PER_SECOND := 14.0
@@ -215,28 +215,8 @@ func _build_pieces(count: int, size: Vector3, color: Color, spread: float) -> vo
 
 
 func _build_gronk() -> void:
-	var gronk := Node3D.new()
+	var gronk := GronkBody.create(GRONK_SIZE, DamageInfo.Team.PLAYERS)
 	add_child(gronk)
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.85
-	capsule.height = 2.6
-	body.mesh = capsule
-	body.rotation.x = PI * 0.5
-	body.position.y = 0.95
-	body.material_override = Fx.flat_material(GRONK_COLOR)
-	gronk.add_child(body)
-	for side: float in [-1.0, 1.0]:
-		var horn := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.16
-		cone.height = 0.7
-		horn.mesh = cone
-		horn.position = Vector3(side * 0.45, 1.45, -1.1)
-		horn.rotation.x = -0.9
-		horn.material_override = Fx.flat_material(Color(0.92, 0.88, 0.8))
-		gronk.add_child(horn)
 	_pieces.append(gronk)
 	_offsets.append(Vector3.ZERO)
 	# Arranca un poco detrás de Tali, como si viniera corriendo.

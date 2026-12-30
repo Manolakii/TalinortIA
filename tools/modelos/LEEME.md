@@ -45,3 +45,16 @@ exec(open(HERE + r"\agucci_rig.py", encoding="utf-8").read())
 ```
 
 Las animaciones **no** se rehacen para la sombra: `agucci_sombra_link.py` le pone a su esqueleto una pista NLA por cada acción `A_*` del normal (y los huesos en modo de rotación XYZ; si no, las animaciones no lo mueven). Cada vez que se corra `agucci_anims.py` (que borra y rehace las acciones) hay que volver a correr `agucci_sombra_link.py`. Para exportar los dos `.glb` de una: `agucci_export.py`. Las piezas de sombra usan sus propios materiales (`A_Sombra`, `A_SombraLuz`), para poder cambiarlos en Godot.
+
+## Gronk, Gronk Gigante, cofre y mímico (2026-12-30)
+
+Estos dos se corren sin abrir Blender y exportan solos el `.glb`:
+
+```
+blender -b --factory-startup -P tools/modelos/gronk.py -- assets/models/characters/gronk/gronk.glb
+blender -b --factory-startup -P tools/modelos/gronk.py -- assets/models/characters/gronk/gronk_gigante.glb gigante
+blender -b --factory-startup -P tools/modelos/cofre.py -- assets/models/props
+```
+
+- `gronk.py` arma los dos Gronks (el Gigante es el mismo cuerpo con cuerno roto, púas y grietas de sombra) con sus animaciones, en `assets/models/characters/gronk/`.
+- `cofre.py` arma base y tapa del cofre y del mímico, en `assets/models/props/`. La tapa va aparte y con el origen en la bisagra: la abre Godot.

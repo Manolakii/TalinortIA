@@ -327,8 +327,7 @@ func _enter_phase(new_phase: int) -> void:
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
 	Events.room_tint_requested.emit(EYE_SHADOW, 1.6)
 	if new_phase == 2:
-		for eye: MeshInstance3D in _eyes:
-			eye.material_override = Fx.flat_material(EYE_SHADOW, 3.0)
+		_light_eyes(EYE_SHADOW, 3.0)
 		Events.floating_text_requested.emit(global_position + Vector3.UP * 5.5,
 				"¡La sombra toma el control!", EYE_SHADOW)
 	else:
@@ -418,8 +417,8 @@ func _on_died(_info: DamageInfo) -> void:
 	remove_from_group(&"enemies")
 	Events.enemy_died.emit(self)
 	Loot.drop_for_all(get_parent(), global_position, Balance.economy.boss_gold)
-	for eye: MeshInstance3D in _eyes:
-		eye.material_override = Fx.flat_material(EYE_NORMAL, 2.0)
+	_light_eyes(EYE_NORMAL, 2.0)
+	_drop_shadow()
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 6.0,
 			"¡La sombra se escapa! El Gronk queda libre", Color(1.0, 0.82, 0.3))
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
@@ -449,9 +448,38 @@ func _set_mode(new_mode: Mode) -> void:
 	_time = 0.0
 
 
-# --- Placeholder: un Gronk enorme en cuatro patas, con cuernos y ojos ---
+# --- Cómo se ve ---
+
+func _light_eyes(color: Color, energy: float) -> void:
+	for eye: MeshInstance3D in _eyes:
+		eye.material_override = Fx.flat_material(color, energy)
+	if not has_model():
+		return
+	for part: Array in [["Ojo", 1.0], ["SombraLuz", 1.0 if color == EYE_SHADOW else 0.35]]:
+		var material: StandardMaterial3D = model.material_named(part[0])
+		if part[0] == "Ojo":
+			material.albedo_color = color
+			material.emission = color
+		material.emission_energy_multiplier = energy * float(part[1])
+
+
+## Libre: las púas y las grietas de la sombra se van con ella.
+func _drop_shadow() -> void:
+	if not has_model():
+		return
+	var hide: Color = model.material_named("Cuero").albedo_color
+	for part: String in ["Sombra", "SombraLuz"]:
+		var material: StandardMaterial3D = model.material_named(part)
+		var fade: Tween = create_tween().set_parallel()
+		fade.tween_property(material, "albedo_color", hide.darkened(0.35), 1.2)
+		fade.tween_property(material, "emission_energy_multiplier", 0.0, 1.2)
+
 
 func _build_extras() -> void:
+	if has_model():
+		_light_eyes(EYE_NORMAL, 2.0)
+		return
+	# Sin el modelo: un Gronk enorme de formas simples.
 	var body := visual.get_child(0) as MeshInstance3D
 	body.rotation.x = PI * 0.5
 	body.position.y = data.body_radius * 1.05

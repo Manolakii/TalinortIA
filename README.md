@@ -27,7 +27,7 @@ Abrí Claude Code en VS Code y pegá el **primer mensaje** de `PROMPT_INICIAL.md
 | `docs/KITS_MVP.md` | Kits de Tali, Croco, Agucci y el Maestro con Stewie |
 | `docs/LORE.md` | Resumen del lore para los textos del juego |
 | `docs/DECISIONES.md` | Registro de decisiones con fecha |
-| `docs/referencias/` | Imágenes de estilo (va el B, semirrealista) y la vista previa del modelo de Fadied |
+| `docs/referencias/` | Imágenes de estilo de la primera etapa (hoy va el cómic, ver el GDD) y la vista previa del modelo de Fadied |
 
 La biblia completa (lore, los 6 kits y el GDD) sigue en el doc compartido. Si cambian algo importante ahí, actualicen también `docs/` para que Claude Code lo sepa.
 

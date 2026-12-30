@@ -11,6 +11,12 @@ class Builder:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
+	## Con color propio (comic_piece.gdshader): COLOR.rgb = `tint`, COLOR.a = tono, UV.y = altura.
+	var painted: bool = false
+	var tint := Color.WHITE
+
+	func is_empty() -> bool:
+		return vertices.is_empty()
 
 	## Cara convexa: abanico desde el centro, para poder pintar el filo.
 	func face(points: PackedVector3Array, normal: Vector3, tone: float, height: float) -> void:
@@ -34,8 +40,9 @@ class Builder:
 				var at: Vector3 = v[0]
 				vertices.append(at)
 				normals.append(normal)
-				uvs.append(Vector2(v[1], 0.0))
-				colors.append(Color(tone, clampf(at.y / maxf(height, 0.01), 0.0, 1.0), 0.0))
+				var high: float = clampf(at.y / maxf(height, 0.01), 0.0, 1.0)
+				uvs.append(Vector2(v[1], high))
+				colors.append(Color(tint.r, tint.g, tint.b, tone) if painted else Color(tone, high, 0.0))
 
 	## Cuerpo convexo cortado por planos, movido a su lugar.
 	func solid(planes: Array[Plane], at: Transform3D, height: float, rng: RandomNumberGenerator) -> void:
@@ -68,6 +75,8 @@ class Builder:
 			face(placed, (at.basis * plane.normal).normalized(), rng.randf(), height)
 
 	func commit() -> ArrayMesh:
+		if vertices.is_empty():
+			return ArrayMesh.new()  # un tramo de pared en el que no empieza ningún bloque
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -111,22 +120,34 @@ static func _rock_planes(size: Vector3, rng: RandomNumberGenerator, cuts: int = 
 ## Pared de bloques tallados, centrada en x y apoyada en y = 0. Mismas medidas que la del juego.
 ## Viene en tramos de `section` metros, cortados por las juntas de los bloques, para poder
 ## transparentar uno solo.
-static func block_wall(size: Vector3, section: float, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
+## `course` es el alto de las hiladas. `broken`: muro en ruinas, sin remate y con piedras que faltan
+## arriba (las colisiones no cambian).
+static func block_wall(size: Vector3, section: float, rng: RandomNumberGenerator, course: float = 0.87,
+		broken: bool = false) -> Array[ArrayMesh]:
 	var builders: Array[Builder] = []
 	for i: int in ceili(size.x / section):
 		builders.append(Builder.new())
-	var cap: float = 0.38
+	var cap: float = 0.0 if broken else minf(0.38, size.y * 0.3)
 	# Hiladas de unos 87 cm: la pared baja del sur tiene una y la del norte, tres.
-	var rows: int = maxi(roundi((size.y - cap) / 0.87), 1)
+	var rows: int = maxi(roundi((size.y - cap) / course), 1)
 	var row_height: float = (size.y - cap) / rows
-	for row: int in rows + 1:
+	for row: int in rows + (0 if broken else 1):
 		var is_cap: bool = row == rows
 		var h: float = cap if is_cap else row_height
 		var x: float = -size.x * 0.5 - (rng.randf_range(0.3, 0.9))
 		while x < size.x * 0.5:
-			var w: float = rng.randf_range(1.5, 2.5) if is_cap else rng.randf_range(1.1, 2.2)
-			# A la hilada de arriba le falta alguna piedra.
-			if not (is_cap and rng.randf() < 0.12):
+			var w: float = rng.randf_range(1.5, 2.5) if is_cap else rng.randf_range(1.25, 2.5) * course
+			if broken or size.x < 8.0:
+				# En los muros cortos los bloques terminan justo en la punta.
+				x = maxf(x, -size.x * 0.5)
+				w = minf(w, size.x * 0.5 - x)
+				if size.x * 0.5 - x - w < 0.35:
+					w = size.x * 0.5 - x
+			# A la hilada de arriba le falta alguna piedra; a un muro roto, varias.
+			var missing: float = 0.12 if is_cap else 0.0
+			if broken and row > 0:
+				missing = [0.55, 0.2][rows - 1 - row] if rows - 1 - row < 2 else 0.0
+			if not (missing > 0.0 and rng.randf() < missing):
 				var depth: float = size.z * (1.16 if is_cap else rng.randf_range(0.94, 1.04))
 				var block := Vector3(w - 0.05, h - 0.04, depth)
 				var at := Vector3(x + w * 0.5, row * row_height, rng.randf_range(-0.04, 0.04))
@@ -344,6 +365,45 @@ static func crown(masses: Array[Vector4], per_square_meter: float, rng: RandomNu
 	return builder.commit()
 
 
+## Columna del juego (un cilindro) en tambores de piedra apilados, un poco corridos. Apoyada en y = 0.
+static func column(shape: CylinderMesh, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	var drums: int = maxi(roundi(shape.height / 0.95), 1)
+	var h: float = shape.height / drums
+	for k: int in drums:
+		var r: float = lerpf(shape.bottom_radius, shape.top_radius, (k + 0.5) / drums) * rng.randf_range(0.95, 1.04)
+		var planes: Array[Plane] = [Plane(Vector3.DOWN, 0.0),
+				Plane(Vector3(rng.randf_range(-0.04, 0.04), 1, rng.randf_range(-0.04, 0.04)).normalized(), h - 0.05)]
+		var phase: float = rng.randf() * TAU
+		for i: int in 9:
+			var a: float = phase + TAU * i / 9.0
+			planes.append(Plane(Vector3(cos(a), 0, sin(a)), r * 0.97))
+		for i: int in 2:
+			var a: float = rng.randf() * TAU
+			var n := Vector3(cos(a), rng.randf_range(0.6, 1.2), sin(a)).normalized()
+			planes.append(Plane(n, n.dot(Vector3(cos(a) * r, h, sin(a) * r)) - rng.randf_range(0.08, 0.24)))
+		var at := Vector3(rng.randf_range(-0.05, 0.05), k * h, rng.randf_range(-0.05, 0.05))
+		builder.solid(planes, Transform3D(Basis.IDENTITY, at), shape.height, rng)
+	return builder.commit()
+
+
+## Tocón: tronco cortado con raíces. `size` = ancho y alto.
+static func stump(size: Vector3, rng: RandomNumberGenerator) -> ArrayMesh:
+	var builder := Builder.new()
+	var r: float = size.x * 0.36
+	_tube(builder, [Vector3.ZERO, Vector3.UP * size.y], [r * 1.15, r * 0.9], 7, size.y, rng)
+	var top := PackedVector3Array()
+	for i: int in 7:
+		top.append(Vector3(cos(TAU * i / 7.0) * r * 0.95, size.y, sin(TAU * i / 7.0) * r * 0.95))
+	builder.face(top, Vector3.UP, 1.0, size.y)
+	for i: int in 4:
+		var angle: float = TAU * i / 4.0 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(angle), 0, sin(angle))
+		_tube(builder, [out * r * 0.6 + Vector3.UP * size.y * 0.35, out * (r + size.x * 0.2) + Vector3.DOWN * 0.04],
+				[r * 0.42, r * 0.12], 5, size.y, rng)
+	return builder.commit()
+
+
 ## Junta varias mallas en una (la sombra de una pared entera, que no va por tramos).
 static func merge(meshes: Array[ArrayMesh]) -> ArrayMesh:
 	var tool := SurfaceTool.new()
@@ -353,13 +413,16 @@ static func merge(meshes: Array[ArrayMesh]) -> ArrayMesh:
 	return tool.commit()
 
 
-## Las cuatro matas: [briznas, alto mínimo, alto máximo, medio ancho, cuánto se abre].
-## abanico, pasto alto y finito, roseta bajita de hojas anchas, y brote chico.
+## Las matas: [briznas, alto mínimo, alto máximo, medio ancho, cuánto se abre].
+## abanico, pasto alto y finito, roseta bajita de hojas anchas, y brote chico. Después, los juncos de
+## las orillas y el pasto alto que esconde enemigos.
 const TUFTS: Array[Array] = [
 	[6, 0.26, 0.42, 0.05, 0.65],
 	[5, 0.45, 0.72, 0.035, 0.3],
 	[8, 0.12, 0.2, 0.075, 1.6],
 	[3, 0.14, 0.24, 0.045, 0.5],
+	[7, 0.6, 1.15, 0.045, 0.22],
+	[7, 0.85, 1.3, 0.075, 0.3],
 ]
 
 

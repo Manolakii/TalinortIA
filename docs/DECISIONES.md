@@ -713,3 +713,31 @@ Capturas en `docs/capturas/2026-12-29_fase1/`.
 - **Destello de golpe:** suma mucha menos luz (`flash_energy` de 2,2 a 0,14) y nadie destella dos veces en menos de 0,25 s, que antes solo valía para el Gronk Gigante. La estrella de impacto es un 50% transparente. Medido con 4 jugadores pegando: con el aspecto actual, el golpeado estaba tapado de blanco el 5,8% de las veces, y ahora el 0,3%.
 - **Rendimiento** (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060): cómic 133 fps, peores cuadros 74; actual 164 y 93.
 - **Tests:** `test_mcoinia.gd` dejaba la dificultad en Fácil y hacía fallar a los de Tali según el orden. Corregido.
+
+## 2026-12-30 — Fase 2 del estilo cómic: todo el Stage 1 y Birig Bamba
+
+Capturas en `docs/capturas/2026-12-30_fase2/`. Es solo aspecto: no cambian balance, colisiones, cámara ni tiempos de ataque.
+
+- **El cómic es el aspecto normal del juego** en todas las salas, el boss, los eventos, los desafíos y Birig Bamba. F5 sigue mostrando el anterior, para comparar. Cuando el grupo lo dé por definitivo se puede sacar.
+- **Colores por lugar:** una paleta por escenario, una para el boss y una para Birig Bamba, en `data/visual/palettes/`. Los materiales son los mismos en todos lados.
+- **Ruinas:** la tierra es una calle vieja con lajas. **Birig Bamba:** roca de asteroide con lajas, y afuera de las paredes, el vacío. El neón queda como estaba, y se sumó un tubo arriba de las paredes del Salón.
+- **Agua, barro y vacío:** pintados. El vacío muestra paredes de tierra que bajan a un azul casi negro. Usan la misma forma que la zona del juego, así que lo que se ve es lo que se pisa.
+- **Noche y lluvia:** cambian la luz cómica en la misma proporción que la del juego. De día, cada paleta dice cuánto sigue a la luz de su escenario, porque entera teñía de violeta la sala del boss.
+- **Modelos propios** (Blender por script, en `tools/modelos/`): Gronk, Gronk Gigante, mímico y cofre, con sus animaciones los Gronks. El Gigante tiene un cuerno roto, y las púas y grietas de sombra se apagan cuando queda libre. Los Gronks de la estampida y el del Llamado de Tali usan el mismo modelo.
+- **El cofre también cambió,** porque el mímico tiene que ser igual a un cofre de verdad. **Tapa del mímico:** se abría para adentro; ahora abre para arriba.
+- **Nave y Bombo de Birig Bamba:** se les dio algo de forma (cabina, trompa y aleta; parche y aros). Las colisiones son las mismas.
+- **Siguen siendo formas simples:** el Croco, a pedido del grupo; los Birigbambenses, los refugiados y el timbero, porque no hay un diseño en los documentos.
+- **Paredes largas del laberinto:** ahora se transparenta el tramo que tapa y no la pared entera.
+- **Primer tirón:** los materiales transparentes se preparan mientras carga la sala. Antes se preparaban en plena pelea la primera vez en cada compu.
+- **Rendimiento** (4 jugadores, Alta, 1080p, RTX 4060, sin límite de cuadros), promedio y peores cuadros:
+
+| Sala | Enemigos | Cómic | Anterior |
+|---|---|---|---|
+| Piedras paradas | 11 | 129 / 73 | 168 / 96 |
+| La torre | 11 | 130 / 75 | 166 / 72 |
+| Telarañas | 14 | 108 / 62 | 141 / 72 |
+| Aguante (la más pesada) | 21 a 24 | 102 / 58 | 133 / 75 |
+| Gronk Gigante | 6 | 226 / 109 | 250 / 142 |
+| Birig Bamba | 0 | 243 | 291 |
+
+  Falta medirlo con Remote Play transmitiendo y en una compu más floja. En la primera corrida de cada sala hubo tirones sueltos que al repetir no volvieron.

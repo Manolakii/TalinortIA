@@ -470,21 +470,24 @@ Lo marcado **Decidido** no se discute. Lo marcado **Recomendado** es la propuest
 - A la distancia de juego, un personaje mide 70 a 80 píxeles de alto. Todo lo visual se diseña para leerse a ese tamaño.
 - El mockup del HUD está en isométrica y hay que adaptarlo a esta cámara.
 
-### 1. Estilo visual: estilizado semirrealista (decidido)
+### 1. Estilo visual: cómic (decidido)
 
-**Qué es:** proporciones apenas exageradas y formas claras, con materiales que se leen como reales: el metal brilla, la tela parece tela, la piel tiene textura y la piedra tiene relieve. Referencias: Ravenswatch, Torchlight, V Rising y Diablo III. No Diablo IV (demasiado realista) ni low poly plano. Se probó en Godot contra low poly y ganó el semirrealista.
+*2026-12-30, pedido del grupo:* reemplaza al "estilizado semirrealista" que estaba decidido antes. Se probó en una sala y en los efectos, gustó, y ahora es el estilo de todo el Stage 1 y de Birig Bamba.
 
-**Legibilidad en co-op (decidido):** contorno muy finito solo en personajes y enemigos, más un aro del color del jugador (P1 a P4) bajo los pies. Sin eso, los personajes se perdían contra el pasto.
+**Qué es:** dibujo de historieta en 3D. Luz en dos escalones suaves, sombras de color (azuladas, nunca negras ni violetas), formas talladas con caras marcadas y manchas de color planas en vez de texturas. Referencias: Hades, Gunfire Reborn y Risk of Rain 2.
 
-**Cómo se logra (recomendado):**
+**Legibilidad en co-op (decidido):** contorno solo en personajes y enemigos, más un aro del color del jugador (P1 a P4) bajo los pies. El escenario va más apagado que todo lo demás: lo primero que se ve son los personajes, después los avisos de ataque y los efectos, y al final el lugar. Ningún personaje queda casi negro.
 
-- **Iluminación y posprocesado en Godot 4 (Forward+):** sol cálido con sombras suaves, oclusión ambiental (SSAO), iluminación indirecta (SSIL), glow en efectos y hongos, niebla leve de distancia, tonemap ACES y un poco más de contraste y saturación. Es lo que más rinde por menos esfuerzo, y con la cámara fija cada escenario se puede pulir a mano.
-- **Escenario:** pasto con MultiMesh (miles de briznas con variación de color), tierra con bordes suaves (decals), y rocas y árboles con texturas de relieve.
-- **Personajes:** de 5.000 a 15.000 triángulos, modelados en Blender y texturizados con ArmorPaint o Substance Painter. Textura pintada, brillo real en metal y cuero, y un rim light suave.
+**Cómo se logra:**
+
+- **Iluminación y posprocesado en Godot 4 (Forward+):** sol cálido, luz de relleno azulada, oclusión ambiental (SSAO), iluminación indirecta (SSIL), glow en efectos, niebla leve, tonemap ACES y un poco más de contraste y saturación.
+- **Escenario:** se arma por código a partir de lo que hay en cada sala, con los mismos lugares, medidas y colisiones. Piso en manchas pintadas; matas, flores y piedritas al pie de rocas, árboles y paredes, con el centro despejado; rocas, muros, casas, cercos y puentes tallados en caras planas; agua, barro y vacío pintados.
+- **Lo que tapa se transparenta:** si un personaje, un enemigo o un aviso queda detrás de algo, se vuelve transparente solo la parte que tapa (la copa, el tramo de pared). Sin siluetas.
+- **Personajes:** de 5.000 a 15.000 triángulos, modelados en Blender, con colores lisos o textura pintada. Luz de borde suave.
 - **Enemigos:** colores más apagados que los jugadores.
 - **Colores reservados (agregado):** cada color significa una sola cosa en todo el juego. Colores de jugador (decidido): P1 azul, P2 rojo, P3 verde lima y P4 amarillo. Como P2 es rojo, los avisos de ataque enemigo pasan a naranja intenso con borde blanco y un relleno que avanza hasta el golpe. Violeta = sombra. Verde agua = curación. Dorado = oro y recompensa, siempre con brillo y forma de moneda o rombo, para no confundirse con el amarillo de P4.
-- **Paleta por planeta:** Talinorthland en verdes y tierra con luz cálida. Uwey con piedra y dorado en los Valles Antiguos, contra blanco y celeste tecnológico en las Ciudades Flotantes. Gucci en crepúsculo eterno, violeta con sombras larguísimas. Birig Bamba (decidido): luces de neón sobre la roca del asteroide, con el Salón Beláustegui en el centro. El Salón es una cantina repleta de gente de todas las especies, inspirada en la Cantina de Mos Eisley.
-- **Assets de escenario:** packs gratis de uso libre (KayKit, Quaternius) combinados con texturas realistas gratis (Poly Haven) para llegar al punto intermedio. Los personajes los hacen ustedes.
+- **Paleta por planeta:** Talinorthland en verdes y tierra con luz cálida: Llanuras verde azulado, Ruinas de Ciudad Derrumbe en ocre con calle de lajas, Bosque Tuerto verde oscuro, y la guarida del Gronk Gigante en tierra rojiza y piedra fría. Uwey con piedra y dorado en los Valles Antiguos, contra blanco y celeste tecnológico en las Ciudades Flotantes. Gucci en crepúsculo eterno, violeta con sombras larguísimas. Birig Bamba (decidido): luces de neón sobre la roca del asteroide, con el Salón Beláustegui en el centro. El Salón es una cantina repleta de gente de todas las especies, inspirada en la Cantina de Mos Eisley.
+- **Assets de escenario:** los hace el código o Blender. Los packs gratis de uso libre (KayKit, Quaternius) sirven de base, siempre pasados por el estilo cómic. Los personajes los hacen ustedes.
 - **Animaciones:** Mixamo para los humanoides. Tali en Furia, Stewie y los Gronks necesitan animación propia.
 - **Licencias:** los diseños actuales de HeroForge (o similar) sirven como concept, pero hasta donde saben no permiten usarse en un juego comercial. Los modelos finales se hacen en Blender.
 
@@ -504,7 +507,7 @@ Lo marcado **Decidido** no se discute. Lo marcado **Recomendado** es la propuest
 - **Recompensa del Croco:** rombo sobre el élite marcado, y un "+oro" dorado que vuela al panel del Croco cuando la cobra.
 - **Cooldowns:** el número va encima del ícono de la habilidad, no al lado del nombre (en el mockup se pisan).
 - **Oro:** individual, confirmado. El oro de cada panel es de ese jugador.
-- **Estilo:** paneles limpios y legibles, que no compitan con la escena semirrealista.
+- **Estilo:** paneles limpios y legibles, que no compitan con la escena.
 
 ### 3. Audio (recomendado)
 
@@ -537,7 +540,7 @@ Lo que en Presentación choca con el lore, los kits o el co-op de 4 jugadores, c
 | Canción de la Cantina de Mos Eisley en el Salón | Es música con derechos de autor, y el resto del juego usa música libre | No la puedo agregar al proyecto, y no se puede usar si el juego se publica. Propuesta: un tema libre de derechos de jazz o swing de cantina, que da la misma sensación. Inspirarse visualmente en la cantina (un bar lleno de especies raras) no tiene problema |
 | Modelo de Fadied | Godot necesita modelos con mallas y esqueleto | El archivo es un Gaussian splat: una nube de 262.000 puntos de color, sin triángulos ni esqueleto. Sirve como referencia visual, pero no se puede animar en el juego. Hace falta el mismo modelo como malla (.glb, .fbx u .obj), en pose de T o de A y sin la base, para poder riggearlo |
 | La cámara que se aleja | Personajes de 70 a 80 px | Alejarse como máximo un 12% (nunca menos de \~64 px) y diseñar las salas para que entren en cuadro con ese límite |
-| Nombre "cuando el jugador sale de cuadro" | La cámara no deja salir a nadie | Mostrar el nombre al empezar la sala, al revivir y cuando queda tapado. Con cámara a 55°, las paredes del sur tapan personajes: esas paredes se cortan o se vuelven transparentes, y el personaje tapado se ve como silueta del color de su jugador |
+| Nombre "cuando el jugador sale de cuadro" | La cámara no deja salir a nadie | Mostrar el nombre al empezar la sala, al revivir y cuando queda tapado. Con cámara a 55°, las paredes del sur tapan personajes: la parte que tapa se vuelve transparente. Sin siluetas (*2026-12-30, pedido del grupo*) |
 | Paneles abajo | La parte de abajo de la sala, que con cámara frontal queda cerca de los paneles | Dejar un margen libre abajo en cada sala, y que un panel se vuelva semitransparente si un personaje pasa por detrás |
 | Teclado y mouse | Co-op local en una sola compu | Solo un jugador puede usar teclado y mouse; los demás, joystick. Con Remote Play pasa lo mismo, porque todo entra a la compu del anfitrión: los invitados juegan con joystick |
 | Iluminación Forward+ con SSIL, glow y pasto con MultiMesh | Remote Play, donde la compu del anfitrión dibuja y además transmite | Tener presets de calidad (bajo, medio, alto) desde el principio y probar en la compu más floja del grupo. Forward+ necesita una placa de video relativamente moderna |

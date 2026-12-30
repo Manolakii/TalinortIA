@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ComicPalette" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/comic_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+piece_tint = Color(0.8, 0.85, 0.83, 1)
+piece_saturation = 0.52
