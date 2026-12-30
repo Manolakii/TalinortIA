@@ -8,6 +8,7 @@ extends CharacterKit
 
 ## Rojo-ocre: el naranja está reservado para los avisos enemigos.
 const FURY_COLOR := Color(0.6, 0.14, 0.06)
+const BLEED_COLOR := Color(0.75, 0.12, 0.12)
 const LUCK_TEXTS: Array[String] = ["¡Se resbaló!", "¡Le erró!", "¡Ni lo rozó!"]
 const CALL_TEXTS: Array[String] = ["¡Pájaros!", "¡Bichos!", "¡UN GRONK!"]
 const AURA_SHADER: Shader = preload("res://assets/shaders/fury_aura.gdshader")
@@ -125,6 +126,7 @@ func do_dodge() -> void:
 		_charging = true
 		_charge_hit.clear()
 		_charge_previous = player.global_position
+		trail_fx(player.slot.color, kd.charge_width * 0.7, kd.charge_duration)
 		player.start_dodge(dodge_direction(), kd.charge_distance, kd.charge_duration)
 	else:
 		_stumbling = true
@@ -159,6 +161,7 @@ func _update_charge() -> void:
 		info.knockback = 6.0
 		info.hitstop = Balance.combat.hitstop_light
 		info.shake = Balance.combat.shake_light
+		info.mark_strong()
 		# Empuja hacia el costado de la carga.
 		var closest: Vector3 = Geometry3D.get_closest_point_to_segment(
 				hurtbox.global_position, _charge_previous, now)
@@ -230,7 +233,7 @@ func _enter_fury(bonus: float = 0.0) -> void:
 	player.set_model_variant(&"furia")
 	player.play_model_action(&"Roar", 0.5)
 	_say("¡FURIA!", FURY_COLOR.lightened(0.3), 1.6)
-	Fx.ring_burst(_world(), player.global_position, 4.0, FURY_COLOR, 0.45)
+	burst_fx(player.global_position, 4.0, FURY_COLOR, true)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.7)
 
 
@@ -427,15 +430,12 @@ func _claw_hit(index: int) -> void:
 	if heavy:
 		info.stun = kd.claw_third_stun
 		info.tags.append(&"launch")
-	Fx.slash(_world(), player.global_position, direction, _claw_range(), kd.claw_angle_deg,
-			player.slot.color)
-	if heavy:
-		Fx.ring_burst(_world(), player.global_position + direction * 1.3, 1.6, player.slot.color)
+		info.mark_strong()
+	strike_fx(direction, _claw_range(), kd.claw_angle_deg, player.slot.color, heavy)
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(),
 			DamageInfo.Team.ENEMIES, player.global_position, direction, _claw_range(),
 			kd.claw_angle_deg)
-	if Combat.deliver(info, targets) > 0:
-		player.freeze(info.hitstop)
+	if land_hit(info, targets) > 0:
 		if has_upgrade(&"tali_garras_afiladas"):
 			for hurtbox: Hurtbox in targets:
 				_add_bleed(hurtbox.receiver as Enemy)
@@ -459,8 +459,9 @@ func _add_bleed(enemy: Enemy) -> void:
 	info.tags.append(&"proc")
 	info.source = &"reliquia:garras_afiladas"
 	info.hitstop = 0.0
+	info.tint = BLEED_COLOR
 	enemy.receive_hit(info)
-	Fx.ring_burst(_world(), enemy.global_position, 1.0, Color(0.75, 0.12, 0.12), 0.25)
+	burst_fx(enemy.global_position, 1.0, BLEED_COLOR)
 
 
 # --- Furia: Aplastón ---
@@ -491,14 +492,14 @@ func _slam_land() -> void:
 	info.knockback = 7.0
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = 0.0
+	info.mark_strong()
 	var targets: Array[Hurtbox] = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
 			center, _slam_radius())
-	if Combat.deliver(info, targets) > 0:
-		player.freeze(Balance.combat.hitstop_heavy)
+	if land_hit(info, targets) > 0:
 		if has_upgrade(&"tali_suerte_encadenada"):
 			lucky_charges = int(upgrade_value(&"tali_suerte_encadenada"))
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
-	Fx.ring_burst(_world(), center, _slam_radius(), player.slot.color, 0.4)
+	burst_fx(center, _slam_radius(), player.slot.color, true)
 
 
 func _cancel_slam() -> void:
@@ -547,7 +548,7 @@ func _roar() -> void:
 		enemy.knockback_velocity = away.normalized() * kd.roar_knockback
 		enemy.fear_origin = center
 		enemy.status.apply(StatusEffects.FEAR, kd.roar_fear)
-	Fx.ring_burst(_world(), center, kd.roar_radius, FURY_COLOR, 0.5)
+	burst_fx(center, kd.roar_radius, FURY_COLOR)
 	# Rugido blindado (mejora): escudo que se va gastando en 15 s.
 	if has_upgrade(&"tali_revoleo_escudo"):
 		player.health.add_decaying_shield(upgrade_value(&"tali_revoleo_escudo"), 15.0)
@@ -622,7 +623,7 @@ func _start_spin(victim: Enemy) -> void:
 		torus.inner_radius = kd.toss_splash_radius - 0.1
 		torus.outer_radius = kd.toss_splash_radius
 		_spin_marker.mesh = torus
-		_spin_marker.material_override = Fx.flat_material(FURY_COLOR, 1.0)
+		_spin_marker.material_override = Fx.flat_material(player.slot.color, 1.0)
 		_spin_marker.top_level = true
 		_spin_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		player.add_child(_spin_marker)
@@ -651,7 +652,7 @@ func _update_spin(delta: float) -> void:
 			if hurtbox.receiver != victim:
 				targets.append(hurtbox)
 		Combat.deliver(info, targets)
-		Fx.ring_burst(_world(), player.global_position, SPIN_RADIUS, FURY_COLOR, 0.2)
+		strike_fx(player.aim_direction, SPIN_RADIUS, 360.0, player.slot.color)
 	var released: bool = not player.slot.input.is_held(PlayerInput.Action.ULTIMATE)
 	if _spin_time >= SPIN_MAX_TIME:
 		# Se pasó: no lo revolea, lo suelta mareado al lado.
@@ -712,6 +713,7 @@ func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 		var thrown: DamageInfo = make_hit(kd.toss_thrown_damage)
 		thrown.stun = kd.toss_knockdown
 		thrown.hitstop = combat.hitstop_heavy
+		thrown.mark_strong()
 		thrown.tags.append(&"thrown")
 		victim.receive_hit(thrown)
 	var splash: DamageInfo = make_hit(kd.toss_splash_damage)
@@ -719,6 +721,7 @@ func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 	splash.stun = kd.toss_knockdown
 	splash.knockback = 7.0
 	splash.hitstop = combat.hitstop_heavy
+	splash.mark_strong()
 	var targets: Array[Hurtbox] = []
 	for hurtbox: Hurtbox in CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
 			landing, kd.toss_splash_radius):
@@ -726,7 +729,7 @@ func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 			targets.append(hurtbox)
 	Combat.deliver(splash, targets)
 	Events.camera_shake_requested.emit(combat.shake_heavy)
-	Fx.ring_burst(_world(), landing, kd.toss_splash_radius, player.slot.color, 0.4)
+	burst_fx(landing, kd.toss_splash_radius, player.slot.color, true)
 	if bounces > 0 and is_instance_valid(victim) and victim.is_targetable():
 		var forward := Vector3(landing.x - player.global_position.x, 0.0, landing.z - player.global_position.z)
 		forward = forward.normalized() if forward.length_squared() > 0.01 else player.aim_direction
@@ -753,6 +756,9 @@ func _build_rock_pool() -> void:
 	mesh.radial_segments = 8
 	mesh.rings = 4
 	_rocks.setup(mesh, Fx.flat_material(Color(0.5, 0.47, 0.42)), 6)
+	_rocks.glow = ProjectileGlow.make(data.effect_style, player.slot.color)
+	if _rocks.glow != null:
+		_rocks.glow.tumble = true
 
 
 func _build_aura() -> void:

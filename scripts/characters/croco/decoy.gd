@@ -99,6 +99,9 @@ func _explode() -> void:
 	info.origin = global_position
 	info.knockback = 6.0
 	info.hitstop = Balance.combat.hitstop_light
+	info.mark_strong()
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES,
 			global_position, _explode_radius))
-	Fx.ring_burst(get_parent(), global_position, _explode_radius, Color(1.0, 0.95, 0.85), 0.3)
+	var owner_player := info.attacker as PlayerCharacter
+	AttackEffects.burst(self, owner_player.effect_style() if owner_player != null else null, global_position,
+			_explode_radius, owner_player.effect_color() if owner_player != null else Color.WHITE, true)

@@ -20,7 +20,8 @@ const BURN_TICK := 0.5
 func burn_with(kit: CharacterKit, ratio_per_second: float) -> void:
 	_burn_kit = kit
 	_burn_ratio = ratio_per_second
-	_material.albedo_color = Color(1.0, 0.5, 0.2, 0.35)
+	# Carmín y no naranja: el naranja es de los avisos enemigos.
+	_material.albedo_color = Color(0.95, 0.14, 0.28, 0.35)
 
 
 func setup(owner_player: Node, from: Vector3, to: Vector3, width: float, duration: float,

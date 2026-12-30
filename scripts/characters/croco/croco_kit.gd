@@ -50,7 +50,7 @@ var _aim_line: MeshInstance3D
 var _rail_time: float = 0.0
 var _rail_direction: Vector3 = Vector3.FORWARD
 var _rail_tick: float = 0.0
-var _rail_beam: MeshInstance3D
+var _rail_beam: GlowBeam
 var _overheat: float = 0.0
 ## Arma trabada mientras dispara (opción A).
 var locked: bool = false
@@ -77,13 +77,12 @@ func _setup() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.09, 0.09, 0.4)
 	_bullets.setup(mesh, Fx.flat_material(BULLET_COLOR, 1.5), 24)
+	_bullets.glow = ProjectileGlow.make(data.effect_style, player.slot.color)
 	_aim_line = Fx.make_beam_mesh(Color(BEAM_COLOR, 0.25), 0.08)
 	_aim_line.top_level = true
 	_aim_line.visible = false
 	add_child(_aim_line)
-	_rail_beam = Fx.make_beam_mesh(BEAM_COLOR, kd.rail_width * 0.6)
-	_rail_beam.top_level = true
-	_rail_beam.visible = false
+	_rail_beam = GlowBeam.new()
 	add_child(_rail_beam)
 	_build_range_visuals()
 
@@ -216,7 +215,6 @@ func _fire() -> void:
 				info.knockback = kd.shotgun_knockback * (1.0 + upgrade_value(&"croco_escopetazo"))
 				_shoot(info, player.aim_direction.rotated(Vector3.UP, spread), kd.shotgun_speed,
 						kd.shotgun_range)
-			Events.camera_shake_requested.emit(Balance.combat.shake_light)
 		Mode.PISTOL:
 			Sound.play("gun_pistol", -6.0)
 			_attack_timer = kd.pistol_interval / attack_speed()
@@ -229,7 +227,6 @@ func _fire() -> void:
 				shot.amount *= player.crit_multiplier()
 			shot.knockback = kd.pistol_knockback
 			_shoot(shot, player.aim_direction, kd.pistol_speed, kd.pistol_range)
-			Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.6)
 		Mode.RIFLE:
 			_attack_timer = kd.rifle_interval / attack_speed()
 			var burst: int = kd.rifle_burst + int(upgrade_value(&"croco_rafaga_extra"))
@@ -248,6 +245,8 @@ func _rifle_bullet(bonus: float) -> void:
 
 func _shoot(info: DamageInfo, direction: Vector3, speed: float, max_range: float) -> void:
 	info.is_melee = false
+	if info.is_crit:
+		info.shake = Balance.combat.shake_light * 0.6
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1 + direction * 0.5
 	_bullets.fire(from, direction, speed, max_range, kd.bullet_radius, info,
 			DamageInfo.Team.ENEMIES)
@@ -288,6 +287,7 @@ func _fire_contract() -> void:
 	info.knockback = 4.0
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.5
+	info.mark_strong()
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1
 	var to: Vector3 = from + player.aim_direction * kd.contract_length
 	var targets: Array[Hurtbox] = CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES,
@@ -299,8 +299,7 @@ func _fire_contract() -> void:
 			var enemy := hurtbox.receiver as Enemy
 			if enemy != null and not enemy.health.is_dead:
 				enemy.make_vulnerable(upgrade_value(&"croco_contrato_rapido"), REINFORCED_TIME)
-	Fx.beam(_world(), from, player.aim_direction, kd.contract_length, kd.contract_width * 0.5,
-			BEAM_COLOR)
+	beam_fx(from, player.aim_direction, kd.contract_length, kd.contract_width, player.slot.color, true)
 	player.start_action(0.2, 0.3)
 	var killed: bool = false
 	for hurtbox: Hurtbox in targets:
@@ -375,6 +374,8 @@ func _use_ultimate() -> bool:
 	_rail_time = _rail_duration()
 	_rail_direction = player.aim_direction
 	_rail_tick = 0.0
+	var effects: AttackEffects = AttackEffects.of(player)
+	_rail_beam.paint(data.effect_style, player.slot.color, effects.brightness() if effects != null else 1.0)
 	_rail_beam.visible = true
 	say("¡Esto lo cobro doble!", Color.WHITE, 1.2)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
@@ -391,7 +392,7 @@ func _update_rail(delta: float) -> void:
 	player.aim_direction = _rail_direction
 	player.face_aim_now()
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1
-	Fx.place_beam(_rail_beam, from, _rail_direction, kd.rail_length)
+	_rail_beam.place_from(from, _rail_direction, kd.rail_length, kd.rail_width)
 	_rail_tick -= delta
 	if _rail_tick <= 0.0:
 		_rail_tick += kd.rail_tick
@@ -411,8 +412,7 @@ func _update_rail(delta: float) -> void:
 		info.tags.append(&"tick")
 		var targets: Array[Hurtbox] = CombatQuery.in_line(player.get_tree(),
 				DamageInfo.Team.ENEMIES, from, from + _rail_direction * kd.rail_length, kd.rail_width)
-		if Combat.deliver(info, targets) > 0:
-			Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.5)
+		Combat.deliver(info, targets)
 	if _rail_time <= 0.0:
 		_end_rail()
 
@@ -476,6 +476,7 @@ func _unstable_blast() -> void:
 				info.is_melee = false
 				info.knockback = 6.0
 				info.stun = ring[2]
+				info.mark_strong()
 				hurtbox.take_hit(info)
 		for node: Node in player.get_tree().get_nodes_in_group(&"players"):
 			var ally := node as PlayerCharacter
@@ -488,7 +489,7 @@ func _unstable_blast() -> void:
 				ally.health.apply_damage(burn)
 				ally.status.apply(StatusEffects.STUN, BLAST_STUN)
 		for radius: float in BLAST_RADII:
-			Fx.ring_burst(_world(), center, radius, Color(0.75, 0.9, 1.0), 0.45)
+			burst_fx(center, radius, player.slot.color, true)
 		Sound.play("explosion", -2.0)
 		Events.camera_shake_requested.emit(Balance.combat.shake_heavy))
 

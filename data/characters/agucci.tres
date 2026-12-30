@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/characters/agucci/agucci_kit.gd" id="2"]
 [ext_resource type="Resource" path="res://data/kits/agucci.tres" id="3"]
+[ext_resource type="Resource" path="res://data/visual/effects/agucci.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -25,3 +26,4 @@ model_height = 2.0
 model_variants = Dictionary[StringName, String]({
 &"posesion": "res://assets/models/characters/agucci/agucci_sombra_prueba.glb"
 })
+effect_style = ExtResource("4")

@@ -7,9 +7,11 @@ extends Node3D
 ## Cómo sumarlo a otro personaje:
 ##   1. Crear su EffectStyle en data/visual/effects/ y ponerlo en CharacterData.effect_style. Con eso
 ##      ya salen los impactos y las muertes (los pide HitEffects).
-##   2. En su kit, cambiar Fx.slash() por AttackEffects.strike() y, en sus proyectiles, llamar a
-##      ThrownGlow.dress().
-##   3. Marcar sus golpes fuertes con DamageInfo.mark_strong().
+##   2. En su kit, usar strike() para los cortes, burst() para los golpes en área, beam() para los
+##      rayos y dash_trail() para los dashes. Los tiros de un ProjectilePool se visten con
+##      ProjectileGlow, y lo que vuela suelto con ThrownGlow.dress().
+##   3. Marcar sus golpes fuertes con DamageInfo.mark_strong(): son los únicos con micro pausa y
+##      sacudida (Combatant.receive_hit y CharacterKit.feel_hit).
 ##
 ## Contra la sopa de luces (los topes están en data/visual/effects/limits.tres): se mezcla en vez de
 ## sumar luz, no hay luces de verdad, hay un tope de destellos juntos y con más jugadores brilla
@@ -20,14 +22,17 @@ const ARC_SHADER: Shader = preload("res://assets/shaders/fx/strike_arc.gdshader"
 const STAR_SHADER: Shader = preload("res://assets/shaders/fx/star_flash.gdshader")
 const SPARK_SHADER: Shader = preload("res://assets/shaders/fx/long_spark.gdshader")
 const MARK_SHADER: Shader = preload("res://assets/shaders/fx/ground_mark.gdshader")
+const RING_SHADER: Shader = preload("res://assets/shaders/fx/shock_ring.gdshader")
 const GROUP := &"attack_effects"
 
-const ARCS := 14
+const ARCS := 18
+const RINGS := 10
+const BEAMS := 14
 const STARS := 8
 const MARKS := 12
 const SPARKS := 10
 const BIG_SPARKS := 6
-const TRAILS := 6
+const TRAILS := 10
 const BOLTS := 6
 const MARK_HEIGHT := 0.08
 const SPARK_TIME := 0.24
@@ -46,6 +51,13 @@ class Piece:
 	var opacity: float = 1.0
 
 
+## Un rayo que se está apagando.
+class Beam:
+	var node: GlowBeam
+	var age: float = 0.0
+	var life: float = 0.0
+
+
 ## Un brillo que vuela hacia alguien.
 class Flight:
 	var glow: ThrownGlow
@@ -57,6 +69,8 @@ class Flight:
 var _arcs: Array[Piece] = []
 var _stars: Array[Piece] = []
 var _marks: Array[Piece] = []
+var _rings: Array[Piece] = []
+var _beams: Array[Beam] = []
 var _sparks: Array[CPUParticles3D] = []
 var _big_sparks: Array[CPUParticles3D] = []
 var _trails: Array[GlowTrail] = []
@@ -80,6 +94,13 @@ func _ready() -> void:
 		_arcs.append(_make_piece(plane, ARC_SHADER))
 	for i: int in MARKS:
 		_marks.append(_make_piece(plane, MARK_SHADER))
+	for i: int in RINGS:
+		_rings.append(_make_piece(plane, RING_SHADER))
+	for i: int in BEAMS:
+		var beam_piece := Beam.new()
+		beam_piece.node = GlowBeam.new()
+		add_child(beam_piece.node)
+		_beams.append(beam_piece)
 	for i: int in STARS:
 		var star: Piece = _make_piece(quad, STAR_SHADER)
 		star.node.custom_aabb = AABB(Vector3.ONE * -1.5, Vector3.ONE * 3.0)
@@ -117,6 +138,33 @@ static func strike(who: Node, style: EffectStyle, at: Vector3, direction: Vector
 		Fx.slash(who.get_parent(), at, direction, reach, angle_deg, color)
 		return
 	effects._strike(style, at, direction, reach, angle_deg, color, strong)
+
+
+## Golpe en área (aplastones, explosiones, aplausos): onda que se abre hasta el radio real, con marca
+## en el piso y destello si es fuerte.
+static func burst(who: Node, style: EffectStyle, at: Vector3, radius: float, color: Color,
+		strong: bool = false) -> void:
+	var effects: AttackEffects = of(who)
+	if effects == null or style == null:
+		Fx.ring_burst(who.get_parent(), at, radius, color)
+		return
+	effects._burst(style, at, radius, color, strong)
+
+
+## Rayo recto que se apaga afinándose. `width` es el ancho que se ve, en metros.
+static func beam(who: Node, style: EffectStyle, from: Vector3, direction: Vector3, length: float,
+		width: float, color: Color, strong: bool = false) -> void:
+	var effects: AttackEffects = of(who)
+	if effects == null or style == null:
+		Fx.beam(who.get_parent(), from, direction, length, width, color)
+		return
+	var shot: Beam = effects._beams[effects._take(&"beam", BEAMS)]
+	shot.node.paint(style, color, effects.brightness())
+	shot.node.place_from(from, direction, length, width)
+	shot.node.material.set_shader_parameter("fade", 0.0)
+	shot.node.visible = true
+	shot.age = 0.0
+	shot.life = maxf(style.beam_time * (1.3 if strong else 1.0), 0.02)
 
 
 ## Estela de alguien que se lanza (dashes), durante `seconds`.
@@ -167,6 +215,21 @@ func _strike(style: EffectStyle, at: Vector3, direction: Vector3, reach: float, 
 	# Un giro pasa por delante y por detrás de quien lo hace; un corte va por encima de los cuerpos.
 	arc.material.set_shader_parameter("pull", 0.4 if angle_deg > 300.0 else 2.4)
 	_update_arc(arc)
+
+
+func _burst(style: EffectStyle, at: Vector3, radius: float, color: Color, strong: bool) -> void:
+	var ring: Piece = _rings[_take(&"ring", RINGS)]
+	_place(ring, Vector3(at.x, at.y + 0.25, at.z), radius, style.burst_time * (1.25 if strong else 1.0))
+	_paint(ring, style, color)
+	ring.material.set_shader_parameter("opacity", style.arc_opacity)
+	ring.material.set_shader_parameter("seed", randf() * 50.0)
+	ring.material.set_shader_parameter("fade", 0.0)
+	if not strong:
+		return
+	if _fits(_recent_marks, LIMITS.max_marks):
+		_mark(style, at, Vector3.RIGHT, color, radius * 0.75, style.mark_time * 1.6, 0.0)
+	if _fits(_recent_flashes, LIMITS.max_flashes):
+		_flash(style, at + Vector3.UP * 0.6, color, minf(radius, 3.0), style.death_flash_time)
 
 
 # --- Impactos y muertes (los pide HitEffects) ---
@@ -256,6 +319,14 @@ func _process(delta: float) -> void:
 	for mark: Piece in _marks:
 		if _advance(mark, delta):
 			mark.material.set_shader_parameter("fade", mark.age / mark.life)
+	for ring: Piece in _rings:
+		if _advance(ring, delta):
+			ring.material.set_shader_parameter("fade", ring.age / ring.life)
+	for shot: Beam in _beams:
+		if shot.node.visible:
+			shot.age += delta
+			shot.node.visible = shot.age < shot.life
+			shot.node.material.set_shader_parameter("fade", shot.age / shot.life)
 	for i: int in range(_flights.size() - 1, -1, -1):
 		if _move_flight(_flights[i], delta):
 			_flights.remove_at(i)
@@ -376,6 +447,8 @@ func _make_sparks(amount: int) -> CPUParticles3D:
 func prewarm(at: Vector3) -> void:
 	var style := EffectStyle.new()
 	_strike(style, at, Vector3.FORWARD, 1.0, 90.0, Color.WHITE, false)
+	_burst(style, at, 1.0, Color.WHITE, false)
+	beam(self, style, at, Vector3.RIGHT, 1.0, 0.2, Color.WHITE)
 	_flash(style, at, Color.WHITE, 1.0, 0.2)
 	_spray(_sparks, &"spark", at, Vector3.UP, 30.0, style, Color.WHITE, 1.0)
 	_mark(style, at, Vector3.RIGHT, Color.WHITE, 1.0, 0.2, 1.0)

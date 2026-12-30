@@ -6,7 +6,6 @@ extends Combatant
 ## enemigos lejanos.
 
 const METAL := Color(0.45, 0.5, 0.42)
-const SHOT_COLOR := Color(0.85, 1.0, 0.75)
 
 var kit: PipoKit
 var _time_left: float = 12.0
@@ -41,8 +40,9 @@ func _explode() -> void:
 	info.knockback = 7.0
 	info.is_melee = false
 	info.source = &"mejora:torretas_bomba"
+	info.mark_strong()
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.kd.mine_radius))
-	Fx.ring_burst(get_parent(), global_position, kit.kd.mine_radius, Color(1.0, 0.85, 0.55), 0.3)
+	kit.burst_fx(global_position, kit.kd.mine_radius, kit.player.slot.color, true)
 	Sound.play("explosion", -6.0)
 
 
@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 	if _model != null:
 		_model.play_overlay(&"Shoot", _cooldown * 0.9)
 	var to: Vector3 = target.global_position + Vector3.UP * 0.9
-	Fx.beam(get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.06, SHOT_COLOR, 0.08)
+	kit.beam_fx(from, to - from, from.distance_to(to), 0.16, kit.player.slot.color)
 
 
 ## Kit de Yole "Torretas con patas": caminan detrás de Pipo, cada una en su lugar.

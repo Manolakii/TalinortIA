@@ -109,9 +109,12 @@ func receive_hit(info: DamageInfo) -> bool:
 		knockback_velocity = info.push_direction(global_position) * info.knockback
 	if info.stun > 0.0:
 		status.apply(StatusEffects.STUN, info.stun)
-	freeze(info.hitstop)
+	# La micro pausa y la sacudida de los golpes de los jugadores son solo de los fuertes (2026-12-29).
+	var weighty: bool = info.attacker_team == DamageInfo.Team.ENEMIES or info.is_strong()
+	if weighty:
+		freeze(info.hitstop)
 	flash()
-	if info.shake > 0.0:
+	if weighty and info.shake > 0.0:
 		Events.camera_shake_requested.emit(info.shake)
 	_after_hit(info)
 	hit_taken.emit(info)

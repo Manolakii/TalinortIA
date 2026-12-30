@@ -662,7 +662,7 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 
 ## 2026-12-29 — Efectos de golpe estilo Hades, empezando por el Maestro Uwey
 
-- **Solo el Maestro (y su tortuga).** Los demás siguen con los efectos comunes hasta que se les ponga un `EffectStyle` en `CharacterData.effect_style`. Capturas en `docs/capturas/2026-12-29_efectos_maestro/`.
+- **Solo el Maestro (y su tortuga)** en esta tanda; los otros cinco se sumaron después (ver abajo). Un personaje sin `EffectStyle` en `CharacterData.effect_style` usa los efectos comunes. Capturas en `docs/capturas/2026-12-29_efectos_maestro/`.
 - **Sistema compartido:** `scripts/fx/attack_effects.gd` (arcos, impactos, muertes; arriba del archivo explica cómo sumarlo a otro personaje), `thrown_glow.gd` (brillo, estela y giro de proyectiles) y `glow_trail.gd` (estela). Los números están en `data/visual/effects/maestro.tres` y los topes en `limits.tres`.
 - **El borde del arco lleva el color del jugador**, y los kanjis el suyo, para saber de quién es cada golpe.
 - **El Maestro no tiene proyectiles propios.** El brillo con estela y giro se usa en el golpe que devuelve el Kanji Verde, y la estela en el dash del Rojo. No le inventé un ataque nuevo.
@@ -674,3 +674,16 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Maestro lavado de blanco:** túnica, barba y vendas eran de un crema casi blanco y liso. Se bajaron los tonos y se pintaron pliegues, cuello, puños y ruedo con `tools/modelos/maestro_colores.py`. No cambian la forma ni las animaciones. Si se vuelve a exportar desde Blender, hay que correrlo de nuevo.
 - **Rendimiento** (4 jugadores con el Maestro, 11 enemigos, Alta, 1080p, RTX 4060): cómic 139 antes y 152 ahora; actual 163 y 165. Peores cuadros entre 79 y 94, antes y ahora.
 - **Error arreglado de paso:** con el estilo cómic prendido, invocar a la tortuga tiraba un error y quedaba con el aspecto actual.
+
+## 2026-12-29 — Efectos de golpe estilo Hades en los otros cinco
+
+- **Todos tienen su `EffectStyle`** en `data/visual/effects/`: Tali, Croco, Agucci, Pipo y Champaka. Capturas en `docs/capturas/2026-12-29_efectos_todos/`.
+- **Piezas nuevas del sistema:** `AttackEffects.burst()` (onda de los golpes en área, que se abre hasta el radio real), `AttackEffects.beam()` y `GlowBeam` (rayos), y `ProjectileGlow` (cola y giro de los tiros de un `ProjectilePool`). Los tiros de los enemigos no cambian.
+- **Colores:** todo lleva el del jugador, así se sabe de quién es. Excepciones: lo de la sombra de Agucci (kunai, Paso de Sombra, Posesión, eco de la Noche) va en violeta, que está reservado para eso, y el rugido y el estallido de la Furia en carmín. La curación de Champaka sigue en verde agua.
+- **Explosiones de Pipo:** eran doradas y naranjas, colores reservados. Ahora llevan el del jugador. El Rastro llameante del Croco pasó de naranja a carmín por lo mismo.
+- **Golpes fuertes** (los únicos con micro pausa y sacudida, además de los críticos): tercer Zarpazo, Aplastón, Embestida, Revoleo y Gronk de Tali; Tiro por Contrato y explosiones del Croco; patada, tajos de sombra y Mordida de Agucci; mina, torreta que explota y nave de Pipo; Aplauso, Abrazo y Panzazo de Champaka.
+- **Dejan de sacudir** los disparos comunes del Croco (la escopeta y la pistola sacudían en cada tiro) y los pulsos del Riel. La patada, el Tajo de sombra de la Katana de Yole y la Mordida de Agucci ahora sacuden un poco; antes no.
+- **La regla está en un solo lugar:** `Combatant.receive_hit` (el que recibe) y `CharacterKit.feel_hit` (el que pega). Vale también para los golpes que salen de objetos y reliquias.
+- **Mismo daño y ritmo:** 20 s pegando sin parar dan el mismo daño y la misma cantidad de golpes que antes en los seis, incluidos la Furia, la Posesión y las tres armas del Croco.
+- **Error arreglado de paso:** el rayo que baja de la nave de Pipo no se veía nunca, porque el dibujo viejo no sabía apuntar para abajo.
+- **Rendimiento:** sin cambios fuera de la variación de la máquina (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060, con otros programas abiertos). Cómic: 120 a 125 fps antes y 115 a 122 ahora. Actual: 145 a 151 antes y 135 a 142 ahora. Peores cuadros: 64 a 81 antes y 62 a 73 ahora.

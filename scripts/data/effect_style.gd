@@ -28,6 +28,15 @@ extends Resource
 @export var bolt_speed: float = 45.0
 @export var trail_width: float = 0.34
 @export var trail_time: float = 0.16
+## Tiros (balas, piedras, kunai): ancho y largo de la cola, en metros.
+@export var shot_width: float = 0.34
+@export var shot_tail: float = 1.5
+## Cuánto tarda en apagarse un rayo.
+@export var beam_time: float = 0.2
+
+@export_group("Golpes en área")
+## Cuánto tarda en abrirse y apagarse la onda.
+@export var burst_time: float = 0.36
 
 @export_group("Impacto")
 @export var flash_size: float = 1.5

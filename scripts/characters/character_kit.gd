@@ -15,6 +15,10 @@ var ult_charge: float = 0.0
 var basic_recovery: bool = false
 
 var _scheduled: Array[Dictionary] = []
+## Los golpes comunes ya no congelan al que pega (la micro pausa quedó para los fuertes, 2026-12-29),
+## pero esos instantes frenaban el combo y los cooldowns. Se siguen descontando acá, sin que se note,
+## para que todos peguen al mismo ritmo que antes.
+var _rhythm_pause: float = 0.0
 
 
 func setup(owner_player: PlayerCharacter) -> void:
@@ -26,9 +30,11 @@ func setup(owner_player: PlayerCharacter) -> void:
 
 ## Cooldowns, barras y acciones programadas. Lo llama el jugador si no está congelado.
 func tick(delta: float) -> void:
-	dodge_cooldown.tick(delta)
+	var pause: float = minf(_rhythm_pause, delta)
+	_rhythm_pause -= pause
 	_tick_scheduled(delta)
-	_tick(delta)
+	dodge_cooldown.tick(delta - pause)
+	_tick(delta - pause)
 
 
 ## Lee los botones (con buffer) y dispara acciones.
@@ -291,6 +297,51 @@ func make_tick(amount: float, kind: DamageInfo.Kind = DamageInfo.Kind.ABILITY) -
 	info.hitstop = 0.0
 	info.tags.append(&"tick")
 	return info
+
+
+# --- Golpes: ritmo y efectos ---
+
+## Entrega un golpe y hace sentir que conectó. Devuelve a cuántos les pegó.
+## `shake`: sacudida si es fuerte (0 si el golpe ya trae la suya en info.shake).
+func land_hit(info: DamageInfo, targets: Array[Hurtbox], shake: float = 0.0) -> int:
+	var landed: int = Combat.deliver(info, targets)
+	if landed > 0:
+		feel_hit(info.is_strong(), info.hitstop, shake)
+	return landed
+
+
+## La micro pausa y la sacudida son solo de los golpes fuertes. En los comunes no se congela, pero
+## esos instantes se descuentan igual.
+func feel_hit(strong: bool, pause: float, shake: float = 0.0) -> void:
+	if strong:
+		player.freeze(pause)
+		if shake > 0.0:
+			Events.camera_shake_requested.emit(shake)
+		return
+	# Congelarse dura cuadros enteros: se redondea igual, para que el combo no quede más rápido.
+	var ticks: int = Engine.physics_ticks_per_second
+	pause = ceilf(pause * ticks) / ticks
+	var extra: float = pause - _rhythm_pause
+	if extra > 0.0:
+		_rhythm_pause = pause
+		player.extend_action(extra)
+
+
+## Atajos de AttackEffects con el estilo de este personaje.
+func strike_fx(direction: Vector3, reach: float, angle_deg: float, color: Color, strong: bool = false) -> void:
+	AttackEffects.strike(player, data.effect_style, player.global_position, direction, reach, angle_deg, color, strong)
+
+
+func burst_fx(at: Vector3, radius: float, color: Color, strong: bool = false) -> void:
+	AttackEffects.burst(player, data.effect_style, at, radius, color, strong)
+
+
+func beam_fx(from: Vector3, direction: Vector3, length: float, width: float, color: Color, strong: bool = false) -> void:
+	AttackEffects.beam(player, data.effect_style, from, direction, length, width, color, strong)
+
+
+func trail_fx(color: Color, width: float, seconds: float) -> void:
+	AttackEffects.dash_trail(player, data.effect_style, color, width, seconds)
 
 
 ## Texto flotante sobre el personaje.

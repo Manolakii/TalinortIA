@@ -43,6 +43,7 @@ func _setup() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.1, 0.1, 0.55)
 	_bolts.setup(mesh, Fx.flat_material(BOLT_COLOR, 2.0), 16)
+	_bolts.glow = ProjectileGlow.make(data.effect_style, player.slot.color)
 
 
 func _tick(delta: float) -> void:
@@ -84,6 +85,8 @@ func _fire() -> void:
 		info.amount *= player.crit_multiplier()
 	info.is_melee = false
 	info.knockback = 2.0
+	if info.is_crit:
+		info.shake = Balance.combat.shake_light * 0.6
 	# Sale del cañón del arma (a su derecha); el tiro arranca adentro del caño para no saltearse
 	# a los enemigos pegados.
 	var muzzle: Vector3 = kd.blaster_muzzle_offset
@@ -91,6 +94,8 @@ func _fire() -> void:
 			+ player.aim_direction.cross(Vector3.UP) * muzzle.x)
 	# Mega bláster (reliquia): tiros 200% más grandes.
 	var size: float = BOLT_RADIUS * (MEGA_BLASTER_SCALE if has_upgrade(&"pipo_mega_blaster") else 1.0)
+	if _bolts.glow != null:
+		_bolts.glow.width = data.effect_style.shot_width * size / BOLT_RADIUS
 	_bolts.fire(from, player.aim_direction, kd.blaster_speed, kd.blaster_range, size, info,
 			DamageInfo.Team.ENEMIES, _on_bolt_hit, _on_bolt_missed)
 
@@ -311,9 +316,10 @@ func _impact(at: Vector3, radius: float = -1.0) -> void:
 	info.knockback = 6.0
 	info.is_melee = false
 	info.hitstop = Balance.combat.hitstop_light
+	info.mark_strong()
 	Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, area))
-	Fx.beam(_world(), at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, maxf(0.5, area * 0.5), Color(1.0, 0.9, 0.7), 0.25)
-	Fx.ring_burst(_world(), at, area, Color(1.0, 0.8, 0.5), 0.3)
+	beam_fx(at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, maxf(0.5, area * 0.5), player.slot.color, true)
+	burst_fx(at, area, player.slot.color, true)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.35)
 	Sound.play("explosion", -5.0)
 

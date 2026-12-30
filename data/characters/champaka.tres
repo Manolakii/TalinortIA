@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/data/character_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/characters/champaka/champaka_kit.gd" id="2"]
 [ext_resource type="Resource" path="res://data/kits/champaka.tres" id="3"]
+[ext_resource type="Resource" path="res://data/visual/effects/champaka.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +23,4 @@ ult_per_damage_dealt = 0.05
 ult_per_damage_taken = 0.25
 kit_script = ExtResource("2")
 kit_data = ExtResource("3")
+effect_style = ExtResource("4")

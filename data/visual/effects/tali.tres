@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EffectStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/effect_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+arc_width = 0.5
+arc_tilt_deg = 11.0
+spark_length = 0.6
+shot_width = 0.42
+shot_tail = 1.1
+trail_time = 0.14
+mark_size = 1.2

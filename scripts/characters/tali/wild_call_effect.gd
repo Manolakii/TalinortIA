@@ -84,7 +84,7 @@ func _update_birds() -> void:
 		_pieces[i].rotation.y = -swirl
 	if t >= 1.0 and not _birds_struck:
 		_birds_struck = true
-		Fx.ring_burst(get_parent(), center, data.birds_radius, kit.player.slot.color)
+		kit.burst_fx(center, data.birds_radius, kit.player.slot.color)
 		var targets: Array[Hurtbox] = CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES,
 				center, data.birds_radius)
 		for hurtbox: Hurtbox in targets:
@@ -139,6 +139,7 @@ func _hit_in_line(hurtbox: Hurtbox) -> void:
 		info.stun = data.gronk_stun
 		info.hitstop = Balance.combat.hitstop_heavy
 		info.shake = Balance.combat.shake_heavy * 0.6
+		info.mark_strong()
 	# Empuja en la dirección en que avanza la manada.
 	info.origin = hurtbox.global_position - direction
 	hurtbox.take_hit(info)
@@ -241,3 +242,5 @@ func _build_gronk() -> void:
 	# Arranca un poco detrás de Tali, como si viniera corriendo.
 	start_point -= direction * 1.5
 	gronk.global_position = start_point
+	AttackEffects.dash_trail(gronk, kit.data.effect_style, kit.player.slot.color, data.gronk_width * 0.6,
+			data.gronk_length / data.gronk_speed)

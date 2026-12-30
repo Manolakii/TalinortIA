@@ -249,6 +249,12 @@ func start_action(duration: float, move_multiplier: float = 0.5) -> void:
 		state_machine.transition_to(&"Action")
 
 
+## Alarga lo que está haciendo (no los impulsos: llegarían más lejos).
+func extend_action(seconds: float) -> void:
+	if is_in_action() and action_velocity == null:
+		_action_time += seconds
+
+
 func is_in_action() -> bool:
 	return state_machine.current_name() == &"Action"
 

@@ -66,6 +66,9 @@ var _in_shadow: bool = false
 var _hidden_time: float = 0.0
 var _dissolve_direction: Vector3 = Vector3.FORWARD
 var _projectiles: ProjectilePool
+var _kunai_glow: ProjectileGlow
+## ¿El último _hit_each tuvo algún golpe fuerte? (un crítico por la espalda, por ejemplo).
+var _landed_strong: bool = false
 var _shadow_material: ShaderMaterial
 var _shadow_disc: MeshInstance3D
 var _aura_material: ShaderMaterial
@@ -205,6 +208,7 @@ func _hit_each(targets: Array[Hurtbox], base: float, setup: Callable = Callable(
 		is_basic: bool = true, from: Variant = null) -> int:
 	var origin: Vector3 = from as Vector3 if from != null else player.global_position
 	var landed: int = 0
+	_landed_strong = false
 	for hurtbox: Hurtbox in targets:
 		var info: DamageInfo = make_hit(base, DamageInfo.Kind.BASIC if is_basic else DamageInfo.Kind.ABILITY)
 		info.origin = origin
@@ -220,6 +224,7 @@ func _hit_each(targets: Array[Hurtbox], base: float, setup: Callable = Callable(
 			setup.call(info)
 		if hurtbox.take_hit(info):
 			landed += 1
+			_landed_strong = _landed_strong or info.is_strong()
 	if is_basic and landed > 0:
 		hunger = maxf(hunger - _hunger_drop() * landed, 0.0)
 	return landed
@@ -272,12 +277,11 @@ func _cut(index: int) -> void:
 	basic_recovery = true
 	var direction: Vector3 = player.aim_direction
 	var reach: float = kd.cut_range * (1.0 + upgrade_value(&"agucci_corte_largo")) * player.reach_multiplier()
-	Fx.slash(_world(), player.global_position, direction, reach, kd.cut_angle_deg,
-			player.slot.color, 0.1)
+	strike_fx(direction, reach, kd.cut_angle_deg, player.slot.color)
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, direction, reach, kd.cut_angle_deg)
 	if _hit_each(targets, kd.cut_damage[index], _setup_cut) > 0:
-		player.freeze(Balance.combat.hitstop_light)
+		feel_hit(_landed_strong, Balance.combat.hitstop_light, Balance.combat.shake_light * 0.6)
 
 
 func _setup_cut(info: DamageInfo) -> void:
@@ -287,10 +291,12 @@ func _setup_cut(info: DamageInfo) -> void:
 func _kick() -> void:
 	Sound.play("swing_heavy", -7.0)
 	basic_recovery = true
+	strike_fx(player.aim_direction, kd.kick_range * player.reach_multiplier(), kd.kick_angle_deg,
+			player.slot.color, true)
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, player.aim_direction, kd.kick_range * player.reach_multiplier(), kd.kick_angle_deg)
 	if _hit_each(targets, kd.kick_damage * (1.0 + upgrade_value(&"agucci_patada_fuerte")), _setup_kick) > 0:
-		player.freeze(Balance.combat.hitstop_light)
+		feel_hit(true, Balance.combat.hitstop_light, Balance.combat.shake_light)
 
 
 ## Tajo de sombra (Katana de Yole): dash corto hacia donde apunta; corta a todo lo que cruza
@@ -307,6 +313,7 @@ func _katana_dash() -> void:
 	_enter_shadow()
 	_hidden_time = kd.katana_dash_time + 0.15  # se ve, pero atraviesa rocas hasta que termina
 	Fx.ring_burst(_world(), from, 1.0, SHADOW_COLOR, 0.15)
+	trail_fx(SHADOW_COLOR, kd.katana_dash_width * 0.5, kd.katana_dash_time)
 	schedule(kd.katana_dash_time, _katana_dash_end.bind(from, to))
 
 
@@ -315,12 +322,16 @@ func _katana_dash_end(from: Vector3, to: Vector3) -> void:
 	player.action_velocity = null
 	_exit_shadow(to - from)
 	var direction: Vector3 = (to - from).normalized() if from.distance_to(to) > 0.01 else player.aim_direction
-	Fx.beam(_world(), from + Vector3.UP * 0.9, direction, from.distance_to(to), 0.25,
-			player.slot.color.lightened(0.3), 0.15)
+	beam_fx(from + Vector3.UP * 0.9, direction, from.distance_to(to), 0.55, player.slot.color, true)
 	var targets: Array[Hurtbox] = CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES,
 			from, to, kd.katana_dash_width)
-	if _hit_each(targets, katana_dash_damage(), _setup_cut, true, from) > 0:
-		player.freeze(Balance.combat.hitstop_heavy)
+	if _hit_each(targets, katana_dash_damage(), _setup_katana_dash, true, from) > 0:
+		feel_hit(true, Balance.combat.hitstop_heavy, Balance.combat.shake_light)
+
+
+func _setup_katana_dash(info: DamageInfo) -> void:
+	_setup_cut(info)
+	info.mark_strong()
 
 
 func katana_dash_damage() -> float:
@@ -329,6 +340,7 @@ func katana_dash_damage() -> float:
 
 func _setup_kick(info: DamageInfo) -> void:
 	info.knockback = kd.kick_knockback * (1.0 + upgrade_value(&"agucci_patada_fuerte"))
+	info.mark_strong()
 
 
 func _uzi_bullet(i: int) -> void:
@@ -361,6 +373,7 @@ func _throw_kunai() -> void:
 	player.play_model_action(&"Throw", 0.3)
 	var info: DamageInfo = make_hit(kd.kunai_damage)
 	info.is_melee = false
+	info.tint = SHADOW_COLOR
 	var from: Vector3 = player.global_position + Vector3.UP * 1.1 + player.aim_direction * 0.5
 	var bounces: int = KUNAI_BOUNCES if has_upgrade(&"agucci_kunai_lejano") else 0
 	_fire_kunai(from, player.aim_direction, kd.kunai_range * (1.0 + upgrade_value(&"agucci_kunai_lejano")), info, bounces)
@@ -383,7 +396,7 @@ func _fire_kunai(from: Vector3, direction: Vector3, max_range: float, info: Dama
 			else:
 				_on_kunai_expire(at)
 	_projectiles.fire(from, direction, kd.kunai_speed, reach, 0.25, info,
-			DamageInfo.Team.ENEMIES, _on_kunai_hit, on_expire)
+			DamageInfo.Team.ENEMIES, _on_kunai_hit, on_expire, _kunai_glow)
 
 
 ## La pared o roca que hay adelante (a ras del piso): {distance, normal}, o vacío.
@@ -459,6 +472,7 @@ func _shadow_dash() -> void:
 	_clear_kunai()
 	var offset: Vector3 = to - from
 	Fx.ring_burst(_world(), from, 1.4, SHADOW_COLOR)
+	trail_fx(SHADOW_COLOR, kd.dash_width * 0.6, kd.dash_time)
 	player.health.make_invulnerable(kd.dash_time + 0.05)
 	player.start_action(kd.dash_time, 0.0)
 	player.play_model_action(&"Dash", kd.dash_time + 0.1)
@@ -474,7 +488,9 @@ func _shadow_dash_end(from: Vector3, to: Vector3) -> void:
 	player.global_position = Vector3(to.x, player.global_position.y, to.z)
 	_exit_shadow(to - from)
 	_show()
-	Fx.ring_burst(_world(), to, 1.4, SHADOW_COLOR)
+	if from.distance_to(to) > 0.5:
+		beam_fx(from + Vector3.UP * 0.9, to - from, from.distance_to(to), 0.6, SHADOW_COLOR, true)
+	burst_fx(to, 1.4, SHADOW_COLOR)
 	var targets: Array[Hurtbox] = CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES,
 			from, to, kd.dash_width)
 	_hit_each(targets, dash_damage_for(from.distance_to(to)) * (1.0 + 0.1 * hero(&"agucci_paso")), _setup_dash,
@@ -500,6 +516,8 @@ func dash_damage_for(distance: float) -> float:
 func _setup_dash(info: DamageInfo) -> void:
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_light
+	info.tint = SHADOW_COLOR
+	info.mark_strong()
 
 
 func _any_dead(targets: Array[Hurtbox]) -> bool:
@@ -612,7 +630,7 @@ func _reappear() -> void:
 		info.knockback = 2.0
 		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES,
 				player.global_position, 2.0))
-		Fx.ring_burst(_world(), player.global_position, 2.0, player.slot.color, 0.2)
+		strike_fx(player.aim_direction, 2.0, 360.0, player.slot.color)
 
 
 # --- Noche del Valle sin Luz ---
@@ -649,13 +667,13 @@ func _on_damage_dealt(info: DamageInfo, target: Node3D) -> void:
 	echo.knockback = 0.0
 	echo.hitstop = 0.0
 	echo.shake = 0.0
+	echo.tint = SHADOW_COLOR
 	schedule(kd.night_echo_delay, _echo_hit.bind(target, echo))
 
 
 func _echo_hit(target: Node3D, echo: DamageInfo) -> void:
 	var victim := target as Combatant
 	if is_instance_valid(victim) and victim.is_targetable():
-		Fx.ring_burst(_world(), victim.global_position, 0.8, SHADOW_COLOR, 0.2)
 		victim.receive_hit(echo)
 
 
@@ -683,7 +701,7 @@ func _enter_possession() -> void:
 	player.play_model_action(&"Possess", POSSESS_ROAR_TIME)
 	if _possession_fx != null:
 		_possession_fx.start(_world(), player.global_position)
-	Fx.ring_burst(_world(), player.global_position, 3.0, SHADOW_COLOR, 0.4)
+	burst_fx(player.global_position, 3.0, SHADOW_COLOR, true)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
 
 
@@ -748,7 +766,7 @@ func _auto_attack() -> void:
 			player.global_position, kd.possession_auto_radius)
 	if targets.is_empty():
 		return
-	Fx.ring_burst(_world(), player.global_position, kd.possession_auto_radius, SHADOW_COLOR, 0.2)
+	strike_fx(player.aim_direction, kd.possession_auto_radius, 360.0, SHADOW_COLOR)
 	if _possession_elapsed() >= POSSESS_ROAR_TIME:
 		player.play_model_action(&"Bite", 0.3)
 	var dealt: float = _deal_and_sum(targets, kd.possession_auto_damage, &"", DamageInfo.Kind.BASIC)
@@ -773,6 +791,7 @@ func _shadow_bite() -> void:
 	player.play_model_action(&"Bite", kd.bite_time + 0.15)
 	player.action_velocity = (to - from) / kd.bite_time
 	player.health.make_invulnerable(kd.bite_time)
+	trail_fx(SHADOW_COLOR, kd.bite_width * 0.6, kd.bite_time)
 	schedule(kd.bite_time, _bite_land.bind(from, to))
 
 
@@ -781,13 +800,17 @@ func _bite_land(from: Vector3, to: Vector3) -> void:
 			from, to, kd.bite_width)
 	var dealt: float = 0.0
 	for i: int in kd.bite_hits:
-		dealt += _deal_and_sum(targets, kd.bite_damage)
+		dealt += _deal_and_sum(targets, kd.bite_damage, &"strong")
+	if dealt > 0.0:
+		Events.camera_shake_requested.emit(Balance.combat.shake_light)
 	player.health.heal(dealt * kd.possession_skill_heal)
 	if _any_dead(targets):
 		bite_cooldown.refill()
 	else:
 		bite_cooldown.use()
-	Fx.ring_burst(_world(), to, 1.2, SHADOW_COLOR, 0.25)
+	# Dos tajos cruzados, uno por corte.
+	for i: int in 2:
+		AttackEffects.strike(player, data.effect_style, to, to - from, 2.0, 150.0, SHADOW_COLOR, true)
 
 
 ## Abrazo del Valle sin Luz: atrae a los cercanos y les drena vida durante 1 s.
@@ -798,7 +821,7 @@ func _embrace() -> void:
 	_embrace_tick = 0.0
 	player.start_action(kd.embrace_duration, 0.3)
 	player.play_model_action(&"Embrace", kd.embrace_duration)
-	Fx.ring_burst(_world(), player.global_position, kd.embrace_radius, SHADOW_COLOR, 0.5)
+	burst_fx(player.global_position, kd.embrace_radius, SHADOW_COLOR)
 
 
 func _update_embrace(delta: float) -> void:
@@ -826,6 +849,7 @@ func _deal_and_sum(targets: Array[Hurtbox], base: float, tag: StringName = &"",
 	for hurtbox: Hurtbox in targets:
 		var info: DamageInfo = make_hit(base, kind) if tag != &"tick" else make_tick(base)
 		info.hitstop = 0.03
+		info.tint = SHADOW_COLOR
 		if tag != &"":
 			info.tags.append(tag)
 		if hurtbox.take_hit(info):
@@ -843,6 +867,7 @@ func _build_visuals() -> void:
 	var bullet := BoxMesh.new()
 	bullet.size = Vector3(0.08, 0.08, 0.35)
 	_projectiles.setup(bullet, Fx.flat_material(Color(0.92, 0.94, 1.0), 1.5), 12)
+	_projectiles.glow = ProjectileGlow.make(data.effect_style, player.slot.color)
 
 	_kunai_marker = MeshInstance3D.new()
 	var kunai := CylinderMesh.new()
@@ -851,6 +876,13 @@ func _build_visuals() -> void:
 	kunai.height = 0.5
 	_kunai_marker.mesh = kunai
 	_kunai_marker.material_override = Fx.flat_material(SHADOW_COLOR.lightened(0.3), 2.0)
+	_kunai_glow = ProjectileGlow.make(data.effect_style, SHADOW_COLOR)
+	if _kunai_glow != null:
+		_kunai_glow.width *= 1.4
+		_kunai_glow.tail *= 1.4
+		_kunai_glow.mesh = kunai
+		_kunai_glow.mesh_material = _kunai_marker.material_override
+		_kunai_glow.mesh_basis = Basis(Vector3.RIGHT, -PI * 0.5)
 	_kunai_marker.top_level = true
 	_kunai_marker.visible = false
 	add_child(_kunai_marker)
@@ -1005,10 +1037,10 @@ func _throw_shurikens(from: Vector3) -> void:
 		var info: DamageInfo = make_hit(15.0)
 		info.is_melee = false
 		info.hitstop = 0.0
+		info.tint = SHADOW_COLOR
 		target.take_hit(info)
 		var to: Vector3 = target.global_position + Vector3.UP * 1.0
-		Fx.beam(_world(), origin, (to - origin).normalized(), origin.distance_to(to), 0.08,
-				Color(0.55, 0.35, 0.75), 0.12)
+		beam_fx(origin, to - origin, origin.distance_to(to), 0.3, SHADOW_COLOR)
 
 
 func strong_cooldowns() -> Array[AbilityCooldown]:

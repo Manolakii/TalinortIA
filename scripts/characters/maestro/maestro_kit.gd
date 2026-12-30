@@ -40,10 +40,6 @@ var _reflecting: float = 0.0
 var _bounces: int = 0
 var _empowered_until: float = 0.0
 var _milestones_seen: int = 0
-## Los golpes comunes ya no congelan al Maestro (la micro pausa quedó para los fuertes, 2026-12-29),
-## pero esos instantes frenaban el combo y los cooldowns. Se siguen descontando acá, sin que se note,
-## para que pegue al mismo ritmo que antes.
-var _rhythm_pause: float = 0.0
 
 
 func _setup() -> void:
@@ -59,14 +55,6 @@ func _setup() -> void:
 	_milestones_seen = _milestone_count()
 	Events.enemy_died.connect(_on_enemy_died)
 	_build_kanji_label()
-
-
-func tick(delta: float) -> void:
-	var pause: float = minf(_rhythm_pause, delta)
-	_rhythm_pause -= pause
-	_tick_scheduled(delta)
-	dodge_cooldown.tick(delta - pause)
-	_tick(delta - pause)
 
 
 func _tick(delta: float) -> void:
@@ -238,22 +226,7 @@ func _staff_hit(index: int) -> void:
 			_arc(here, direction, reach, kd.staff_angle_deg, player.slot.color)
 			targets = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, here, direction, reach,
 					kd.staff_angle_deg)
-	_land(info, targets)
-
-
-## Entrega un golpe. La micro pausa y la sacudida son solo de los fuertes.
-func _land(info: DamageInfo, targets: Array[Hurtbox], shake: float = Balance.combat.shake_light) -> int:
-	var pause: float = info.hitstop
-	if not info.is_strong():
-		info.hitstop = 0.0
-	var landed: int = Combat.deliver(info, targets)
-	if landed > 0:
-		if info.is_strong():
-			player.freeze(pause)
-			Events.camera_shake_requested.emit(shake)
-		else:
-			_rhythm_pause = maxf(_rhythm_pause, pause)
-	return landed
+	land_hit(info, targets, Balance.combat.shake_light)
 
 
 func _arc(at: Vector3, direction: Vector3, reach: float, angle_deg: float, color: Color, strong: bool = false) -> void:
@@ -361,7 +334,8 @@ func _red_kanji() -> void:
 		spin.hitstop = Balance.combat.hitstop_heavy
 		spin.mark_strong()
 		_arc(to, direction, kd.red_spin_radius, 360.0, KANJI_COLORS[Kanji.RED], true)
-		_land(spin, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, to, kd.red_spin_radius)))
+		land_hit(spin, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, to, kd.red_spin_radius),
+				Balance.combat.shake_light))
 
 
 ## Verde: se queda quieto 3 s y devuelve los golpes (se cura un 2% de lo que devuelve).
@@ -421,7 +395,7 @@ func _black_kanji() -> void:
 			info.mark_strong()
 			_arc(player.global_position, direction, kd.black_range, kd.black_angle_deg, KANJI_COLORS[Kanji.BLACK], true)
 			Sound.play("swing_heavy", -3.0)
-			_land(info, CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,
+			land_hit(info, CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,
 					direction, kd.black_range, kd.black_angle_deg), Balance.combat.shake_heavy * 0.5))
 
 

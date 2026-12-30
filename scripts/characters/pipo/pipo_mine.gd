@@ -58,8 +58,9 @@ func explode() -> void:
 	info.origin = global_position
 	info.knockback = 7.0
 	info.is_melee = false
+	info.mark_strong()
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kit.kd.mine_radius))
-	Fx.ring_burst(get_parent(), global_position, kit.kd.mine_radius, Color(1.0, 0.85, 0.55), 0.3)
+	kit.burst_fx(global_position, kit.kd.mine_radius, kit.player.slot.color, true)
 	Events.camera_shake_requested.emit(Balance.combat.shake_light)
 	Sound.play("explosion", -6.0)
 	queue_free()

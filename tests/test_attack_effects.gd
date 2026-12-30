@@ -137,6 +137,100 @@ func test_thrown_glow_spins_the_projectile_and_leaves_a_trail() -> void:
 	assert_true(glow.trail.is_busy(), "Deja estela")
 
 
-func test_other_characters_keep_the_common_effects() -> void:
-	for id: StringName in [&"tali", &"croco", &"agucci", &"pipo", &"champaka"]:
-		assert_null(Balance.get_character(id).effect_style, str(id))
+# --- Los demás personajes ---
+
+func _use(id: StringName) -> CharacterKit:
+	_player.free()
+	make_player(id)
+	_player.aim_direction = Vector3.FORWARD
+	return _player.kit
+
+
+func test_every_character_has_its_style() -> void:
+	for id: StringName in [&"maestro", &"tali", &"croco", &"agucci", &"pipo", &"champaka"]:
+		assert_not_null(Balance.get_character(id).effect_style, str(id))
+
+
+func test_tali_only_the_third_claw_is_strong() -> void:
+	var kit := _use(&"tali") as TaliKit
+	var enemy := enemy_at(Vector3(0, 0, -1.5), 5000.0)
+	kit._claw_hit(0)
+	assert_eq(_shakes, 0)
+	assert_eq(enemy.hitstop_left + _player.hitstop_left, 0.0)
+	kit._claw_hit(2)
+	assert_eq(_shakes, 1)
+	assert_almost_eq(_player.hitstop_left, Balance.combat.hitstop_heavy, 0.001)
+
+
+func test_croco_does_not_shake_on_every_shot() -> void:
+	var kit := _use(&"croco") as CrocoKit
+	for mode: CrocoKit.Mode in [CrocoKit.Mode.SHOTGUN, CrocoKit.Mode.PISTOL, CrocoKit.Mode.RIFLE]:
+		kit.mode = mode
+		kit._fire()
+	assert_eq(_shakes, 0, "Disparar no sacude")
+	enemy_at(Vector3(0, 0, -3), 5000.0)
+	kit._charge = kit._full_charge()
+	kit._fire_contract()
+	assert_eq(_shakes, 1, "El Contrato sí")
+
+
+func test_agucci_kick_is_strong_and_cuts_are_not() -> void:
+	var kit := _use(&"agucci") as AgucciKit
+	var enemy := enemy_at(Vector3(0, 0, -1.5), 5000.0)
+	enemy.facing = Vector3.BACK  # de frente: sin crítico por la espalda
+	kit._cut(0)
+	assert_eq(_shakes, 0)
+	assert_eq(_player.hitstop_left, 0.0)
+	kit._kick()
+	assert_eq(_shakes, 1)
+
+
+func test_champaka_clap_is_strong_and_swipe_is_not() -> void:
+	var kit := _use(&"champaka") as ChampakaKit
+	enemy_at(Vector3(0, 0, -1.5), 5000.0)
+	kit._swipe()
+	assert_eq(_shakes, 0)
+	kit._clap()
+	assert_eq(_shakes, 1)
+	assert_gt(_visible(_effects.attack_effects._rings), 0, "Onda del Aplauso")
+
+
+func test_common_melee_hits_keep_the_rhythm_in_every_kit() -> void:
+	for id: StringName in [&"tali", &"agucci", &"champaka"]:
+		var kit: CharacterKit = _use(id)
+		_player.start_action(0.3)
+		var before: float = _player._action_time
+		kit.feel_hit(false, 0.045)
+		kit.feel_hit(false, 0.045)
+		var frames: float = 3.0 / Engine.physics_ticks_per_second
+		assert_almost_eq(kit._rhythm_pause, frames, 0.001, "%s: los cuadros que se congelaba, una sola vez" % id)
+		assert_almost_eq(_player._action_time - before, frames, 0.001)
+
+
+func test_shots_have_a_tail_and_enemy_shots_do_not() -> void:
+	var kit := _use(&"pipo") as PipoKit
+	kit._fire()
+	var shot: ProjectilePool.Shot = kit._bolts._shots[0]
+	assert_true(shot.comet.visible)
+	for i: int in 10:
+		kit._bolts._physics_process(DT)
+	assert_almost_eq(shot.comet.global_basis.x.length(), _player.data.effect_style.shot_tail, 0.01)
+	for i: int in 120:
+		kit._bolts._physics_process(DT)
+	assert_false(shot.comet.visible, "Se apaga sola")
+	var enemy := enemy_at(Vector3(20, 0, 20))
+	assert_null(enemy.enemy_projectiles().glow)
+
+
+func test_burst_and_beam_use_the_real_size_and_do_not_create_nodes() -> void:
+	var fx: AttackEffects = _effects.attack_effects
+	var nodes: int = fx.get_child_count()
+	for i: int in 40:
+		AttackEffects.burst(_player, _player.effect_style(), Vector3.ZERO, 3.0, Color.RED, true)
+		AttackEffects.beam(_player, _player.effect_style(), Vector3.UP, Vector3.DOWN, 14.0, 1.0, Color.RED, true)
+	assert_eq(fx.get_child_count(), nodes)
+	assert_almost_eq(fx._rings[0].node.scale.x, 3.0, 0.001)
+	assert_almost_eq(fx._beams[0].node.global_basis.x.length(), 14.0, 0.001, "También para abajo")
+	for i: int in 90:
+		fx._process(DT)
+	assert_eq(_visible(fx._rings) + _visible(fx._beams), 0)

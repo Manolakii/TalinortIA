@@ -85,12 +85,12 @@ func _swipe() -> Array[Hurtbox]:
 	var info: DamageInfo = make_hit(kd.swipe_damage, DamageInfo.Kind.BASIC)
 	info.knockback = kd.swipe_knockback
 	Sound.play("swing", -6.0)
-	Fx.slash(_world(), player.global_position, direction, swipe_range(), kd.swipe_angle_deg, player.slot.color)
+	strike_fx(direction, swipe_range(), kd.swipe_angle_deg, player.slot.color)
 	var targets: Array[Hurtbox] = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, direction, swipe_range(), kd.swipe_angle_deg)
 	var landed: Array[Hurtbox] = _deliver(info, targets)
 	if not landed.is_empty():
-		player.freeze(info.hitstop)
+		feel_hit(info.is_strong(), info.hitstop, Balance.combat.shake_light)
 	return landed
 
 
@@ -101,10 +101,11 @@ func _clap() -> Array[Hurtbox]:
 	var info: DamageInfo = make_hit(kd.clap_damage, DamageInfo.Kind.BASIC)
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.4
+	info.mark_strong()
 	info.tags.append(&"clap")
 	Sound.play("clap", -4.0)
 	var radius: float = clap_radius()
-	Fx.ring_burst(_world(), center, radius, player.slot.color, 0.3)
+	burst_fx(center, radius, player.slot.color, true)
 	var targets: Array[Hurtbox] = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, radius)
 	var landed: Array[Hurtbox] = _deliver(info, targets)
 	for hurtbox: Hurtbox in landed:
@@ -318,9 +319,10 @@ func _crush(enemy: Enemy) -> void:
 	var info: DamageInfo = make_hit(kd.hug_damage * (1.0 + upgrade_value(&"champaka_abrazo_fuerte")))
 	info.hitstop = Balance.combat.hitstop_heavy
 	info.shake = Balance.combat.shake_heavy * 0.6
+	info.mark_strong()
 	info.knockback = 2.0
 	enemy.hurtbox.take_hit(info)
-	Fx.ring_burst(_world(), enemy.global_position, 1.8, player.slot.color, 0.35)
+	burst_fx(enemy.global_position, 1.8, player.slot.color, true)
 	Sound.play("hit_heavy", -2.0)
 	# Abrazo grupal: si el abrazo lo mata, tira un hongo cerca.
 	if enemy.health.is_dead and has_upgrade(&"champaka_abrazo_cura"):
@@ -358,6 +360,7 @@ func do_dodge() -> void:
 	player.play_model_action(&"Dodge", kd.belly_duration)
 	player.action_velocity = _slide_direction * kd.belly_distance * (1.0 + upgrade_value(&"champaka_panzazo_largo")) \
 			/ kd.belly_duration
+	trail_fx(player.slot.color, 1.0, kd.belly_duration)
 	Sound.play("dodge", -6.0)
 	say("¡Panzazo!", player.slot.color.lightened(0.3), 0.8)
 
@@ -382,6 +385,7 @@ func _slide_tick(delta: float) -> void:
 		var info: DamageInfo = make_hit(belly_damage())
 		info.knockback = kd.belly_knockback
 		info.stun = kd.belly_stun
+		info.mark_strong()
 		hurtbox.take_hit(info)
 	if _slide_time <= 0.0 or not player.is_in_action():
 		_land()
@@ -390,7 +394,7 @@ func _slide_tick(delta: float) -> void:
 func _land() -> void:
 	sliding = false
 	player.play_model_action(&"BellyHit", 0.3)
-	Fx.ring_burst(_world(), player.global_position + _slide_direction * 0.6, 1.4, player.slot.color, 0.25)
+	burst_fx(player.global_position + _slide_direction * 0.6, 1.4, player.slot.color)
 
 
 # --- Floración del Hongo ---
