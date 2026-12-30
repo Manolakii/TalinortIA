@@ -227,7 +227,8 @@ for b in pb: b.rotation_mode = "QUATERNION"
 REST = {b.name: b.matrix_local.copy() for b in ad.bones}
 RQ = {b: REST[b].to_quaternion() for b in REST}
 REL = {b: (REST[BONES[b][0]].inverted() @ REST[b] if BONES[b][0] else REST[b].copy()) for b in BN}
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "anims.py"), encoding="utf-8").read())
+for part in ("anims.py", "coat.py"):
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), part), encoding="utf-8").read())
 make_all()
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="ACTIONS",

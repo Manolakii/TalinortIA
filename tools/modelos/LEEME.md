@@ -72,4 +72,4 @@ python paint.py tali.npz <dibujos> tali_color.png 2048
 blender -b --factory-startup -P rig.py -- tali.npz tali_color.png tali.glb tali.blend
 ```
 
-`rig.py` arma el esqueleto y corre `anims.py`, que hace las animaciones y simula el tapado y la protuberancia. Los colores finales están en `GRADE`, en `paint.py`: van más oscuros que el dibujo porque el material del juego los aclara.
+`rig.py` arma el esqueleto y corre `anims.py`, que hace las animaciones y mueve la protuberancia, y `coat.py`, que mueve el tapado (peso, balanceo, viento y cuánto se abre están en los números de arriba de todo). Los colores finales están en `GRADE`, en `paint.py`: van más oscuros que el dibujo porque el material del juego los aclara.

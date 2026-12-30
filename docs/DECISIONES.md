@@ -864,4 +864,5 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
 - **No cambia el juego:** mismo alto, choque, daño y tiempos. Pasa de 57.000 a 91.000 triángulos. En Piedras paradas, con 4 jugadores y 11 enemigos, da 170 fps contra 175 del anterior.
 - **El anterior queda guardado** (`tali_prueba.glb`): para volver, cambiar `model_path` en `data/characters/tali.tres`.
 - **Falta:** la Furia sigue con el modelo anterior. Se rehace si al grupo le gusta este.
+- **Tapado corregido (mismo día):** al grupo le gustó el modelo, pero el tapado se movía raro al caminar y correr: las puntas de adelante se daban vuelta y saltaban hasta 46 cm entre dos cuadros. Ahora cuelga de la cadera, solo se abre hacia afuera cuando pasa una pierna y las tiras vecinas se mueven juntas (`tools/modelos/tali2/coat.py`). El salto más grande quedó en 6 cm y hay un test que lo controla. La protuberancia también se suavizó.
 - **El viaje en nave del Stage 2** no convenció del todo: se va a cambiar más adelante.

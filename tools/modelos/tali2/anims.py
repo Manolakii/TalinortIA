@@ -1,8 +1,7 @@
-"""Animaciones del Tali nuevo (las corre rig.py). Cada una es una función del tiempo; el saco y la
-protuberancia se simulan encima, y todo queda horneado cuadro por cuadro."""
+"""Animaciones del Tali nuevo (las corre rig.py). Cada una es una función del tiempo; el tapado
+(coat.py) y la protuberancia van encima, y todo queda horneado cuadro por cuadro."""
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 rad = math.radians
-SOFT = [f"tail{i}" for i in range(1, 6)] + [b for b in BN if b.startswith("hips_coat")]
 # Largo de las piernas y punto de apoyo (la pelota del pie), en metros.
 P_HIP, P_KNEE, P_ANK, P_BALL = (Vector(q) * S for q in (HIP, KNEE, ANK, BALL))
 L1, L2 = (P_KNEE - P_HIP).length, (P_ANK - P_KNEE).length
@@ -216,74 +215,58 @@ def down(t):
     return p
 
 
-# ---------------------------------------------------------------- saco y protuberancia
-CHAIN_LIST = [([f"hips_coat_{nm}_{j}" for j in (1, 2, 3)], "coat") for nm, _ in CHAINS] + [([f"tail{i}" for i in range(1, 6)], "tail")]
-
-
+# ---------------------------------------------------------------- protuberancia (el tapado está en coat.py)
 def closest(a, b, q):
     d = b - a; t = max(0.0, min(1.0, (q - a).dot(d) / max(d.length_squared, 1e-9)))
     return a + d * t
 
 
 def simulate(fn, length, loop):
-    """Puntas de cada hueso como resortes: siguen al cuerpo con retraso, caen y no atraviesan las piernas."""
+    """Primero el tapado; después la protuberancia, como resortes que siguen a la cabeza con retraso."""
     n = max(1, round(length * FPS)); sub = 6; dt = 1.0 / FPS / sub
-    state, frames = None, []
-    total = n * 4 if loop else n
+    coat = coat_frames(fn, length, n if loop else n + 1, loop)
+    tail = [f"tail{i}" for i in range(1, 6)]
+    state, tips = None, []
     lead = 0 if loop else 24          # las que no son en loop arrancan ya asentadas
-    for i in range(-lead * sub, total * sub + 1):
+    for i in range(-lead * sub, (n * 4 if loop else n) * sub + 1):
         t = max(i, 0) * dt
         t = (t % length) if loop else min(t, length)
         pose = fn(t); M = solve(pose)
-        if state is None:
-            state = {}
-            for bs_, _k in CHAIN_LIST:
-                for b in bs_:
-                    tip = M[b] @ Vector((0, ad.bones[b].length, 0)); state[b] = [tip.copy(), Vector((0, 0, 0))]
-        legs = []
-        for s in "LR":
-            legs.append((M[f"thigh.{s}"].translation, M[f"shin.{s}"].translation, .088, .08)); legs.append((M[f"shin.{s}"].translation, M[f"foot.{s}"].translation, .08, .066))
-        body_ax = (M["hips"].translation, M["neck"].translation)
-        up_body = (body_ax[1] - body_ax[0]).normalized()
-        for bs_, kd in CHAIN_LIST:
-            parent = BONES[bs_[0]][0]; prev = M[parent]
-            for j, b in enumerate(bs_):
-                rest_m = prev @ REL[b]; L = ad.bones[b].length
-                head_, goal = rest_m.translation, rest_m @ Vector((0, L, 0))
-                pos_, vel = state[b]
-                if kd == "coat":
-                    k, damp, g, w = (170, 95, 70)[j], 12.0, 2.2 + 7.0 * pose.floor, 6.5 + 3.5 * j
-                else:
-                    k, damp, g, w = (520, 380, 300, 240, 190)[j], 19.0, 1.4 + 9.0 * pose.floor, 1.5 + 2.2 * j
-                acc = (goal - pos_) * k - vel * damp + Vector((0, w * pose.wind * (1 + .22 * math.sin(t * 2 * math.pi / length * (3 if loop else 5) + j + len(b))), -g))
-                vel = vel + acc * dt; new = pos_ + vel * dt
-                if kd == "coat":
-                    out = goal - closest(M["hips"].translation, M["hips"] @ Vector((0, -1, 0)), goal)
-                    out.x *= 2.2          # las puntas de adelante se abren a los costados, no para arriba
-                    out.z = 0
-                    for a, c, r1, r2 in legs:
-                        q = closest(a, c, new); d = new - q; r = r1 + .012
-                        if d.length < r:
-                            o = d if d.dot(out) > 0 else out
-                            o = o.normalized() * .55 + out.normalized() * .45
-                            new = q + o.normalized() * r
-                else:
-                    q = closest(body_ax[0], body_ax[1], new); d = new - q; r = .165 if j > 1 else .13
-                    if d.length < r: new = q + d.normalized() * r
-                if pose.floor and new.z < .035: new.z = .035
-                d = new - head_; new = head_ + d.normalized() * L
-                # Nunca se dobla más de lo que la tela da.
-                lim = rad(40 if kd == "coat" else (12, 16, 20, 22, 24)[j]); dg = goal - head_
-                an = dg.angle(new - head_, 0)
-                if an > lim: new = head_ + (Quaternion(dg.cross(new - head_).normalized(), lim) @ dg)
-                state[b] = [new, (new - pos_) / dt]
-                q = (rest_m.to_quaternion() @ Y).rotation_difference(new - head_)
-                m_ = (q @ rest_m.to_quaternion()).to_matrix().to_4x4(); m_.translation = head_
-                M[b] = m_; prev = m_
-        if i >= 0 and i % sub == 0: frames.append(M)
-    if not loop: return frames
-    frames = frames[-(n + 1):]; frames[-1] = frames[0]
-    return frames
+        if state is None: state = {b: [M[b] @ Vector((0, ad.bones[b].length, 0)), Vector((0, 0, 0))] for b in tail}
+        ax0, ax1 = M["hips"].translation, M["neck"].translation
+        prev = M["head"]; now = []
+        for j, b in enumerate(tail):
+            rest_m = prev @ REL[b]; L = ad.bones[b].length
+            head_, goal = rest_m.translation, rest_m @ Vector((0, L, 0))
+            pos_, vel = state[b]
+            k, g, w = (520, 380, 300, 240, 190)[j], 1.4 + 9.0 * pose.floor, 1.5 + 2.2 * j
+            acc = (goal - pos_) * k - vel * 19.0 + Vector((0, w * pose.wind * (1 + .22 * math.sin(t * 2 * math.pi / length * (3 if loop else 5) + j)), -g))
+            vel = vel + acc * dt; new = pos_ + vel * dt
+            q = closest(ax0, ax1, new); d = new - q; r = .165 if j > 1 else .13
+            if d.length < r: new = q + d.normalized() * r
+            if pose.floor and new.z < .035: new.z = .035
+            new = head_ + (new - head_).normalized() * L
+            lim = rad((12, 16, 20, 22, 24)[j]); dg = goal - head_
+            if dg.angle(new - head_, 0) > lim: new = head_ + (Quaternion(dg.cross(new - head_).normalized(), lim) @ dg)
+            state[b] = [new, (new - pos_) / dt]
+            q = (rest_m.to_quaternion() @ Y).rotation_difference(new - head_)
+            prev = (q @ rest_m.to_quaternion()).to_matrix().to_4x4(); prev.translation = head_
+            now.append(prev.copy())
+        if i >= 0 and i % sub == 0: tips.append(now)
+    if loop: tips = tips[-(n + 1):-1]
+    d = np.array([[list((m_.to_quaternion() @ Y)) for m_ in now] for now in tips])
+    if loop:
+        # En los ciclos se queda con el vaivén (una y dos veces por ciclo) y se van los tirones.
+        f = np.fft.rfft(d, axis=0); f[1] *= .8; f[2] *= .5; f[3:] = 0
+        if fn is idle: f = np.fft.rfft(d, axis=0); f[9:] = 0
+        d = np.fft.irfft(f, n, axis=0)
+    for i, M in enumerate(coat):
+        prev = M["head"]
+        for j, b in enumerate(tail):
+            rest_m = prev @ REL[b]; q = rest_m.to_quaternion()
+            prev = ((q @ Y).rotation_difference(Vector(d[i, j]).normalized()) @ q).to_matrix().to_4x4()
+            prev.translation = rest_m.translation; M[b] = prev
+    return coat + [coat[0]] if loop else coat
 
 
 def bake(name, fn, length, loop):
