@@ -45,3 +45,10 @@ func test_toggles_and_shake() -> void:
 	menu.selected = 6
 	menu.change(1)
 	assert_ne(GameSettings.damage_numbers, numbers)
+
+
+func test_tests_never_write_the_saved_settings() -> void:
+	var before: String = FileAccess.get_file_as_string(GameSettings.SETTINGS_FILE)
+	GameSettings.master_volume = 0.123
+	GameSettings.save_options()
+	assert_eq(FileAccess.get_file_as_string(GameSettings.SETTINGS_FILE), before)

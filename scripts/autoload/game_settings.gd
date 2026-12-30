@@ -89,6 +89,8 @@ func set_fullscreen(value: bool) -> void:
 
 ## Guarda las opciones (volúmenes, sacudida, números, vibración, pantalla completa).
 func save_options() -> void:
+	if _is_test():
+		return
 	var config := ConfigFile.new()
 	config.load(SETTINGS_FILE)
 	config.set_value("audio", "master", master_volume)
@@ -184,7 +186,17 @@ func _load_saved_preset_id() -> StringName:
 	return StringName(config.get_value("graphics", "quality", String(DEFAULT_PRESET)))
 
 
+## Los tests no tocan los ajustes guardados: corriendo varios a la vez, los pisaban con los de fábrica.
+static func _is_test() -> bool:
+	for arg: String in OS.get_cmdline_args():
+		if arg.contains("gut_cmdln"):
+			return true
+	return false
+
+
 func _save_preset_id(id: StringName) -> void:
+	if _is_test():
+		return
 	var config := ConfigFile.new()
 	config.load(SETTINGS_FILE)  # si no existe, arranca vacío
 	config.set_value("graphics", "quality", String(id))
