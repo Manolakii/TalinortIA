@@ -92,10 +92,12 @@ func _style_vase(vase: Vase) -> void:
 
 
 func style_actor(actor: Combatant) -> void:
-	if actor.visual == null:
+	var body: Node3D = actor.get("visual")
+	if body == null:
 		return
-	var kind: Kind = Kind.PLAYER if actor is PlayerCharacter else Kind.ENEMY
-	for mesh: MeshInstance3D in actor.visual.find_children("*", "MeshInstance3D", true, false):
+	# La tortuga del Maestro también es de los jugadores.
+	var kind: Kind = Kind.PLAYER if actor.team == DamageInfo.Team.PLAYERS else Kind.ENEMY
+	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:
 			continue
 		if mesh.material_override != null:
@@ -149,6 +151,7 @@ func _make_material(original: StandardMaterial3D, kind: Kind) -> ShaderMaterial:
 		material.set_shader_parameter("glow_tex", original.emission_texture)
 	material.set_shader_parameter("albedo_color", original.albedo_color)
 	material.set_shader_parameter("metal", original.metallic)
+	material.set_shader_parameter("painted", 1.0 if original.vertex_color_use_as_albedo else 0.0)
 	material.set_shader_parameter("shade_tint", style.shade_tint)
 	material.set_shader_parameter("softness", style.shade_softness)
 	material.set_shader_parameter("brightness", style.player_brightness if is_player else style.enemy_brightness)

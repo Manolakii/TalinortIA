@@ -31,8 +31,11 @@ uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform float darkest : hint_range(0.0, 0.3) = 0.06;
 uniform float shade_floor : hint_range(0.0, 0.1) = 0.036;
 
+// 1 si el modelo trae colores pintados por vértice (los pliegues del Maestro).
+uniform float painted : hint_range(0.0, 1.0) = 0.0;
+
 void fragment() {
-	vec3 color = texture(albedo_tex, UV).rgb * albedo_color.rgb;
+	vec3 color = texture(albedo_tex, UV).rgb * albedo_color.rgb * mix(vec3(1.0), COLOR.rgb, painted);
 	color *= mix(vec3(1.0), metal_tint, metal);
 	float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
 	// Lo que ya es intenso casi no se satura más: la piel de la Furia de Tali terminaba en el mismo

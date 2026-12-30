@@ -188,6 +188,9 @@ func _prepare(mesh: MeshInstance3D) -> void:
 	for i: int in mesh.mesh.get_surface_count():
 		var original := mesh.get_active_material(i) as StandardMaterial3D
 		var copy: StandardMaterial3D = original.duplicate() if original != null else StandardMaterial3D.new()
+		# Colores pintados por vértice (los pliegues del Maestro: tools/modelos/maestro_colores.py).
+		if mesh.mesh is ArrayMesh and (mesh.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR:
+			copy.vertex_color_use_as_albedo = true
 		var outline := ShaderMaterial.new()
 		outline.shader = OUTLINE_SHADER
 		copy.next_pass = outline
