@@ -777,3 +777,11 @@ Pedido del grupo, cambia el GDD. Detalle en `docs/ONLINE.md`, capturas en `docs/
 **Probado con bots en una sola compu** (sin gente): 2 y 4 jugadores, 1-1, 1-3, el boss y los 9 desafíos, 150 ms de demora con 2% de paquetes perdidos, caer y revivir, perder y volver a empezar, y desconexiones. Todas las compus armaron las mismas salas.
 
 **Sin probar:** entre dos casas de verdad, con el router abriendo el puerto solo. Tampoco cómo se siente con las manos.
+
+## 2026-12-30 — Prototipo de menús grandes y guía del personaje (a confirmar con el grupo)
+Está en una escena aparte (`scenes/visual_tests/big_menus_prototype.tscn`). Los menús del juego no cambiaron.
+
+- **Cuándo:** con un solo jugador en esa compu (solo u online). Con amigos en la misma pantalla quedan los paneles de siempre.
+- **Tarjetas:** se tomó el cuadro de arriba del dibujo del grupo como lugar para una ilustración. Las mejoras usan el arte de la habilidad que mejoran. Los objetos y reliquias generales no tienen arte: llevan un rombo del color de la rareza con dos letras.
+- **Guía:** los textos están en `data/texts/guia.json` y los números salen de los datos del kit. Por ahora solo Tali.
+- **Tecla F1:** hoy en el juego cambia la calidad (atajo de prueba). Si se confirma la guía, ese atajo se mueve. Falta elegir el botón del joystick.

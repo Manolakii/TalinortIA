@@ -1,0 +1,28 @@
+{
+	"tali": {
+		"passive": {
+			"name": "Suerte Absurda",
+			"text": "En Normal, {luck_miss_chance%} de los ataques enemigos fallan solos.\n\nLa barra de Furia se llena cuando te pegan y cuando pegás. Al llenarse te transformás {fury_duration} s, y en Furia recibís menos daño. Después viene la Resaca: {exhausted_duration} s lento y sin esquiva."
+		},
+		"forms": [
+			{
+				"name": "Normal", "art": "tali",
+				"abilities": [
+					{"name": "Piedrazo", "facts": "{rock_damage} de daño · cada {rock_interval} s", "text": "Revoleás una piedra, medio para cualquier lado. {lucky_shot_chance%} de chance de Tiro de Suerte: crítico que aturde {lucky_shot_stun} s."},
+					{"name": "Llamado Salvaje", "facts": "Recarga: {call_cooldown} s", "text": "Pedís ayuda a los animales y entienden cualquiera. Pájaros: {birds_damage} y ciegan. Bichos: {bugs_damage} y empujan. Con mucha suerte, un Gronk: {gronk_damage}."},
+					{"name": "Tropezón", "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una", "text": "Rodás torpemente. Si esquivás un golpe de casualidad, ganás {lucky_dodge_fury} de Furia y el que te atacó queda desequilibrado."},
+					{"name": "La Bestia", "facts": "Con la barra llena", "text": "Te transformás ya mismo. El rugido empuja y asusta {roar_fear} s a los de cerca, y la Furia dura {ult_fury_bonus} s más."}
+				]
+			},
+			{
+				"name": "Furia", "art": "tali_furia",
+				"abilities": [
+					{"name": "Zarpazos", "facts": "{claw_damage} de daño", "text": "Combo de 3 golpes de cerca. El tercero pega más fuerte y levanta a los enemigos."},
+					{"name": "Aplastón", "facts": "{slam_damage} de daño · recarga {slam_cooldown} s", "text": "Saltás y caés sobre una zona. A los que agarra abajo los aturde {slam_stun} s."},
+					{"name": "Embestida", "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una", "text": "Carga corta que atraviesa a los enemigos y los tira al piso."},
+					{"name": "Revoleo", "facts": "{toss_thrown_damage} de daño · con la barra llena", "text": "Agarrás al enemigo más grande que tengas cerca y se lo tirás a los demás. La Furia dura {toss_fury_extension} s más."}
+				]
+			}
+		]
+	}
+}

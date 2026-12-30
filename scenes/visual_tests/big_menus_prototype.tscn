@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual_tests/big_menus_prototype.gd" id="1"]
+
+[node name="BigMenusPrototype" type="Node"]
+script = ExtResource("1")
