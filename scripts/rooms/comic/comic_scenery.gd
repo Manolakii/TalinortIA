@@ -168,6 +168,8 @@ func _collect(root: Node) -> void:
 			_block_circle((node as RockProp).global_position, maxf(node.size.x, node.size.z) * 0.45)
 			_hide_meshes(node)
 		elif node is CrackedRock:
+			if (node as CrackedRock).is_broken():
+				continue  # al volver de un desafío puede estar rota, y ya no tiene dibujo
 			_cracked.append(node)
 			_block_circle((node as CrackedRock).global_position, 0.9)
 		elif node is RoomDoor:

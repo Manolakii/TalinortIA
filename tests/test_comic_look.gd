@@ -206,6 +206,65 @@ func test_coming_back_from_a_challenge_keeps_the_style() -> void:
 	assert_true(_run.comic_look.shown, "Al volver sigue en cómic")
 
 
+## Se colgaba (2026-12-30): si habían roto la roca del pasaje al Tesoro, al volver del desafío ya no estaba.
+func test_losing_a_challenge_after_breaking_the_secret_rock() -> void:
+	await _start(COMIC_START.SEED)
+	_run.comic_look.set_on(true)
+	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+		enemy.queue_free()  # a un desafío se va con la sala limpia
+	var rock := CrackedRock.new()
+	_run._room_root.add_child(rock)
+	var door := RoomDoor.new()
+	_run._room_root.add_child(door)
+	door.setup_reward(RoomKind.Reward.CHALLENGE, "")
+	rock.smash()
+	await wait_seconds(0.5)
+	assert_false(is_instance_valid(rock._visual), "Rota del todo")
+	await _run.enter_challenge(door)
+	await _run._challenge_done(false, false)
+	assert_false(_run.in_challenge)
+	assert_false(_run._transitioning, "Se puede seguir jugando")
+	assert_true(_run.comic_look.shown)
+
+
+## Lo mismo con todo lo que se rompe, en todas las salas hechas a mano: se rompe, y se vuelve a entrar.
+func test_coming_back_to_a_wrecked_room() -> void:
+	await _start(COMIC_START.SEED)
+	var look: ComicRoomLook = _run.comic_look
+	var wrecked: Dictionary[String, int] = {}
+	for file: String in DirAccess.get_files_at("res://scenes/rooms/hand"):
+		var room: Node3D = load("res://scenes/rooms/hand/" + file).instantiate()
+		_run._room_root.add_child(room)
+		if room.find_children("*", "Hurtbox", true, false).is_empty():
+			room.free()  # nada para romper
+			continue
+		var palette: ComicPalette = ComicRoomLook.STYLE.palette_for(int(file.left(1)) - 1, false)
+		look.enter(_run._room_root, null, null, palette)
+		look.set_on(true)
+		var hit := DamageInfo.new()
+		hit.amount = 50.0
+		hit.attacker_team = DamageInfo.Team.PLAYERS
+		for hurtbox: Node in room.find_children("*", "Hurtbox", true, false):
+			var thing: Node = hurtbox.get_parent()
+			if not thing is Combatant and thing.has_method("receive_hit"):
+				var kind: String = thing.get_script().get_global_name()
+				wrecked[kind] = wrecked.get(kind, 0) + 1
+				for i: int in 12:
+					if is_instance_valid(thing) and not thing.is_queued_for_deletion():
+						thing.receive_hit(hit)
+		# Una vez con todo a medio romper y otra con todo roto.
+		for pause: float in [0.05, 0.5]:
+			await wait_seconds(pause)
+			look.enter(_run._room_root, null, null, palette)
+			assert_true(look.shown, file)
+			look.set_on(false)
+			look.set_on(true)
+		look.leave()
+		room.free()
+	gut.p("Roto: %s" % wrecked)
+	assert_gt(wrecked.size(), 2, "Hubo de varias clases para romper")
+
+
 ## Las piedras tienen que quedar igual de altas y no más anchas que las del juego.
 func test_rock_keeps_its_size() -> void:
 	var size := Vector3(1.6, 3.4, 1.6)

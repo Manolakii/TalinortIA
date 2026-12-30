@@ -741,3 +741,8 @@ Capturas en `docs/capturas/2026-12-30_fase2/`. Es solo aspecto: no cambian balan
 | Birig Bamba | 0 | 243 | 291 |
 
   Falta medirlo con Remote Play transmitiendo y en una compu más floja. En la primera corrida de cada sala hubo tirones sueltos que al repetir no volvieron.
+
+### Arreglos después de jugarla (2026-12-30)
+
+- **Se colgaba al volver de un desafío** si antes habían roto la roca del pasaje al Tesoro: el estilo cómic quería redibujar una roca que ya no estaba. Hay un test que pierde un desafío así, y otro que rompe todo lo que se rompe en las salas hechas a mano y vuelve a entrar.
+- **Gronks de la estampida:** dejaban avisos de error (sin efecto en el juego) al borrarse.

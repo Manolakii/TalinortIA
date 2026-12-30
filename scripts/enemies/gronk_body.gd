@@ -7,6 +7,8 @@ const SCENE: PackedScene = preload("res://assets/models/characters/gronk/gronk.g
 
 ## De quién es, para el estilo cómic (los de los jugadores van más vivos).
 var team: DamageInfo.Team = DamageInfo.Team.ENEMIES
+## Se guardan para que duren más que las mallas: si se van antes, Godot se queja al borrar al Gronk.
+var _materials: Array[StandardMaterial3D] = []
 
 
 static func create(size: float, whose: DamageInfo.Team) -> GronkBody:
@@ -16,7 +18,7 @@ static func create(size: float, whose: DamageInfo.Team) -> GronkBody:
 	gronk.add_child(model)
 	model.scale = Vector3.ONE * size
 	model.rotation.y = PI  # los glTF miran a +Z
-	EnemyModel.paint(model, Color.WHITE)
+	gronk._materials = EnemyModel.paint(model, Color.WHITE)
 	var animation := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	EnemyModel.make_loops(animation)
 	animation.play("Running_A")
