@@ -18,9 +18,11 @@ extends Resource
 @export var light_up_time: float = 0.7
 @export var light_energy: float = 1.6
 @export var light_range: float = 5.0
+## Brillo que se derrama en el piso, delante de la puerta.
+@export_range(0.0, 1.0) var floor_glow: float = 0.5
 @export_group("Ícono")
 @export var icon_scale: float = 1.3
-@export var icon_height: float = 4.75
+@export var icon_height: float = 5.05
 ## Cuánto se inclina hacia la cámara, en grados. La cámara mira desde 55°.
 @export var icon_tilt: float = 40.0
 ## Vaivén hacia los costados (grados) y hacia arriba (metros).

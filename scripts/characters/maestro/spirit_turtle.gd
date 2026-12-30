@@ -275,7 +275,9 @@ func _animate(animation: StringName, duration: float) -> void:
 
 
 func _say(text: String) -> void:
-	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.8, text, SPIRIT)
+	var numbers := get_tree().get_first_node_in_group(&"damage_numbers") as DamageNumbers
+	if numbers != null:
+		numbers.show_text(global_position + Vector3.UP * 2.5, text, SPIRIT, 1.0, self)
 
 
 ## Modelo de Stewie; si no carga, una tortuga translúcida de placeholder.

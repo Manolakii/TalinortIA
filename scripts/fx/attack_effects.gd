@@ -240,7 +240,8 @@ func impact(style: EffectStyle, target: Node3D, away: Vector3, color: Color, str
 	_spray(_big_sparks if strong else _sparks, &"big_spark" if strong else &"spark", at,
 			(away + Vector3.UP * 0.45).normalized(), 38.0, style, color, bigger)
 	if _fits(_recent_flashes, LIMITS.max_flashes):
-		_flash(style, at + away * 0.4, color, style.flash_size * bigger, style.flash_time * bigger)
+		_flash(style, at + away * 0.4, color, style.flash_size * bigger, style.flash_time * bigger,
+				style.flash_opacity)
 	if _fits(_recent_marks, LIMITS.max_marks):
 		_mark(style, target.global_position, away, color, style.mark_size * bigger, style.mark_time * bigger, 1.0)
 
@@ -270,10 +271,12 @@ func _fits(recent: PackedFloat32Array, limit: int) -> bool:
 	return true
 
 
-func _flash(style: EffectStyle, at: Vector3, color: Color, size: float, life: float) -> void:
+func _flash(style: EffectStyle, at: Vector3, color: Color, size: float, life: float,
+		opacity: float = 1.0) -> void:
 	var star: Piece = _stars[_take(&"star", STARS)]
 	_place(star, at, size * 0.5, life)
 	star.size = size * 0.5
+	star.opacity = opacity
 	_paint(star, style, color)
 	star.material.set_shader_parameter("turn", randf_range(0.2, 1.3))
 	_update_star(star)
@@ -372,7 +375,7 @@ func _update_star(star: Piece) -> void:
 	# Se apaga achicándose: si solo se transparentara, el blanco pasaría por gris.
 	star.node.scale = Vector3.ONE * star.size * (lerpf(0.75, 1.0, minf(t * 4.0, 1.0)) if t < 0.4
 			else lerpf(1.0, 0.25, (t - 0.4) / 0.6))
-	star.material.set_shader_parameter("opacity", 1.0 - smoothstep(0.7, 1.0, t))
+	star.material.set_shader_parameter("opacity", star.opacity * (1.0 - smoothstep(0.7, 1.0, t)))
 
 
 func _take(key: StringName, size: int) -> int:

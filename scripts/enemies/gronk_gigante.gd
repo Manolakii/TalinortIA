@@ -41,7 +41,6 @@ var _wild_call_cooldown: float = 0.0
 var _eyes: Array[MeshInstance3D] = []
 var _beaten: bool = false
 var _stomp_timer: float = 0.0
-var _last_flash: int = 0
 ## Cristal de la fase 3: mientras esté, se cura.
 var crystal: BossCrystal
 var _heal_shown: float = 0.0
@@ -402,16 +401,6 @@ func _modify_incoming(info: DamageInfo) -> void:
 				"¡El Gronk duda!", Color(0.75, 0.9, 1.0))
 	if is_vulnerable():
 		info.amount *= cfg.vulnerable_multiplier
-
-
-## Con varios jugadores pegándole, el destello de cada golpe lo dejaba blanco todo el tiempo:
-## el boss destella como mucho cada 0,25 s.
-func flash() -> void:
-	var now: int = Time.get_ticks_msec()
-	if now - _last_flash < 250:
-		return
-	_last_flash = now
-	super.flash()
 
 
 func _on_interrupted() -> void:

@@ -9,6 +9,11 @@ const TORCH_COLOR := Color(1.0, 0.74, 0.42)
 const PLAYER_LIGHT_COLOR := Color(0.78, 0.84, 1.0)
 const CHECK_EVERY := 0.12
 const MAX_TORCHES := 8
+## Las puertas del norte (izquierda, medio, derecha y Desafío), cuánto lugar se les deja a los costados y
+## hasta dónde llega su cartel.
+const DOORS_X: Array[float] = [-7.0, 0.0, 7.0, 14.0]
+const DOOR_ROOM := 3.3
+const DOOR_FRONT_Z := -6.5
 
 var torch_radius: float = 7.5
 var player_radius: float = 6.5
@@ -27,9 +32,25 @@ func setup(config: StageRoomsConfig, template: RoomTemplate) -> void:
 		if spots.size() >= MAX_TORCHES:
 			break
 		# Al costado del puesto, no en el medio del grupo.
-		spots.append(post.position + Vector3(2.2 if post.position.x <= 0.0 else -2.2, 0.0, -1.2))
+		spots.append(clear_of_doors(post.position + Vector3(2.2 if post.position.x <= 0.0 else -2.2, 0.0, -1.2),
+				template.rock_spots()))
 	for spot: Vector3 in spots:
 		_add_torch(spot)
+
+
+## Si la antorcha cruzaría una puerta o su cartel, la corre al costado más cercano.
+static func clear_of_doors(spot: Vector3, rocks: Array[Vector3] = []) -> Vector3:
+	for door: float in DOORS_X:
+		if absf(spot.x - door) >= DOOR_ROOM or spot.z > DOOR_FRONT_Z:
+			continue
+		var sides: Array[float] = [door + DOOR_ROOM, door - DOOR_ROOM]
+		sides.sort_custom(func(a: float, b: float) -> bool: return absf(a - spot.x) < absf(b - spot.x))
+		for x: float in sides:
+			var moved := Vector3(x, spot.y, spot.z)
+			if rocks.all(func(rock: Vector3) -> bool: return Vector2(rock.x - x, rock.z - spot.z).length() > 1.4):
+				return moved
+		return Vector3(sides[0], spot.y, spot.z)
+	return spot
 
 
 func _ready() -> void:

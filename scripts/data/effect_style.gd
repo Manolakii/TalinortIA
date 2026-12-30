@@ -41,6 +41,8 @@ extends Resource
 @export_group("Impacto")
 @export var flash_size: float = 1.5
 @export var flash_time: float = 0.13
+## Cuánto tapa el destello al golpeado. Con 1 le dejaba una mancha blanca encima (2026-12-29).
+@export_range(0.0, 1.0) var flash_opacity: float = 0.5
 @export var spark_length: float = 0.55
 @export var spark_speed: float = 8.0
 @export var mark_size: float = 1.1

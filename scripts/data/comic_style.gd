@@ -11,7 +11,7 @@ extends Resource
 @export var sun_energy: float = 1.45
 @export var shadow_blur: float = 0.7
 ## Hasta dónde bajan de noche los personajes y la luz de relleno, para que se siga viendo.
-@export_range(0.0, 1.0) var darkest_light_level: float = 0.55
+@export_range(0.0, 1.0) var darkest_light_level: float = 0.62
 @export_group("Paredes")
 ## Largo de cada tramo que se puede transparentar por separado.
 @export var wall_section: float = 2.5
@@ -52,7 +52,7 @@ extends Resource
 ## Cuánto dura, en segundos. En el aspecto actual son 0,12.
 @export var flash_time: float = 0.07
 ## Cuánto aclara: 1 = mitad de camino al blanco.
-@export_range(0.0, 1.0) var flash_strength: float = 0.7
+@export_range(0.0, 1.0) var flash_strength: float = 0.4
 @export_group("Avisos de ataque")
 ## El mismo naranja del juego, con más luz: sobre el piso apagado se leía medio rojo.
 @export var telegraph_base: Color = Color(1.2, 0.58, 0.02, 0.3)

@@ -101,7 +101,7 @@ func set_comic(value: bool) -> void:
 	_comic.visible = value
 	_game_visual.visible = is_open and not value
 	# En cómic, "Entrar" va más arriba para no pisar el nombre del premio.
-	_prompt.position.y = 2.0 if value else 1.4
+	_prompt.position.y = 1.75 if value else 1.4
 
 
 func _build(text: String) -> void:
@@ -117,12 +117,12 @@ func _build(text: String) -> void:
 	_icon.position = Vector3(0, 4.2, 0.4)
 	_icon.scale = Vector3.ONE * 1.8
 	_game_visual.add_child(_icon)
-	var title := _label(text, 64, Color.WHITE)
+	var title := _label(text, 44, Color.WHITE)
 	title.pixel_size = 0.01
-	title.outline_size = 18
+	title.outline_size = 13
 	title.position = Vector3(0, 0.4, 1.5)
 	_labels.add_child(title)
-	_prompt = _label("Entrar (E / X)", 56, GOLD)
+	_prompt = _label("Entrar (E / X)", 40, GOLD)
 	_prompt.pixel_size = 0.01
 	_prompt.position = Vector3(0, 1.4, 1.9)
 	_prompt.visible = false

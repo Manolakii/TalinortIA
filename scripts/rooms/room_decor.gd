@@ -14,6 +14,8 @@ const STONE: Material = preload("res://assets/materials/rock_material.tres")
 ## Bordes de la sala (las paredes están un poco más afuera).
 const HALF_X := 23.6
 const HALF_Z := 15.6
+## Cara de afuera de las paredes.
+const WALL_OUTSIDE := Vector2(25.1, 17.1)
 ## Lugares que tienen que quedar libres: la entrada (sur) y las puertas (norte).
 const KEEP_CLEAR: Array[Rect2] = [Rect2(-4, 8, 8, 9), Rect2(-11, -16, 22, 6)]
 ## Escala de los modelos de KayKit (vienen chiquitos, a escala de hexágono).
@@ -40,6 +42,7 @@ const TINTS: Dictionary = {"tree": Color(0.55, 0.66, 0.46), "rock": Color(0.6, 0
 		"waterplant": Color(0.62, 0.75, 0.5), "prop": Color(0.78, 0.72, 0.66)}
 
 static var _cache: Dictionary = {}
+static var _reaches: Dictionary[String, float] = {}
 
 
 ## Decora la sala del escenario `scenario` (0, 1 o 2). `avoid`: lugares que no hay que tapar.
@@ -51,7 +54,9 @@ func decorate(scenario: int, rng: RandomNumberGenerator, avoid: Array[Vector3] =
 	# Afuera de las paredes: se ve el borde del mundo con vida.
 	for i: int in roundi(theme["outer_count"] * density):
 		var spot: Vector3 = _outer_spot(rng)
-		_place(theme["outer"].pick_random(), spot, rng, TREE_SCALE * rng.randf_range(0.85, 1.25), true)
+		var id: String = theme["outer"].pick_random()
+		var size: float = TREE_SCALE * rng.randf_range(0.85, 1.25)
+		_place(id, _outside_the_wall(spot, _reach(id) * size), rng, size, true)
 	if outer_only:
 		return
 	# En los bordes, adentro: algunos chocan (como las rocas).
@@ -78,6 +83,34 @@ func _outer_spot(rng: RandomNumberGenerator) -> Vector3:
 			return Vector3(rng.randf_range(-HALF_X - 6.0, -HALF_X - 1.2), 0.0, rng.randf_range(-HALF_Z, HALF_Z))
 		_:
 			return Vector3(rng.randf_range(HALF_X + 1.2, HALF_X + 6.0), 0.0, rng.randf_range(-HALF_Z, HALF_Z))
+
+
+## Corre un lugar de afuera hasta que algo de radio `reach` no toque la pared (2026-12-30: los pinos la
+## atravesaban, sobre todo entre las puertas).
+static func _outside_the_wall(spot: Vector3, reach: float) -> Vector3:
+	var result: Vector3 = spot
+	if absf(spot.z) > HALF_Z:
+		result.z = signf(spot.z) * maxf(absf(spot.z), WALL_OUTSIDE.y + reach)
+	else:
+		result.x = signf(spot.x) * maxf(absf(spot.x), WALL_OUTSIDE.x + reach)
+	return result
+
+
+## Cuánto se aleja del centro lo más ancho de un modelo, sin escalar.
+func _reach(id: String) -> float:
+	if _reaches.has(id):
+		return _reaches[id]
+	var far: float = 0.0
+	var scene: PackedScene = _load(id)
+	if scene != null:
+		var model: Node3D = scene.instantiate()
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for vertex: Vector3 in mesh.mesh.get_faces():
+				var at: Vector3 = mesh.transform * vertex
+				far = maxf(far, Vector2(at.x, at.z).length())
+		model.free()
+	_reaches[id] = far
+	return far
 
 
 func _edge_spot(rng: RandomNumberGenerator) -> Vector3:

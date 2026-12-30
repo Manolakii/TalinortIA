@@ -8,6 +8,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	RunState.difficulty = DifficultyConfig.Level.NORMAL
 	MetaProgress.reset_for_tests()
 	for child: Node in get_children():
 		if child is McoiniaPanel:

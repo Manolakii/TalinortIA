@@ -1,35 +1,48 @@
 class_name ComicDoorMeshes
-## Mallas de las puertas del estilo cómic (2026-12-29): arco de piedra roto, enredadera, portal e íconos
+## Mallas de las puertas del estilo cómic (2026-12-29): arco de piedra gastado, enredadera, portal e íconos
 ## de los premios. Todo por código, con las piezas de ComicMeshes. El arco ocupa lo mismo que el marco
-## de siempre (3,8 m de ancho y 3,7 de alto).
+## de siempre (3,8 m de ancho); es un poco más alto, para que la curva se lea desde la cámara.
 
 const INNER := 1.2
 const OUTER := 1.86
 const DEPTH := 1.0
 ## Altura donde terminan los pilares y empieza la curva.
-const SPRING := 1.95
+const SPRING := 1.5
 const STONES := 9
-## Piedras de la curva que ya no están (se cuentan desde la derecha).
-const MISSING: Array[int] = [2, 3]
+## La curva va estirada para arriba: la cámara mira desde 55° y un medio círculo se veía como un cuadrado.
+const STRETCH := 1.55
+## Hasta dónde llegan las piedras de la curva (antes de estirarla).
+const CURVE_OUTER := 1.72
+## Alto de todo el arco.
+const HEIGHT := SPRING + CURVE_OUTER * STRETCH
 
 
 ## Las tres partes del arco, en orden: pilar izquierdo, pilar derecho y curva. `flip` lo espeja.
 static func arch(flip: bool, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
 	var mirror := Basis.from_scale(Vector3(-1.0 if flip else 1.0, 1, 1))
-	var height: float = SPRING + OUTER
+	var height: float = HEIGHT
 	var middle: float = (INNER + OUTER) * 0.5
 	var pillars: Array[ComicMeshes.Builder] = [ComicMeshes.Builder.new(), ComicMeshes.Builder.new()]
 	for side: int in 2:
 		var x: float = middle * (-1.0 if side == 0 else 1.0)
 		var y: float = 0.0
 		# Base ancha, dos bloques y el remate donde apoya la curva.
-		for block: Vector3 in [Vector3(0.86, 0.34, 1.16), Vector3(0.64, 0.66, 0.96), Vector3(0.66, 0.66, 0.94),
-				Vector3(0.8, 0.29, 1.1)]:
+		for block: Vector3 in [Vector3(0.86, 0.32, 1.16), Vector3(0.64, 0.47, 0.96), Vector3(0.66, 0.47, 0.94),
+				Vector3(0.8, 0.24, 1.1)]:
 			var turn := Basis(Vector3.UP, rng.randf_range(-0.05, 0.05))
 			var at := Transform3D(mirror * turn, mirror * Vector3(x + rng.randf_range(-0.03, 0.03), y, 0))
 			pillars[side].solid(ComicMeshes._block_planes(block - Vector3(0, 0.03, 0), rng), at, height, rng)
 			y += block.y
-	# Del lado roto, las piedras que se cayeron están al pie, afuera del paso.
+	# Umbral de piedras gastadas: tapa el borde de abajo del portal.
+	var from_x: float = -INNER - 0.05
+	while from_x < INNER:
+		var w: float = rng.randf_range(0.42, 0.66)
+		var slab := Vector3(minf(w, INNER + 0.05 - from_x) - 0.03, rng.randf_range(0.1, 0.17), rng.randf_range(0.5, 0.66))
+		if slab.x > 0.12:
+			pillars[0].solid(ComicMeshes._block_planes(slab, rng), Transform3D(mirror * Basis(Vector3.UP, rng.randf_range(-0.07, 0.07)),
+					mirror * Vector3(from_x + slab.x * 0.5, -0.02, rng.randf_range(0.42, 0.5))), height, rng)
+		from_x += w
+	# Un par de pedazos que se cayeron, al pie y afuera del paso.
 	for fallen: Array in [[Vector3(0.62, 0.42, 0.55), Vector3(2.35, -0.04, 0.45), 0.5],
 			[Vector3(0.36, 0.26, 0.34), Vector3(1.95, -0.03, 0.95), 1.2]]:
 		pillars[1].solid(ComicMeshes._block_planes(fallen[0], rng),
@@ -37,38 +50,44 @@ static func arch(flip: bool, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
 	var curve := ComicMeshes.Builder.new()
 	var step: float = PI / STONES
 	for i: int in STONES:
-		if i in MISSING:
-			continue
 		var from: float = i * step
 		var to: float = from + step
 		var along: float = (from + to) * 0.5
 		var out := Vector3(cos(along), sin(along), 0)
 		var gap: float = 0.018
+		# La clave, arriba en el medio, sobresale: es la que cierra el arco.
+		var is_key: bool = i == STONES / 2
 		var planes: Array[Plane] = [
-			Plane(out, OUTER * rng.randf_range(0.97, 1.03)), Plane(-out, -INNER * rng.randf_range(0.98, 1.03)),
+			Plane(out, CURVE_OUTER * (1.07 if is_key else rng.randf_range(0.97, 1.03))),
+			Plane(-out, -INNER * (0.95 if is_key else rng.randf_range(0.98, 1.03))),
 			Plane(Vector3(sin(from), -cos(from), 0), -gap), Plane(Vector3(-sin(to), cos(to), 0), -gap),
-			Plane(Vector3.BACK, DEPTH * rng.randf_range(0.47, 0.54)), Plane(Vector3.FORWARD, DEPTH * 0.5),
+			Plane(Vector3.BACK, DEPTH * (0.62 if is_key else rng.randf_range(0.47, 0.54))), Plane(Vector3.FORWARD, DEPTH * 0.5),
 		]
-		# Puntas melladas del lado que ve la cámara, y bien partidas en las piedras del borde roto.
+		# Puntas melladas del lado que ve la cámara.
 		for edge: float in [from, to]:
-			var corner := Vector3(cos(edge), sin(edge), 0) * OUTER + Vector3.BACK * DEPTH * 0.5
+			var corner := Vector3(cos(edge), sin(edge), 0) * CURVE_OUTER + Vector3.BACK * DEPTH * 0.5
 			var n: Vector3 = (Vector3(cos(edge), sin(edge), 0) + Vector3.BACK * rng.randf_range(0.5, 1.1)
 					+ Vector3(-sin(edge), cos(edge), 0) * (0.6 if edge == to else -0.6)).normalized()
 			planes.append(Plane(n, n.dot(corner) - rng.randf_range(0.04, 0.14)))
-		if i + 1 in MISSING or i - 1 in MISSING:
-			var toward: float = 1.0 if i + 1 in MISSING else -1.0
-			var broken: Vector3 = (Vector3(-sin(along), cos(along), 0) * toward + out * 0.75 + Vector3.BACK * 0.25).normalized()
-			planes.append(Plane(broken, broken.dot(out * (INNER + OUTER) * 0.5) + 0.12))
-		curve.solid(planes, Transform3D(mirror, Vector3(0, SPRING, 0)), height, rng)
+		curve.solid(_stretched(planes), Transform3D(mirror, Vector3(0, SPRING, 0)), height, rng)
 	return [pillars[0].commit(), pillars[1].commit(), curve.commit()]
 
 
-## Enredadera de cada parte del arco: tupida sobre la curva y un pilar, con guías que cuelgan.
+## Los planos de una pieza estirada STRETCH veces para arriba.
+static func _stretched(planes: Array[Plane]) -> Array[Plane]:
+	var result: Array[Plane] = []
+	for plane: Plane in planes:
+		var n := Vector3(plane.normal.x, plane.normal.y / STRETCH, plane.normal.z)
+		result.append(Plane(n.normalized(), plane.d / n.length()))
+	return result
+
+
+## Enredadera de cada parte del arco: tupida sobre la curva y un pilar, con guías que cuelgan. La clave queda a la vista.
 static func ivy(flip: bool, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
 	var side: float = -1.0 if flip else 1.0
 	var pillars: Array[ArrayMesh] = []
 	# El pilar sano lleva mucha; el del lado roto, solo al pie.
-	for pillar: Array in [[-1.0, 70, 0.25, 2.0], [1.0, 34, 0.0, 0.8]]:
+	for pillar: Array in [[-1.0, 62, 0.2, 1.65], [1.0, 34, 0.0, 0.8]]:
 		var builder := ComicMeshes.LeafBuilder.new()
 		for i: int in int(pillar[1]):
 			var y: float = rng.randf_range(pillar[2], pillar[3])
@@ -84,21 +103,21 @@ static func ivy(flip: bool, rng: RandomNumberGenerator) -> Array[ArrayMesh]:
 	var top := ComicMeshes.LeafBuilder.new()
 	for i: int in 120:
 		# Tupida sobre el hombro y rala hacia la punta rota: las piedras se tienen que ver.
-		var a: float = deg_to_rad(182.0 - 92.0 * pow(rng.randf(), 1.7))
+		var a: float = deg_to_rad(184.0 - 80.0 * pow(rng.randf(), 1.5))
 		if rng.randf() < 0.14:
-			a = rng.randf_range(0.0, deg_to_rad(36))
+			a = rng.randf_range(0.0, deg_to_rad(40))
 		var out := Vector3(cos(a), sin(a), 0)
 		var on_top: bool = rng.randf() < 0.55
-		var at: Vector3 = out * (OUTER + 0.04) + Vector3.BACK * rng.randf_range(-0.45, 0.3) if on_top \
-				else out * rng.randf_range(1.62, 1.9) + Vector3.BACK * 0.55
+		var at: Vector3 = out * (CURVE_OUTER + 0.03) + Vector3.BACK * rng.randf_range(-0.45, 0.3) if on_top \
+				else out * rng.randf_range(1.45, 1.72) + Vector3.BACK * 0.55
 		var n: Vector3 = (out + Vector3.BACK * 0.3).normalized() if on_top else (Vector3.BACK + out * 0.4).normalized()
-		_ivy_leaf(top, at + Vector3.UP * SPRING, n, side, rng)
+		at.y = at.y * STRETCH + SPRING
+		_ivy_leaf(top, at, n, side, rng)
 	# Guías que cuelgan: largas en los costados del paso y cortas en el medio, para no tapar el portal.
-	for strand: Vector2 in [Vector2(-1.72, 1.15), Vector2(-1.05, 1.0), Vector2(-0.82, 0.62), Vector2(-0.45, 0.4),
-			Vector2(1.02, 0.7)]:
+	for strand: Vector2 in [Vector2(-1.72, 1.0), Vector2(-1.08, 0.95), Vector2(-0.86, 0.5), Vector2(1.05, 0.6)]:
 		var x: float = strand.x
-		var y: float = SPRING + sqrt(maxf(1.45 * 1.45 - x * x, 0.05))
-		if absf(x) > 1.45:
+		var y: float = SPRING + sqrt(maxf(1.4 * 1.4 - x * x, 0.05)) * STRETCH
+		if absf(x) > 1.4:
 			y = SPRING + 0.25
 		var count: int = int(strand.y / 0.085)
 		for i: int in count:
@@ -123,7 +142,7 @@ static func portal() -> ArrayMesh:
 	var outline := PackedVector2Array([Vector2(-INNER, 0), Vector2(INNER, 0)])
 	for i: int in 25:
 		var a: float = PI * i / 24.0
-		outline.append(Vector2(cos(a) * INNER, SPRING + sin(a) * INNER))
+		outline.append(Vector2(cos(a) * INNER, SPRING + sin(a) * INNER * STRETCH))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var center := Vector2(0, 1.5)

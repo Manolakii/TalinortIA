@@ -685,23 +685,10 @@ func _update_room_label() -> void:
 func _show_name(player: PlayerCharacter) -> void:
 	if player == null:
 		return
-	var label := Label3D.new()
-	label.text = "%s · %s" % [player.slot.label, player.data.display_name]
-	label.font = UiSkin.font("title")
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.fixed_size = true
-	label.pixel_size = 0.0011
-	label.font_size = 34
-	label.outline_size = 10
-	label.outline_modulate = Color(0.05, 0.05, 0.08, 0.9)
-	label.modulate = player.slot.color.lightened(0.35)
-	label.position.y = player.hurtbox.height + 0.9
-	player.add_child(label)
-	var tween: Tween = label.create_tween()
-	tween.tween_interval(NAME_TIME)
-	tween.tween_property(label, "modulate:a", 0.0, 0.5)
-	tween.tween_callback(label.queue_free)
+	var numbers := get_tree().get_first_node_in_group(&"damage_numbers") as DamageNumbers
+	if numbers != null:
+		numbers.phrases.show_phrase("%s · %s" % [player.slot.label, player.data.display_name], player.global_position,
+				player.slot.color.lightened(0.35), 1.0, player, NAME_TIME)
 
 
 ## Cartelito de logro desbloqueado, arriba a la derecha.

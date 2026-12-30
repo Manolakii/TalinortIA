@@ -1,6 +1,6 @@
 class_name ComicDoor
 extends Node3D
-## Dibujo cómico de una RoomDoor (2026-12-29): arco de piedra roto con enredadera, portal que gira y el
+## Dibujo cómico de una RoomDoor (2026-12-29): arco de piedra gastado con enredadera, portal que gira y el
 ## premio flotando arriba, cada uno con su color. Cerrada se ve gris y quieta; light_up() la prende.
 ## Es solo dibujo: el lugar, la distancia para usarla y las colisiones son los de RoomDoor.
 
@@ -8,6 +8,8 @@ const STYLE: DoorStyle = preload("res://data/visual/door_style.tres")
 const PRIZE_SHADER: Shader = preload("res://assets/shaders/comic/comic_prize.gdshader")
 ## Desde acá abajo sale del piso la que aparece de sorpresa.
 const BURIED := -4.5
+## Casi al ras de la piedra: más adentro, el espesor del arco tapaba la curva vista desde la cámara.
+const PORTAL_Z := 0.4
 ## Los íconos de siempre son más chicos que los del estilo cómic.
 const GAME_ICON_SCALE := 1.35
 
@@ -24,6 +26,7 @@ var _prizes: Array[ShaderMaterial] = []
 var _icon: Node3D
 var _halo: MeshInstance3D
 var _light: OmniLight3D
+var _pool: MeshInstance3D
 var _motes: CPUParticles3D
 var _flow: float = 0.0
 var _time: float = 0.0
@@ -51,6 +54,8 @@ func set_power(value: float) -> void:
 		material.set_shader_parameter("power", value)
 	_light.light_energy = STYLE.light_energy * value
 	_light.visible = value > 0.0
+	_pool.visible = value > 0.0
+	(_pool.material_override as StandardMaterial3D).albedo_color = Color(color.lerp(Color.WHITE, 0.2), STYLE.floor_glow * value)
 	_halo.visible = value > 0.0
 	(_halo.material_override as StandardMaterial3D).albedo_color = Color(color.lerp(Color.WHITE, 0.3), STYLE.halo_strength * value)
 	_motes.emitting = value >= 1.0
@@ -116,7 +121,7 @@ func _build_arch(flip: bool) -> void:
 	# Pilar, pilar y curva: cada uno se transparenta por su lado.
 	var boxes: Array[AABB] = [_box_around(-middle * side, 0.0, 0.8, ComicDoorMeshes.SPRING),
 			_box_around(middle * side, 0.0, 0.8, ComicDoorMeshes.SPRING),
-			_box_around(0.0, ComicDoorMeshes.SPRING + 0.6, 3.4, ComicDoorMeshes.OUTER - 0.6)]
+			_box_around(0.0, ComicDoorMeshes.SPRING + 0.9, 3.2, ComicDoorMeshes.HEIGHT - ComicDoorMeshes.SPRING - 0.9)]
 	for i: int in 3:
 		var part := OccluderPart.new()
 		_add_covering(part, built[0][i], "door")
@@ -136,10 +141,11 @@ func _build_portal() -> void:
 	_portal.set_shader_parameter("prize_color", color)
 	_portal.set_shader_parameter("half_width", ComicDoorMeshes.INNER)
 	_portal.set_shader_parameter("spring", ComicDoorMeshes.SPRING)
-	var surface: MeshInstance3D = _add_mesh(self, _shared["portal"], _portal, Transform3D.IDENTITY)
+	_portal.set_shader_parameter("stretch", ComicDoorMeshes.STRETCH)
+	var surface: MeshInstance3D = _add_mesh(self, _shared["portal"], _portal, Transform3D(Basis.IDENTITY, Vector3(0, 0, PORTAL_Z)))
 	var part := OccluderPart.new()
 	part.add_geometry(surface)
-	part.add_box(global_transform * AABB(Vector3(-ComicDoorMeshes.INNER, 0, -0.05), Vector3(ComicDoorMeshes.INNER * 2.0, 3.0, 0.1)))
+	part.add_box(global_transform * AABB(Vector3(-ComicDoorMeshes.INNER, 0, PORTAL_Z - 0.05), Vector3(ComicDoorMeshes.INNER * 2.0, 3.0, 0.1)))
 	parts.append(part)
 
 
@@ -185,6 +191,15 @@ func _build_icon(door: RoomDoor, game_icon: Node3D) -> void:
 
 ## Luz sobre el piso y chispitas que suben. Nada de esto se ve con la puerta cerrada.
 func _build_lights() -> void:
+	# El brillo que se derrama en el piso, delante del umbral.
+	var spill := StandardMaterial3D.new()
+	spill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spill.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spill.albedo_texture = Fx.soft_dot()
+	spill.render_priority = -1
+	var floor_plane := PlaneMesh.new()
+	floor_plane.size = Vector2(4.4, 3.4)
+	_pool = _add_mesh(self, floor_plane, spill, Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0.85)))
 	_light = OmniLight3D.new()
 	_light.light_color = color.lerp(Color.WHITE, 0.25)
 	_light.omni_range = STYLE.light_range
@@ -195,7 +210,7 @@ func _build_lights() -> void:
 	_motes.lifetime = 2.2
 	_motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_motes.emission_box_extents = Vector3(1.0, 0.7, 0.15)
-	_motes.position = Vector3(0, 0.9, 0.3)
+	_motes.position = Vector3(0, 0.9, 0.55)
 	_motes.direction = Vector3.UP
 	_motes.spread = 25.0
 	_motes.gravity = Vector3.ZERO

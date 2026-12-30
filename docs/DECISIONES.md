@@ -699,3 +699,17 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **Posición y colisión:** iguales. Las puertas nunca tuvieron colisión, y como ahora se ven durante la pelea, se nota que se puede caminar a través del arco. Queda así porque el pedido era no tocarla.
 - **Tapan como el resto del escenario:** si alguien o un aviso queda detrás, se transparenta el pilar, la curva, el portal o el ícono que tape. Los avisos se dibujan encima del portal.
 - **Rendimiento** (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060): cómic 156 fps, peores cuadros 103; actual 200 y 114. Son más altos que los de la medición anterior porque la máquina estaba más libre, así que no sirven para comparar entre sí.
+
+## 2026-12-29 — Fase 1 del estilo cómic: detalles pendientes
+
+Capturas en `docs/capturas/2026-12-29_fase1/`.
+
+- **Puertas:** el arco de piedra ahora cierra arriba, con una piedra clave, en vez de estar roto como decía la entrada anterior. El portal tiene forma de arco y abajo se deshace en jirones, con un umbral de piedra y su luz en el piso. Posición y colisión, iguales.
+- **Carteles de las puertas:** un 30% más chicos, también con el aspecto actual.
+- **Noche:** más luz de luna y de ambiente en los dos aspectos (`light_night` en `data/rooms/stage1.tres`), y un piso de luz más alto en el cómic. **No se tocó la regla de la variante:** los enemigos lejos de toda luz siguen sin verse, porque eso es gameplay y lo pidió el grupo.
+- **Antorchas:** si una caía delante de una puerta o de su cartel, se corre al costado más cercano. Como dan luz, cambia un poco qué zona se ve ahí.
+- **Pinos:** los de afuera se plantan a la distancia de su copa, así ninguno atraviesa la pared. Vale para todas las salas. Quedan afuera, donde no se llega.
+- **Frases y nombres:** van en una capa aparte (`scripts/ui/floating_phrases.gd`), con letra más chica y siempre del mismo tamaño. No se salen de la pantalla, no pisan el título ni los paneles (si el que habla está fuera de cuadro, no se muestran), se apilan sin encimarse y cada personaje muestra una sola a la vez (6 como mucho en total). Los números de daño y el oro siguen igual.
+- **Destello de golpe:** suma mucha menos luz (`flash_energy` de 2,2 a 0,14) y nadie destella dos veces en menos de 0,25 s, que antes solo valía para el Gronk Gigante. La estrella de impacto es un 50% transparente. Medido con 4 jugadores pegando: con el aspecto actual, el golpeado estaba tapado de blanco el 5,8% de las veces, y ahora el 0,3%.
+- **Rendimiento** (4 jugadores, 11 enemigos, Alta, 1080p, RTX 4060): cómic 133 fps, peores cuadros 74; actual 164 y 93.
+- **Tests:** `test_mcoinia.gd` dejaba la dificultad en Fácil y hacía fallar a los de Tali según el orden. Corregido.

@@ -1,6 +1,6 @@
 class_name DamageNumbers
 extends Node3D
-## Números de daño y textos flotantes, con un pool de Label3D (no se crean nodos por golpe).
+## Números de daño, con un pool de Label3D (no se crean nodos por golpe). Las frases van en FloatingPhrases.
 
 const POOL_SIZE := 48
 const RISE := 1.1
@@ -18,6 +18,7 @@ const STACK_MAX := 4
 ## El daño continuo (golpes con la etiqueta &"tick") se suma y se muestra cada tanto.
 const TICK_FLUSH := 0.3
 
+var phrases: FloatingPhrases
 var _pool: Array[Label3D] = []
 var _tweens: Array[Tween] = []
 ## id del objetivo -> [último momento, cuántos seguidos]
@@ -29,6 +30,8 @@ var _ticks: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group(&"damage_numbers")
+	phrases = FloatingPhrases.new()
+	add_child(phrases)
 	for i: int in POOL_SIZE:
 		var label := Label3D.new()
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -46,10 +49,16 @@ func _ready() -> void:
 		_tweens.append(null)
 	Events.hit_landed.connect(_on_hit_landed)
 	Events.hit_avoided.connect(_on_hit_avoided)
-	Events.floating_text_requested.connect(show_text)
+	Events.floating_text_requested.connect(func(at: Vector3, text: String, color: Color) -> void:
+		show_text(at, text, color))
 
 
-func show_text(world_position: Vector3, text: String, color: Color, scale_factor: float = 1.0) -> void:
+## Un número (o un "¡!") sale en el mundo; una frase, en la pantalla. `who`: quién la dice, si es alguien.
+func show_text(world_position: Vector3, text: String, color: Color, scale_factor: float = 1.0,
+		who: Node3D = null) -> void:
+	if is_phrase(text):
+		phrases.show_phrase(text, world_position, color, scale_factor, who)
+		return
 	var index: int = _next
 	var label: Label3D = _pool[index]
 	_next = (_next + 1) % POOL_SIZE
@@ -71,6 +80,11 @@ func show_text(world_position: Vector3, text: String, color: Color, scale_factor
 	tween.tween_property(label, "modulate:a", 0.0, LIFETIME * 0.4).set_delay(LIFETIME * 0.6)
 	tween.tween_property(label, "outline_modulate:a", 0.0, LIFETIME * 0.4).set_delay(LIFETIME * 0.6)
 	tween.chain().tween_callback(label.hide)
+
+
+## "125", "80!", "+35 oro" y "¡!" no son frases.
+static func is_phrase(text: String) -> bool:
+	return text.length() > 3 and not text.trim_prefix("+").left(1).is_valid_int()
 
 
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:

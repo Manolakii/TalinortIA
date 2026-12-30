@@ -310,7 +310,7 @@ func build_room(type: int) -> void:
 	elif RoomVariants.hint(variants) != "":
 		show_banner(RoomVariants.hint(variants), 5.0)
 	elif comic_look.scenery != null:
-		show_banner("\n" + ComicRoomLook.HINT, 6.0)
+		show_banner(ComicRoomLook.HINT, 6.0)
 	else:
 		show_banner("", 0.0)
 
@@ -991,7 +991,7 @@ func _build_fade() -> void:
 	_banner = Label.new()
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_banner.offset_top = 52.0
+	_banner.offset_top = 86.0
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_theme_font_size_override("font_size", 30)
 	_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))

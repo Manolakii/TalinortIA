@@ -37,4 +37,7 @@ extends Resource
 
 @export_group("Destello al recibir daño")
 @export var flash_duration: float = 0.12
-@export var flash_energy: float = 2.2
+## Cuánta luz blanca suma. Con 2,2 el golpeado quedaba como una mancha blanca (2026-12-30).
+@export var flash_energy: float = 0.14
+## Con varios pegando a la vez, el mismo no vuelve a destellar antes de esto (en segundos).
+@export var flash_gap: float = 0.25

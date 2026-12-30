@@ -10,10 +10,11 @@ uniform vec3 prize_color : source_color = vec3(1.0, 0.72, 0.14);
 uniform float power : hint_range(0.0, 1.0) = 0.0;
 uniform float flow = 0.0;
 uniform float half_width = 1.2;
-uniform float spring = 2.0; // altura donde empieza la curva del arco
+uniform float spring = 1.6; // altura donde empieza la curva del arco
+uniform float stretch = 1.4; // cuánto se estira la curva para arriba
 
 void fragment() {
-	vec2 q = (UV - vec2(0.0, 1.65)) * vec2(1.0, 0.75);
+	vec2 q = (UV - vec2(0.0, 1.55)) * vec2(1.0, 0.7);
 	float r = length(q);
 	// Cuanto más cerca del centro, más girado: de ahí salen los brazos del remolino.
 	float turn = 1.9 / (r + 0.4) + flow;
@@ -23,7 +24,10 @@ void fragment() {
 	float tone = arms * 0.62 + grain * 0.5 + 0.3 * smoothstep(0.55, 0.0, r) - 0.16;
 
 	// Distancia al borde del arco, comida por el ruido para que no termine en una línea recta.
-	float inside = UV.y < spring ? half_width - abs(UV.x) : half_width - length(UV - vec2(0.0, spring));
+	float inside = UV.y < spring ? half_width - abs(UV.x) : half_width - length((UV - vec2(0.0, spring)) / vec2(1.0, stretch));
+	// Abajo se deshace en puntas redondeadas: nunca una línea recta contra el piso.
+	float corner = abs(UV.x) / half_width;
+	inside = min(inside, UV.y - 0.12 - 0.3 * corner * corner);
 	float wisps = texture(noise_tex, UV * 0.22 + vec2(0.0, -flow * 0.06)).r;
 	float rim = 1.0 - smoothstep(0.04, 0.2, inside + (wisps - 0.5) * 0.3);
 

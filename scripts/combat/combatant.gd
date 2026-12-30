@@ -25,6 +25,7 @@ var hitstop_left: float = 0.0
 var _config: CombatConfig
 var _flash_materials: Array[StandardMaterial3D] = []
 var _flash_tween: Tween
+var _last_flash: int = -1000
 var _jitter_node: Node3D
 var _jitter_base: Vector3 = Vector3.ZERO
 ## Burbuja del escudo (pedido del grupo: no se notaba quién tenía escudo).
@@ -206,9 +207,12 @@ func glow(color: Color, energy: float) -> void:
 		material.emission_energy_multiplier = energy
 
 
+## Destello de golpe. Con varios pegándole a la vez, el de cada golpe lo dejaba blanco todo el tiempo.
 func flash() -> void:
-	if _flash_materials.is_empty():
+	var now: int = Time.get_ticks_msec()
+	if _flash_materials.is_empty() or now - _last_flash < roundi(_config.flash_gap * 1000.0):
 		return
+	_last_flash = now
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	_flash_tween = create_tween()

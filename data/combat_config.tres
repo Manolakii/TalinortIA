@@ -21,4 +21,4 @@ shake_player_hurt = 0.22
 shake_max_offset = 0.6
 shake_decay = 1.8
 flash_duration = 0.12
-flash_energy = 2.2
+flash_energy = 0.14
