@@ -31,6 +31,8 @@ var tags: Array[StringName] = []
 var source: StringName = &""
 ## Con cuánta vida te deja como mínimo (0 = puede matar). La caída al vacío: 1.
 var min_health_left: float = 0.0
+## Llegó de otra compu (online): ya trae los bonus del que pegó, no se vuelve a calcular nada.
+var from_net: bool = false
 ## Lo que realmente se descontó de vida, después de resistencias. Lo llena HealthComponent.
 var final_amount: float = 0.0
 ## Lo que sobró si el golpe mató (lo llena HealthComponent).

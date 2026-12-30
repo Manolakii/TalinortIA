@@ -92,9 +92,9 @@ func _update_birds() -> void:
 			info.origin = center
 			info.knockback = 2.0
 			if hurtbox.take_hit(info):
-				var enemy := hurtbox.receiver as Combatant
+				var enemy := hurtbox.receiver as Enemy
 				if enemy != null:
-					enemy.status.apply(StatusEffects.BLIND, data.birds_blind)
+					enemy.impose(StatusEffects.BLIND, data.birds_blind, kit.player)
 					# Pájaros que regresan (mejora): si matan, el Llamado recarga a la mitad.
 					if enemy.health.is_dead and not _refunded and kit.has_upgrade(&"tali_pajaros_regresan"):
 						_refunded = true

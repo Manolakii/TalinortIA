@@ -28,6 +28,11 @@ var _glow: OmniLight3D
 var _aura: ChestAura
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"open", &"unlock"]
+const NET_REACH := 2.0
+
+
 func _ready() -> void:
 	collision_layer = 512
 	collision_mask = 0
@@ -84,7 +89,12 @@ func _physics_process(_delta: float) -> void:
 	var near: PlayerCharacter = _nearest_player()
 	_prompt.visible = near != null and not locked
 	if near != null and not locked and near.slot.input.just_pressed(PlayerInput.Action.INTERACT):
-		open(near)
+		Net.room.do(self, &"open", [near])
+
+
+## Se le va la llave.
+func unlock() -> void:
+	locked = false
 
 
 func open(by: PlayerCharacter = null) -> void:
@@ -109,7 +119,7 @@ func _nearest_player() -> PlayerCharacter:
 	var radius: float = Balance.economy.chest_open_radius
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or not player.is_targetable() or player.is_downed():
+		if player == null or player.is_remote() or not player.is_targetable() or player.is_downed():
 			continue
 		var offset: Vector3 = player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= radius:

@@ -44,7 +44,7 @@ func _think(delta: float) -> void:
 			var distance: float = flat_distance_to(target.global_position)
 			# De cerca: garrotazo o pisotón en vez de cargar.
 			if data.melee_range > 0.0 and distance <= data.melee_range and _melee_cooldown <= 0.0:
-				_start_melee(direction)
+				act(&"_start_melee", [direction])
 				return
 			if distance <= data.attack_range and _time > 0.8 and not _line_is_clear(target):
 				# Hay una roca en el medio (pedido del grupo: te escondías atrás y se chocaba
@@ -55,25 +55,22 @@ func _think(delta: float) -> void:
 				turn_towards(direction, delta)
 				stop(delta)
 				if facing.angle_to(direction) < deg_to_rad(12.0):
-					_start_windup()
+					act(&"_start_windup")
 			else:
 				steer(direction, data.move_speed * speed_multiplier(), delta)
 		Mode.WINDUP:
 			stop(delta)
 			if _time >= windup_time():
-				telegraph.hide_telegraph()
-				_hit.clear()
-				_traveled = 0.0
-				_set_mode(Mode.CHARGE)
+				act(&"_start_charge")
 		Mode.CHARGE:
 			var previous: Vector3 = global_position
 			move_with_knockback(_charge_direction * data.charge_speed * speed_multiplier())
 			_traveled += previous.distance_to(global_position)
 			_trample(previous, global_position)
 			if get_slide_collision_count() > 0 and _hit_wall():
-				_crash()
+				act(&"_crash")
 			elif _traveled >= _charge_length or _time > _charge_length / data.charge_speed + 0.4:
-				_set_mode(Mode.RECOVER)
+				act(&"_set_mode", [Mode.RECOVER])
 		Mode.RECOVER:
 			stop(delta)
 			if _time >= recovery_time():
@@ -81,10 +78,39 @@ func _think(delta: float) -> void:
 		Mode.MELEE:
 			stop(delta)
 			if _time >= data.melee_windup * Scaling.current_windup():
-				telegraph.hide_telegraph()
-				_melee_hit()
+				act(&"_melee_hit")
 				_melee_cooldown = data.melee_cooldown
 				_set_mode(Mode.RECOVER)
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_start_melee", &"_melee_hit", &"_start_windup", &"_start_charge", &"_crash", &"_set_mode"]
+
+
+func _net_extra() -> Array:
+	return [_stomp_next]
+
+
+func _set_net_extra(extra: Array) -> void:
+	_stomp_next = extra[0]
+
+
+## La copia (online): atropella a mi personaje por donde la veo pasar.
+func _puppet_tick(_delta: float) -> void:
+	if mode == Mode.CHARGE:
+		_trample(_charge_from, global_position)
+		_charge_from = global_position
+
+
+var _charge_from: Vector3
+
+
+func _start_charge() -> void:
+	telegraph.hide_telegraph()
+	_hit.clear()
+	_traveled = 0.0
+	_charge_from = global_position
+	_set_mode(Mode.CHARGE)
 
 
 func _start_melee(direction: Vector3) -> void:
@@ -99,6 +125,7 @@ func _start_melee(direction: Vector3) -> void:
 
 
 func _melee_hit() -> void:
+	telegraph.hide_telegraph()
 	var stomp: bool = _stomp_next
 	_stomp_next = not _stomp_next
 	var info: DamageInfo = make_attack(data.stomp_damage_ratio if stomp else data.swipe_damage_ratio)

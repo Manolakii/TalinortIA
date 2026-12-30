@@ -79,19 +79,47 @@ func add_progress(delta: float) -> void:
 
 
 func complete_revive() -> void:
-	if not downed:
+	# Online: cuando lo levantaron de verdad lo dice su compu.
+	if not downed or player.is_remote():
 		return
-	downed = false
-	progress = 0.0
 	player.health.restore_full()
 	player.health.current = player.health.max_health * config.revive_health
 	player.health.changed.emit(player.health.current, player.health.max_health)
 	player.health.make_invulnerable(config.revive_invulnerability)
+	_stand_up()
+
+
+func _stand_up() -> void:
+	downed = false
+	progress = 0.0
 	_badge.visible = false
 	var tween: Tween = player.create_tween()
 	tween.tween_property(player.visual, "rotation:x", 0.0, 0.25)
 	Fx.ring_burst(player.get_parent(), player.global_position, 2.0, player.slot.color, 0.4)
 	Events.player_revived.emit(player)
+
+
+## Copia de un jugador de otra compu: sigue lo que le pasa al original (vivo, caído, afuera).
+func sync_remote(life: int, seconds_left: float, how_much: float) -> void:
+	var dead: bool = life != NetPlayers.Life.ALIVE
+	var was_dead: bool = player.health.is_dead
+	if dead and not was_dead:
+		player.on_remote_death()
+	player.health.is_dead = dead
+	if life == NetPlayers.Life.DOWNED:
+		if not downed:
+			go_down()
+		time_left = seconds_left
+		progress = maxf(progress, how_much) if _since_revived < config.progress_grace else how_much
+		_since_revived += get_physics_process_delta_time()
+		_update_badge()
+	elif life == NetPlayers.Life.OUT:
+		if not out:
+			_go_out()
+	elif not dead and was_dead:
+		out = false
+		player.visual.scale = Vector3.ONE * (PlayerCharacter.GIANT_SCALE if player.is_giant() else 1.0)
+		_stand_up()
 
 
 func _go_out() -> void:

@@ -143,7 +143,8 @@ func test_bottomless_vase_doubles_gold() -> void:
 	for child: Node in get_children():
 		if child is GoldCoin:
 			total += (child as GoldCoin).value
-	assert_between(total, 4, 12, "El doble de 2 a 6")
+	var gold: Vector2i = Balance.economy.vase_gold[0]
+	assert_between(total, gold.x * 2, gold.y * 2, "El doble de lo que da una vasija")
 
 
 func test_bombito_hastes_allies_on_ultimate() -> void:

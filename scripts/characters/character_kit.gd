@@ -41,7 +41,7 @@ func tick(delta: float) -> void:
 func handle_input() -> void:
 	if player.has_buffered(PlayerInput.Action.DODGE) and can_dodge():
 		player.consume_buffered(PlayerInput.Action.DODGE)
-		do_dodge()
+		act(&"do_dodge")
 	_handle_ultimate()
 	_handle_input()
 
@@ -51,10 +51,133 @@ func _handle_ultimate() -> void:
 	var wants_ult: bool = player.has_buffered(PlayerInput.Action.ULTIMATE)
 	if wants_ult and ult_charge >= 100.0 and can_start_skill():
 		player.consume_buffered(PlayerInput.Action.ULTIMATE)
-		player.end_action()
-		if _use_ultimate():
-			ult_charge = 0.0
-			Events.ultimate_used.emit(player)
+		act(&"use_ultimate")
+
+
+## Usa la definitiva. Devuelve false si no se pudo.
+func use_ultimate() -> bool:
+	player.end_action()
+	if not _use_ultimate():
+		return false
+	ult_charge = 0.0
+	Events.ultimate_used.emit(player)
+	return true
+
+
+# --- Online: repetir en las otras compus lo que hace mi personaje ---
+
+## Acciones que se repiten en las otras compus (cada kit suma las suyas en _net_actions).
+const BASE_ACTIONS: Array[StringName] = [&"do_dodge", &"use_ultimate", &"skill"]
+
+var _acting: bool = false
+
+
+## Hace una acción del kit y, si se juega online, avisa para que la copia haga lo mismo en las otras
+## compus, con la misma tirada de azar. Todo lo que el jugador "hace" (atacar, tirar una habilidad,
+## transformarse) tiene que pasar por acá. Si la acción devuelve false, no pasó nada y no se manda.
+func act(method: StringName, args: Array = []) -> Variant:
+	if not Net.online or _acting:
+		return callv(method, args)
+	# La copia no decide: espera a que le llegue.
+	if player.is_remote():
+		return false
+	assert(is_net_action(method), "Falta agregar %s a _net_actions()" % method)
+	var aim: Vector3 = player.aim_direction
+	var point: Vector3 = player.aim_point
+	var at: Vector3 = player.global_position
+	var packed: Array = args.duplicate()
+	var seed_value: int = randi()
+	var result: Variant = _act_with_seed(method, args, seed_value)
+	if not (result is bool and result == false):
+		Net.players.send_act(player, method, packed, seed_value, aim, point, at)
+	return result
+
+
+## Lo hizo el original en su compu: lo repite la copia.
+func repeat_act(method: StringName, args: Array, seed_value: int) -> void:
+	if is_net_action(method):
+		_act_with_seed(method, args, seed_value)
+
+
+func _act_with_seed(method: StringName, args: Array, seed_value: int) -> Variant:
+	_acting = true
+	seed(seed_value)
+	Combat.rng.seed = seed_value
+	var result: Variant = callv(method, args)
+	randomize()
+	Combat.rng.randomize()
+	_acting = false
+	return result
+
+
+## Corta lo que estaba haciendo y arranca una habilidad.
+func skill(method: StringName, args: Array = []) -> void:
+	if not _net_actions().has(method):
+		return
+	_start_skill()
+	callv(method, args)
+
+
+func _start_skill() -> void:
+	player.end_action()
+
+
+## Algo que ya decidió mi compu (dónde brota un hongo, que se rompió la torreta): lo hace y lo avisa
+## siempre, aunque pase en el medio de otra acción. Las copias esperan el aviso.
+func announce(method: StringName, args: Array = []) -> Variant:
+	if player.is_remote():
+		return null
+	if Net.online:
+		assert(is_net_action(method), "Falta agregar %s a _net_actions()" % method)
+		Net.players.send_act(player, method, args, randi(), player.aim_direction, player.aim_point,
+				player.global_position)
+	return callv(method, args)
+
+
+## Desde cuándo la copia no coincide con el original en algo (Furia, Posesión).
+var _differs_since: float = -1.0
+
+
+## Copias: ¿hay que cambiar de forma para quedar igual que el original? Espera un instante, porque la
+## acción que lo transforma y su estado llegan por caminos distintos.
+func _must_follow(mine: bool, theirs: bool) -> bool:
+	if mine == theirs:
+		_differs_since = -1.0
+		return false
+	if _differs_since < 0.0:
+		_differs_since = Net.now()
+	if Net.now() - _differs_since < 0.2:
+		return false
+	_differs_since = -1.0
+	return true
+
+
+## Sacude la cámara, pero solo por lo que hace el personaje de esta compu.
+func shake_camera(amount: float) -> void:
+	if is_real():
+		Events.camera_shake_requested.emit(amount)
+
+
+func is_net_action(method: StringName) -> bool:
+	return BASE_ACTIONS.has(method) or _net_actions().has(method)
+
+
+func _net_actions() -> Array[StringName]:
+	return []
+
+
+## Barras y estados propios del kit (Furia, Hambre, almas...) para que se vean bien en las otras compus.
+func net_gauges() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
+func set_net_gauges(_values: PackedFloat32Array) -> void:
+	pass
+
+
+## Lo que hace este personaje se decide en esta compu (no es la copia de otro).
+func is_real() -> bool:
+	return not player.is_remote()
 
 
 ## Puede empezar una habilidad: está libre o en la recuperación de un golpe común.
@@ -91,7 +214,7 @@ func ult_active() -> bool:
 func add_ult(points: float) -> void:
 	# Mientras la definitiva está en uso no se carga la próxima (reportado por el grupo: el
 	# rayo del Croco cargaba su propia definitiva).
-	if ult_active():
+	if ult_active() or player.is_remote():
 		return
 	var before: float = ult_charge
 	ult_charge = clampf(ult_charge + points * player.modifiers.ult_charge_multiplier(), 0.0, 100.0)
@@ -243,7 +366,7 @@ var base_dodge_charges: int = -1
 
 ## Nivel de una mejora de Héroe comprada con McoinIA (GDD).
 func hero(id: StringName) -> int:
-	return MetaProgress.level(id)
+	return MetaProgress.level_for(player.slot, id)
 
 
 ## Para que el kit cambie el daño que recibe su personaje (Champaka, punto ciego de Pipo).
@@ -316,7 +439,7 @@ func feel_hit(strong: bool, pause: float, shake: float = 0.0) -> void:
 	if strong:
 		player.freeze(pause)
 		if shake > 0.0:
-			Events.camera_shake_requested.emit(shake)
+			shake_camera(shake)
 		return
 	# Congelarse dura cuadros enteros: se redondea igual, para que el combo no quede más rápido.
 	var ticks: int = Engine.physics_ticks_per_second

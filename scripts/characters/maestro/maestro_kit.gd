@@ -46,11 +46,11 @@ func _setup() -> void:
 	kd = data.kit_data as MaestroKitData
 	dodge_cooldown = AbilityCooldown.new(kd.pole_recharge, kd.pole_charges)
 	# Kanji ágil (McoinIA): menos cooldown.
-	kanji_cooldown = AbilityCooldown.new(maxf(kd.kanji_cooldown - MetaProgress.bonus(&"maestro_cambio"), 4.0))
+	kanji_cooldown = AbilityCooldown.new(maxf(kd.kanji_cooldown - MetaProgress.bonus_for(player.slot, &"maestro_cambio"), 4.0))
 	if player.slot != null:
 		# Vasija heredada (McoinIA): arranca la partida con almas.
 		if not RunState.souls.has(player.slot.index):
-			RunState.set_souls(player.slot.index, MetaProgress.bonus(&"maestro_vinculo"))
+			RunState.set_souls(player.slot.index, MetaProgress.bonus_for(player.slot, &"maestro_vinculo"))
 		souls = RunState.get_souls(player.slot.index)
 	_milestones_seen = _milestone_count()
 	Events.enemy_died.connect(_on_enemy_died)
@@ -76,19 +76,54 @@ func _handle_input() -> void:
 	if player.has_buffered(PlayerInput.Action.ABILITY):
 		if kanji_time >= 0.0:
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_choose_kanji()
+			act(&"_choose_kanji", [current_kanji()])
 			return
 		if kanji_cooldown.is_ready() and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_kanji()
+			act(&"_start_kanji")
 			# Con un solo kanji no hay nada que elegir: sale directo.
 			if available_kanjis().size() == 1:
-				_choose_kanji()
+				act(&"_choose_kanji", [current_kanji()])
 			return
 	if _reflecting > 0.0:
 		return
 	if input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-		_staff_step()
+		act(&"_staff_step", [_combo_index % _combo_steps()])
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_choose_kanji", &"_start_kanji", &"_staff_step", &"turtle_special", &"turtle_gone"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	var values: PackedFloat32Array = [souls]
+	if is_instance_valid(turtle):
+		values.append(turtle.global_position.x)
+		values.append(turtle.global_position.z)
+	return values
+
+
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if values.is_empty():
+		return
+	souls = values[0]
+	var reached: int = _milestone_count()
+	if reached != _milestones_seen:
+		_milestones_seen = reached
+		player.rebuild_modifiers()
+	if values.size() >= 3 and is_instance_valid(turtle):
+		turtle.follow(Vector3(values[1], 0.0, values[2]))
+
+
+## La tortuga usa una habilidad (lo decide la compu del Maestro).
+func turtle_special(which: int) -> void:
+	if is_instance_valid(turtle):
+		turtle.start_special(which)
+
+
+func turtle_gone() -> void:
+	if is_instance_valid(turtle):
+		turtle.vanish()
 
 
 static func _now() -> float:
@@ -133,6 +168,8 @@ func _milestone_count() -> int:
 
 ## Suma almas (Alma persistente: +10/20/30%).
 func add_souls(amount: float) -> void:
+	if not is_real():
+		return
 	souls += amount * (1.0 + upgrade_value(&"maestro_alma_persistente"))
 	RunState.set_souls(player.slot.index, souls)
 	var reached: int = _milestone_count()
@@ -177,9 +214,13 @@ func attack_speed() -> float:
 
 # --- Maestro del Bastón ---
 
-func _staff_step() -> void:
-	var steps: int = 5 if has_spin() else 4
-	var index: int = _combo_index % steps
+func _combo_steps() -> int:
+	return 5 if has_spin() else 4
+
+
+func _staff_step(step: int = -1) -> void:
+	var steps: int = _combo_steps()
+	var index: int = step if step >= 0 else _combo_index % steps
 	_combo_index = (index + 1) % steps
 	var duration: float = (kd.spin_duration if index == 4 else kd.staff_step_durations[index]) / attack_speed()
 	_attack_timer = duration
@@ -286,8 +327,9 @@ func _end_kanji() -> void:
 	kanji_cooldown.use()
 
 
-func _choose_kanji() -> void:
-	var kanji: int = current_kanji()
+func _choose_kanji(kanji: int = -1) -> void:
+	if kanji < 0:
+		kanji = current_kanji()
 	_end_kanji()
 	player.end_action()
 	cancel_scheduled()
@@ -507,7 +549,7 @@ func _use_ultimate() -> bool:
 	turtle.global_position = Vector3(spawn.x, 0.0, spawn.z)
 	turtle.setup(self)
 	say("¡Alma de la Tortuga!", SOUL_COLOR, 1.4)
-	Events.camera_shake_requested.emit(Balance.combat.shake_light)
+	shake_camera(Balance.combat.shake_light)
 	return true
 
 

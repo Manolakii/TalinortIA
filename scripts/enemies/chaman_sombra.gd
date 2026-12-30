@@ -60,7 +60,8 @@ func _on_died(info: DamageInfo) -> void:
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.4)
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 3.0, "¡Se rompió la sombra!",
 			ShadowZone.SHADOW_COLOR.lightened(0.5))
-	for blinded: Enemy in _blinded_nearby(data.death_radius):
+	# Online: a quién despierta lo decide el anfitrión.
+	for blinded: Enemy in _blinded_nearby(data.death_radius) if not Net.is_client else ([] as Array[Enemy]):
 		blinded.status.apply(StatusEffects.STUN, data.death_stun)
 		if randf() < data.wake_chance:
 			blinded.wake_and_flee()

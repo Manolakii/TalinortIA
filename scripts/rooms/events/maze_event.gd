@@ -27,6 +27,10 @@ const PLAYER_RADIUS := 0.45
 const PASS_MARGIN := 0.35
 const GRID_STEP := 0.25
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"count_woken"]
+const NET_REACH := 50.0
+
 var _config: StageRoomsConfig
 var _gronks: Array[Enemy] = []
 var _snore_timers: Dictionary = {}
@@ -86,18 +90,16 @@ func setup(config: StageRoomsConfig, template: Node3D, rng: RandomNumberGenerato
 
 
 func _physics_process(delta: float) -> void:
-	if _finished:
-		return
+	if _finished or Net.is_client:
+		return  # el ruido lo escucha el anfitrión
 	var players: Array[Node] = get_tree().get_nodes_in_group(&"players")
 	for gronk: Enemy in _gronks:
 		if not is_instance_valid(gronk) or not gronk.asleep:
 			continue
 		if _noise_near(gronk, players):
-			_woken += 1
 			gronk.wake_up()
-			_update_label()
-			if _woken > _config.maze_max_woken:
-				_lose()
+			Net.room.order(self, &"count_woken", [_woken + 1])
+			if _finished:
 				return
 			continue
 		_snore_timers[gronk] = _snore_timers.get(gronk, randf_range(0.5, 3.0)) - delta
@@ -136,6 +138,13 @@ func _on_chest_opened(_by: PlayerCharacter) -> void:
 	_send_gronks_away()
 	_label.text = "¡Llegaron al cofre!"
 	resolved.emit(true)
+
+
+func count_woken(count: int) -> void:
+	_woken = count
+	_update_label()
+	if _woken > _config.maze_max_woken and not _finished:
+		_lose()
 
 
 ## Se despertaron demasiados: se comen el cofre y se pierde el evento.

@@ -18,6 +18,11 @@ var _answers: Array[String] = []
 var _done: bool = false
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"choose"]
+const NET_REACH := 50.0
+
+
 func setup(rng: RandomNumberGenerator) -> void:
 	_answers = ANSWERS.duplicate()
 	# Mezcla con la semilla de la sala.
@@ -57,14 +62,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead or player.menu_locked:
+		if player == null or player.is_remote() or player.health.is_dead or player.menu_locked:
 			continue
 		if not player.slot.input.just_pressed(PlayerInput.Action.INTERACT):
 			continue
 		for i: int in _totems.size():
 			var offset: Vector3 = player.global_position - _totems[i].global_position
 			if Vector2(offset.x, offset.z).length() <= USE_RADIUS:
-				choose(i)
+				Net.room.do(self, &"choose", [i])
 				return
 
 

@@ -17,6 +17,10 @@ const SLEEP_WAKE_CHANCE := 0.15
 ## Árbol vigía: cuántos refuerzos llama.
 const ALARM_REINFORCEMENTS := 4
 
+## Lo que se le puede pedir desde otra compu (NetRoom). Online, las oleadas las maneja el anfitrión.
+const NET_METHODS: Array[StringName] = [&"_note", &"_wave_over", &"_sync_time"]
+const NET_REACH := 50.0
+
 var waves: RoomWaves
 var state: Phase = Phase.WAITING
 var wave_index: int = -1
@@ -35,6 +39,7 @@ var gold_factor: float = 1.0
 ## Tiempo que falta en el aguante.
 var time_left: float = 0.0
 
+var _sync_timer: float = 0.0
 var _timer: float = 0.0
 var _pending: Array[Dictionary] = []
 var _bounty_given: bool = false
@@ -65,6 +70,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == Phase.CLEARED or state == Phase.FAILED:
 		return
+	if Net.is_client:
+		time_left = maxf(time_left - delta, 0.0)
+		return
 	if _all_players_down():
 		state = Phase.FAILED
 		room_failed.emit()
@@ -92,7 +100,7 @@ func _physics_process(delta: float) -> void:
 				_start_wave(wave_index + 1)
 		Phase.FIGHTING:
 			if alive_enemies() == 0:
-				Events.wave_cleared.emit(wave_index)
+				Net.room.order(self, &"_wave_over", [wave_index])
 				if wave_index + 1 >= waves.waves.size():
 					state = Phase.CLEARED
 					room_cleared.emit()
@@ -108,9 +116,12 @@ func _survival_tick(delta: float) -> void:
 		time_left = survival_time
 		state = Phase.FIGHTING
 		_timer = 0.3
-		Events.floating_text_requested.emit(_players_center() + Vector3.UP * 4.0,
-				"¡Aguanten %d segundos!" % roundi(survival_time), Color.WHITE)
+		_announce("¡Aguanten %d segundos!" % roundi(survival_time), Color.WHITE)
 	time_left -= delta
+	_sync_timer -= delta
+	if _sync_timer <= 0.0:
+		_sync_timer = 1.0
+		Net.room.order(self, &"_sync_time", [time_left])
 	if time_left <= 0.0:
 		time_left = 0.0
 		stop_and_scatter()
@@ -208,11 +219,26 @@ func _start_wave(index: int) -> void:
 	elif waves.first_wave_waits:
 		for spec: Dictionary in _pending:
 			spec["edge"] = true
-		Events.floating_text_requested.emit(_players_center() + Vector3.UP * 4.0, "¡Refuerzos!",
-				Color(1.0, 0.6, 0.35))
+		_announce("¡Refuerzos!", Color(1.0, 0.6, 0.35))
 	wave_started.emit(index, waves.waves.size())
-	Events.floating_text_requested.emit(_players_center() + Vector3.UP * 4.0,
-			"Oleada %d de %d" % [index + 1, waves.waves.size()], Color.WHITE)
+	_announce("Oleada %d de %d" % [index + 1, waves.waves.size()], Color.WHITE)
+
+
+func _announce(text: String, color: Color) -> void:
+	Net.room.order(self, &"_note", [text, color, _players_center() + Vector3.UP * 4.0])
+
+
+func _note(text: String, color: Color, at: Vector3) -> void:
+	Events.floating_text_requested.emit(at, text, color)
+
+
+func _wave_over(index: int) -> void:
+	Events.wave_cleared.emit(index)
+
+
+func _sync_time(left: float) -> void:
+	if Net.is_client:
+		time_left = left
 
 
 func _spawn(spec: Dictionary) -> void:
@@ -302,7 +328,7 @@ func _on_first_alert() -> void:
 		_alert_all_left = waves.alert_all_after if waves.alert_all_after > 0.0 else 0.0
 		if template != null:
 			for feature: RoomEventFeature in template.room_events():
-				feature.on_first_alert()
+				Net.room.order(feature, &"on_first_alert")
 
 
 ## Sala hecha a mano: cada grupo va a su puesto. Los de distancia prefieren los puestos altos
@@ -380,7 +406,7 @@ func _exit_tree() -> void:
 
 
 func _on_noise(_info: DamageInfo, target: Node3D) -> void:
-	if not is_inside_tree() or not is_instance_valid(target):
+	if Net.is_client or not is_inside_tree() or not is_instance_valid(target):
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
@@ -392,10 +418,12 @@ func _on_noise(_info: DamageInfo, target: Node3D) -> void:
 
 ## Árbol vigía: grita y llegan refuerzos por las entradas de la sala.
 func _on_alarm() -> void:
+	if Net.is_client:
+		return
 	var types: Array[StringName] = _wave_types if not _wave_types.is_empty() else [&"talinorteano_cegado"]
 	for i: int in ALARM_REINFORCEMENTS:
 		_pending.append({"id": types[rng.randi_range(0, types.size() - 1)], "elite": false, "edge": true, "extra": true})
-	Events.floating_text_requested.emit(_players_center() + Vector3.UP * 4.0, "¡Refuerzos!", Color(1.0, 0.6, 0.35))
+	_announce("¡Refuerzos!", Color(1.0, 0.6, 0.35))
 
 
 ## Refuerzos: entran por las entradas de la sala hecha a mano, o por un borde (arriba o los

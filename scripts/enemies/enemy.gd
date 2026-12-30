@@ -72,6 +72,10 @@ var _puddle_timer: float = 0.0
 var _bounty_marker: MeshInstance3D
 
 
+## Online: número con el que lo conocen todas las compus (0 = sin online).
+var net_id: int = 0
+
+
 func _ready() -> void:
 	data = Balance.get_enemy(enemy_id)
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -88,7 +92,10 @@ func _ready() -> void:
 	setup_combatant(DamageInfo.Team.ENEMIES, data.max_health * health_multiplier,
 			data.body_radius, data.body_height, visual)
 	register_flash_material(_body_material)
-	_maybe_scenario_shield()
+	if Net.is_client:
+		status.puppet = true
+	else:
+		_maybe_scenario_shield()
 	telegraph = Telegraph.new()
 	telegraph.name = "Telegraph"
 	add_child(telegraph)
@@ -102,9 +109,14 @@ func _ready() -> void:
 	if not waiting and not arrives_walking:
 		_play_spawn()
 	_maybe_bark()
+	if Net.online:
+		Net.enemies.register(self)
 
 
 func _physics_process(delta: float) -> void:
+	if Net.is_client:
+		_puppet_process(delta)
+		return
 	if health.is_dead or is_controlled:
 		return
 	_age_time += delta
@@ -225,7 +237,7 @@ func _pay_bounty(info: DamageInfo) -> void:
 	var killer := info.attacker as PlayerCharacter
 	if killer == null or not (killer.kit is CrocoKit):
 		return
-	var gold: int = roundi(Balance.economy.croco_bounty_gold * (1.0 + 0.15 * MetaProgress.level(&"croco_recompensa")))
+	var gold: int = roundi(Balance.economy.croco_bounty_gold * (1.0 + 0.15 * MetaProgress.level_for(killer.slot, &"croco_recompensa")))
 	RunState.add_gold(killer.slot.index, gold)
 	if killer.kit.has_upgrade(&"croco_recompensa_cura"):
 		killer.health.heal(killer.kit.upgrade_value(&"croco_recompensa_cura"))
@@ -258,8 +270,72 @@ static func _root_data() -> ChampakaKitData:
 	return Balance.get_character(&"champaka").kit_data as ChampakaKitData
 
 
+# --- Lo que le imponen los jugadores ---
+# Todo pasa por acá: online, si lo hizo mi personaje en una compu que no es la del anfitrión, se ve ya
+# y se le avisa; si lo hizo la copia de otro, no pasa nada (lo avisa su compu). `by`: quién lo hace.
+
+## Le pone un estado (aturdido, ciego, lento...).
+func impose(effect: StringName, seconds: float, by: Node) -> void:
+	if not Net.decides(by):
+		return
+	if Net.is_client:
+		status.predict(effect, seconds)
+		Net.enemies.send_order(self, &"order_status", [effect, seconds])
+	else:
+		order_status(effect, seconds)
+
+
+func order_status(effect: StringName, seconds: float) -> void:
+	status.apply(effect, seconds)
+
+
+## Lo asusta: se escapa para el lado contrario a `from`.
+func frighten(from: Vector3, seconds: float, by: Node) -> void:
+	if not Net.decides(by):
+		return
+	if Net.is_client:
+		status.predict(StatusEffects.FEAR, seconds)
+		Net.enemies.send_order(self, &"order_fear", [from, seconds])
+	else:
+		order_fear(from, seconds)
+
+
+func order_fear(from: Vector3, seconds: float) -> void:
+	fear_origin = from
+	status.apply(StatusEffects.FEAR, seconds)
+
+
+## Lo empuja sin pegarle.
+func shove(push: Vector3, by: Node) -> void:
+	if not Net.decides(by):
+		return
+	knockback_velocity = push
+	if Net.is_client:
+		Net.enemies.send_order(self, &"order_push", [push])
+
+
+func order_push(push: Vector3) -> void:
+	knockback_velocity = push
+
+
+## Lo hace ir por `target` (null = vuelve a elegir solo).
+func order_target(target: Node3D) -> void:
+	focus_target = target
+
+
 ## Recibe `bonus` más de daño por `seconds` (si ya tenía uno más alto, se queda con ese).
-func make_vulnerable(bonus: float, seconds: float) -> void:
+func make_vulnerable(bonus: float, seconds: float, by: Node = null) -> void:
+	if not Net.decides(by):
+		return
+	if Net.is_client:
+		vulnerable_bonus = maxf(vulnerable_bonus, bonus)
+		status.predict(StatusEffects.VULNERABLE, seconds)
+		Net.enemies.send_order(self, &"order_vulnerable", [bonus, seconds])
+	else:
+		order_vulnerable(bonus, seconds)
+
+
+func order_vulnerable(bonus: float, seconds: float) -> void:
 	if not status.has(StatusEffects.VULNERABLE):
 		vulnerable_bonus = 0.0
 	vulnerable_bonus = maxf(vulnerable_bonus, bonus)
@@ -446,6 +522,8 @@ func _modify_incoming(info: DamageInfo) -> void:
 
 ## El Chamán murió: despierta, deja de pelear y se va (en la Fase 5 da oro).
 func wake_and_flee() -> void:
+	if awake:
+		return
 	awake = true
 	telegraph.hide_telegraph()
 	remove_from_group(&"enemies")
@@ -502,6 +580,8 @@ func alert() -> void:
 	waiting = false
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 2.6, "¡!", Color(1.0, 0.55, 0.3))
 	alerted.emit()
+	if Net.is_client:
+		return  # a los compañeros los despierta el anfitrión
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var other := node as Enemy
 		if other != null and other != self and other.waiting \
@@ -527,7 +607,36 @@ func threatens(point: Vector3) -> bool:
 
 # --- Agarrado y lanzado (Revoleo) ---
 
-func set_controlled(value: bool) -> void:
+## `by`: quién lo agarra (online, si no soy el anfitrión le pido que lo suelte su IA).
+func set_controlled(value: bool, by: Node = null) -> void:
+	if not Net.decides(by):
+		return
+	if Net.is_client:
+		net_carried = value
+		_net_steps.clear()
+		_net_offset = Vector3.ZERO
+		Net.enemies.send_order(self, &"order_control", [value, global_position])
+		telegraph.hide_telegraph()
+		_on_interrupted()
+	order_control(value, global_position)
+
+
+## Lo lleva volando un jugador: dónde está ahora.
+func carry_to(point: Vector3, by: Node) -> void:
+	if not Net.decides(by):
+		return
+	global_position = point
+	if Net.is_client and Net.now() - _net_carry_sent > 0.04:
+		_net_carry_sent = Net.now()
+		Net.enemies.send_order(self, &"order_carry", [point])
+
+
+func order_carry(point: Vector3) -> void:
+	global_position = point
+
+
+func order_control(value: bool, at: Vector3) -> void:
+	global_position = at
 	is_controlled = value
 	telegraph.hide_telegraph()
 	_on_interrupted()
@@ -568,11 +677,14 @@ func _play_spawn() -> void:
 
 
 func _on_died(info: DamageInfo) -> void:
+	if Net.online:
+		Net.enemies.died(self, info)
 	last_hitter = info.attacker if is_instance_valid(info.attacker) else null
 	release_attack_slot()
 	_pay_bounty(info)
 	var killer := info.attacker as PlayerCharacter if is_instance_valid(info.attacker) else null
-	if killer != null and RunState.has_special(killer.slot.index, &"espora_errante") and randf() < 0.1:
+	if killer != null and not killer.is_remote() \
+			and RunState.has_special(killer.slot.index, &"espora_errante") and randf() < 0.1:
 		var mushroom := HealMushroom.new()
 		mushroom.heal_amount = Balance.economy.mushroom_heal
 		mushroom.position = Vector3(global_position.x, 0, global_position.z)
@@ -700,6 +812,8 @@ var _age_time: float = 0.0
 
 func _exit_tree() -> void:
 	release_attack_slot()
+	if Net.is_host and net_id > 0 and not health.is_dead:
+		Net.enemies.left(self)
 
 
 ## Pide turno para atacar a `target`. Los élites no esperan.
@@ -805,7 +919,8 @@ func _maybe_bark() -> void:
 
 
 func _bark() -> void:
-	if not health.is_dead:
+	# Puede estar en la sala que queda guardada mientras dura un desafío.
+	if not health.is_dead and is_inside_tree():
 		Dialogue.say(BARKS[enemy_id], global_position + Vector3.UP * 2.6, Color(0.85, 0.8, 0.9))
 
 
@@ -837,3 +952,214 @@ func can_be_targeted_by_enemies() -> bool:
 
 func target_priority() -> float:
 	return 1.0
+
+
+# --- Online ---
+# El anfitrión hace cada ataque con act(): se repite en las otras compus, donde hay una copia
+# ("títere") que no piensa: va donde dice el anfitrión y hace los mismos ataques.
+
+## Un jugador de esta compu lo tiene agarrado: por un rato lo mueve él.
+var net_carried: bool = false
+var _net_carry_sent: float = 0.0
+var _acting: bool = false
+## Empujones que ya se ven acá y el anfitrión todavía no devolvió: [hora, cuánto se corrió].
+var _net_steps: Array = []
+var _net_offset: Vector3 = Vector3.ZERO
+## Un salto (el _blink del Agucci tenebroso, un remolino) no se desliza.
+const NET_JUMP := 3.0
+
+
+## Empieza algo que se tiene que ver igual en todas las compus. Los métodos que se pueden pedir están
+## en _net_actions().
+func act(method: StringName, args: Array = []) -> void:
+	if not Net.is_host or _acting or net_id <= 0:
+		callv(method, args)
+		return
+	assert(_net_actions().has(method), "Falta agregar %s a _net_actions()" % method)
+	var seed_value: int = randi()
+	var look: Vector3 = facing
+	var extra: Array = _net_extra()
+	Net.enemies.send_act(self, method, args, seed_value, look, extra)
+	_act_with_seed(method, args, seed_value)
+
+
+func net_repeat(method: StringName, args: Array, seed_value: int, look: Vector3, extra: Array) -> void:
+	if not _net_actions().has(method):
+		return
+	facing = look
+	visual.rotation.y = facing_angle()
+	_set_net_extra(extra)
+	_act_with_seed(method, args, seed_value)
+
+
+func _act_with_seed(method: StringName, args: Array, seed_value: int) -> void:
+	_acting = true
+	seed(seed_value)
+	Combat.rng.seed = seed_value
+	callv(method, args)
+	randomize()
+	Combat.rng.randomize()
+	_acting = false
+
+
+func _net_actions() -> Array[StringName]:
+	return []
+
+
+## Datos propios que la copia necesita antes de cada acción (y al aparecer).
+func _net_extra() -> Array:
+	return []
+
+
+func _set_net_extra(_extra: Array) -> void:
+	pass
+
+
+## Lo que hace falta para armar la copia.
+func net_birth() -> Dictionary:
+	var scene: Node = get_tree().current_scene
+	return {"id": net_id, "type": String(enemy_id),
+			"scene": scene_file_path if scene_file_path != "" else "res://scenes/enemies/%s.tscn" % enemy_id,
+			"parent": String(scene.get_path_to(get_parent())) if scene != null else ".",
+			"position": global_position, "facing": facing, "waiting": waiting, "asleep": asleep,
+			"walking": arrives_walking, "elite": is_elite, "affixes": affixes, "bounty": has_bounty,
+			"drops": drops_gold, "chance": gold_chance, "elite_gold": elite_gold,
+			"damage": damage_multiplier, "max_health": health.max_health, "health": health.current,
+			"shield": health.shield, "extra": _net_extra(), "meta": _net_meta()}
+
+
+## Marcas de los eventos (por ejemplo, cuál es el Cubierto).
+func _net_meta() -> Dictionary:
+	var result: Dictionary = {}
+	for key: StringName in get_meta_list():
+		var value: Variant = get_meta(key)
+		if typeof(value) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_STRING_NAME]:
+			result[key] = value
+	return result
+
+
+## Antes de entrar al árbol.
+func net_prepare(birth: Dictionary) -> void:
+	position = birth["position"]
+	is_elite = birth["elite"]
+	affixes.assign(birth["affixes"])
+	arrives_walking = birth["walking"]
+	waiting = birth["waiting"]
+	asleep = birth["asleep"]
+	facing = birth["facing"]
+	health_multiplier = 1.0
+	damage_multiplier = 1.0
+
+
+## Ya armado: los números del anfitrión.
+func net_finish(birth: Dictionary) -> void:
+	drops_gold = birth["drops"]
+	gold_chance = birth["chance"]
+	elite_gold = birth["elite_gold"]
+	damage_multiplier = birth["damage"]
+	health.max_health = birth["max_health"]
+	health.current = birth["health"]
+	health.changed.emit(health.current, health.max_health)
+	if birth["shield"] > 0.0:
+		health.add_shield(birth["shield"])
+	for key: Variant in birth["meta"]:
+		set_meta(StringName(str(key)), birth["meta"][key])
+	if birth["bounty"] and not has_bounty:
+		set_bounty()
+	if asleep:
+		visual.rotation.z = 0.25
+	_set_net_extra(birth["extra"])
+
+
+## Se fue sin morir (se escapó).
+func net_leave() -> void:
+	queue_free()
+
+
+## La copia: ni piensa ni camina sola.
+func _puppet_process(delta: float) -> void:
+	if health.is_dead:
+		return
+	_age_time += delta
+	Net.enemies.drive(self, delta)
+	if health.is_dead or not combat_tick(delta):
+		return
+	if awake:
+		visual.scale = Vector3.ONE * clampf(visual.scale.x - delta * 0.35, 0.05, 1.0)
+	elif not asleep and not waiting and not is_controlled:
+		_puppet_tick(delta)
+		if affixes.has(&"shadowy"):
+			_drop_puddles(delta)
+	if _bounty_marker != null:
+		_bounty_marker.rotate_y(delta * 2.5)
+	visual.rotation.y = facing_angle()
+	if model != null:
+		model.update(_move_velocity.length(), delta)
+	if not asleep:
+		_update_stun_pose(delta)
+
+
+## Lo que la copia hace en cada cuadro (por ejemplo, atropellar mientras carga).
+func _puppet_tick(_delta: float) -> void:
+	pass
+
+
+func net_place(target: Vector3, look: Vector3, flags: int, delta: float) -> void:
+	_sync_flags(flags)
+	if net_carried:
+		return
+	# El empujón de mi golpe se ve ya; cuando el anfitrión lo devuelve, se descuenta.
+	var now: float = Net.now()
+	if knockback_velocity.length_squared() > 0.05:
+		var step: Vector3 = Vector3(knockback_velocity.x, 0.0, knockback_velocity.z) * delta
+		_net_steps.append([now, step])
+		_net_offset += step
+	var lag: float = Net.enemies.lag()
+	while not _net_steps.is_empty() and now - _net_steps[0][0] > lag:
+		_net_offset -= _net_steps.pop_front()[1]
+	if _net_steps.is_empty():
+		_net_offset = Vector3.ZERO
+	var place: Vector3 = target + _net_offset
+	var moved: Vector3 = place - global_position
+	if moved.length() > NET_JUMP:
+		global_position = place
+		reset_physics_interpolation()
+	else:
+		_move_velocity = _move_velocity.lerp(Vector3(moved.x, 0.0, moved.z) / maxf(delta, 0.001), 0.3)
+		global_position = place
+	velocity = _move_velocity
+	facing = look
+
+
+func _sync_flags(flags: int) -> void:
+	if waiting and not flags & NetEnemies.FLAG_WAITING:
+		alert()
+	if asleep and not flags & NetEnemies.FLAG_ASLEEP:
+		wake_up()
+	if not awake and flags & NetEnemies.FLAG_AWAKE:
+		wake_and_flee()
+	is_controlled = net_carried or flags & NetEnemies.FLAG_CONTROLLED != 0
+
+
+func _share_hit(info: DamageInfo, amount: float) -> void:
+	if Net.is_client:
+		if not info.from_net:
+			Net.enemies.send_hit(self, info, amount)
+	elif net_id > 0:
+		Net.enemies.show_hit(self, info)
+
+
+func _get_stunned(seconds: float) -> void:
+	if Net.is_client:
+		status.predict(StatusEffects.STUN, seconds)
+	else:
+		super._get_stunned(seconds)
+
+
+## Le pegó otro jugador en su compu: acá se ven el destello, el número y las chispas.
+func net_show_hit(info: DamageInfo) -> void:
+	flash()
+	if info.is_strong():
+		freeze(info.hitstop)
+	hit_taken.emit(info)
+	Events.hit_landed.emit(info, self)

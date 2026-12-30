@@ -17,6 +17,10 @@ const LANE_MARGIN := 0.8
 ## Más chicos que los de pelea: van en fila y no se tienen que encimar.
 const STAMPEDE_GRONK_SIZE := 0.72
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"run_lane", &"_win", &"_lose"]
+const NET_REACH := 50.0
+
 var _config: StageRoomsConfig
 var _rng: RandomNumberGenerator
 var _time: float = 0.0
@@ -57,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	var left: float = _config.stampede_duration - _time
 	_label.text = "¡Aguanten la estampida! %d s" % ceili(maxf(left, 0.0))
 	if left <= 0.0:
-		_win()
+		Net.room.order(self, &"_win")
 		return
 	_next_herd -= delta
 	if _next_herd <= 0.0:
@@ -72,6 +76,8 @@ func _physics_process(delta: float) -> void:
 ## justo por donde está un jugador; si no, por cualquier lado (esquinas incluidas).
 ## Sin aviso: arranca afuera de la sala y entra corriendo.
 func _launch_herd(any_direction: bool = true) -> void:
+	if Net.is_client:
+		return  # los carriles los elige el anfitrión
 	var vertical: bool = any_direction and _rng.randf() < 0.5
 	var reverse: bool = _rng.randf() < 0.5
 	var aimed: Node3D = _random_player() if _rng.randf() < _config.stampede_aim_chance else null
@@ -91,6 +97,10 @@ func _launch_herd(any_direction: bool = true) -> void:
 		var temp: Vector3 = from
 		from = to
 		to = temp
+	Net.room.order(self, &"run_lane", [from, to])
+
+
+func run_lane(from: Vector3, to: Vector3) -> void:
 	var direction: Vector3 = (to - from).normalized()
 	# Aviso a lo largo de todo el carril: se ve desde cualquier lado de la sala.
 	var warning := Telegraph.new()
@@ -181,6 +191,11 @@ func _build_gronks(direction: Vector3) -> Array:
 
 
 func _on_player_downed(_player: Node3D) -> void:
+	if not _finished:
+		Net.room.order(self, &"_lose")
+
+
+func _lose() -> void:
 	if _finished:
 		return
 	_finished = true
@@ -191,6 +206,8 @@ func _on_player_downed(_player: Node3D) -> void:
 
 
 func _win() -> void:
+	if _finished:
+		return
 	_finished = true
 	_label.text = "¡Aguantaron la estampida!"
 	_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))

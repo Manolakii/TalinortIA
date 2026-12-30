@@ -60,10 +60,33 @@ func _handle_input() -> void:
 	var input: PlayerInput = player.slot.input
 	if player.has_buffered(PlayerInput.Action.ABILITY) and turret_cooldown.is_ready() and can_start_skill():
 		player.consume_buffered(PlayerInput.Action.ABILITY)
-		player.end_action()
-		_deploy_turret()
+		act(&"skill", [&"_deploy_turret"])
 	elif input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-		_fire()
+		act(&"_fire")
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_deploy_turret", &"_fire", &"break_turret"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	return [float(streak)]
+
+
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if not values.is_empty():
+		streak = int(values[0])
+
+
+## Rompieron la torreta que está en `at` (lo decide la compu de Pipo).
+func break_turret(at: Vector3) -> void:
+	var broken: PipoTurret = null
+	for turret: PipoTurret in turrets:
+		if is_instance_valid(turret) and (broken == null \
+				or turret.global_position.distance_to(at) < broken.global_position.distance_to(at)):
+			broken = turret
+	if broken != null:
+		broken.break_down()
 
 
 # --- Bláster y Racha de Cuartel ---
@@ -277,17 +300,21 @@ func _use_ultimate() -> bool:
 	say("¡Fuego de la nave insignia!", Color(0.85, 1.0, 0.75), 1.3)
 	player.play_model_action(&"Order", 0.8)
 	# Con un timer (no con schedule): la esquiva no cancela el bombardeo.
+	var luck: int = randi()
 	var timer: SceneTreeTimer = player.get_tree().create_timer(kd.bomb_delay, false)
 	timer.timeout.connect(func() -> void:
 		if is_instance_valid(marker):
 			marker.queue_free()
-		_bombard(center))
+		_bombard(center, luck))
 	return true
 
 
-func _bombard(center: Vector3) -> void:
+## `luck`: la tirada de azar (online, la misma en todas las compus).
+func _bombard(center: Vector3, luck: int = randi()) -> void:
 	if not is_instance_valid(player):
 		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = luck
 	var spots: Array[Vector3] = []
 	var impacts: int = kd.bomb_impacts + int(upgrade_value(&"pipo_bombardeo_mas"))
 	# Acelerador Espiritual (reliquia): cada tiro cubre toda la zona (mismos tiros y daño).
@@ -297,11 +324,11 @@ func _bombard(center: Vector3) -> void:
 			big.timeout.connect(_impact.bind(center, bomb_radius()))
 		return
 	for i: int in impacts - 1:
-		var angle: float = randf() * TAU
-		var radius: float = sqrt(randf()) * bomb_radius() * 0.85
+		var angle: float = rng.randf() * TAU
+		var radius: float = sqrt(rng.randf()) * bomb_radius() * 0.85
 		spots.append(center + Vector3(cos(angle) * radius, 0, sin(angle) * radius))
 	# La nave sigue medio rota: uno cae en cualquier lado.
-	spots.append(Vector3(randf_range(-20, 20), 0, randf_range(-13, 13)))
+	spots.append(Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-13, 13)))
 	for i: int in spots.size():
 		var timer: SceneTreeTimer = player.get_tree().create_timer(i * 0.12, false)
 		timer.timeout.connect(_impact.bind(spots[i]))
@@ -320,7 +347,7 @@ func _impact(at: Vector3, radius: float = -1.0) -> void:
 	Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, at, area))
 	beam_fx(at + Vector3.UP * 14.0, Vector3.DOWN, 14.0, maxf(0.5, area * 0.5), player.slot.color, true)
 	burst_fx(at, area, player.slot.color, true)
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.35)
+	shake_camera(Balance.combat.shake_heavy * 0.35)
 	Sound.play("explosion", -5.0)
 
 

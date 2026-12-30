@@ -10,6 +10,8 @@ signal changed(current: float, maximum: float)
 signal shield_changed(amount: float, maximum: float)
 signal shield_broken
 
+## Copia de un jugador de otra compu (online): su vida llega de allá, acá no cambia.
+var puppet: bool = false
 var max_health: float = 100.0
 var current: float = 100.0
 ## 0.7 = recibe 30% menos de daño.
@@ -56,7 +58,7 @@ func is_invulnerable() -> bool:
 
 ## Descuenta vida. Devuelve el daño real aplicado.
 func apply_damage(info: DamageInfo) -> float:
-	if is_dead:
+	if is_dead or puppet:
 		return 0.0
 	var final_amount: float = maxf(info.amount * damage_taken_multiplier, 0.0)
 	if shield > 0.0:
@@ -85,7 +87,7 @@ func apply_damage(info: DamageInfo) -> float:
 
 
 func heal(amount: float) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead or amount <= 0.0 or puppet:
 		return
 	current = minf(current + amount, max_health)
 	healed.emit(amount)
@@ -94,6 +96,8 @@ func heal(amount: float) -> void:
 
 ## `duration`: si es mayor que 0, el escudo dura ese tiempo (cada vez que se suma, se renueva).
 func add_shield(amount: float, duration: float = 0.0) -> void:
+	if puppet:
+		return
 	if duration > 0.0:
 		_shield_time_left = duration
 	if amount <= shield:
@@ -105,12 +109,14 @@ func add_shield(amount: float, duration: float = 0.0) -> void:
 
 ## Escudo que se va gastando solo a lo largo de `seconds` (Revoleo blindado de Tali).
 func add_decaying_shield(amount: float, seconds: float) -> void:
+	if puppet:
+		return
 	add_shield(amount)
 	_shield_decay = amount / maxf(seconds, 0.1)
 
 
 func clear_shield() -> void:
-	if shield <= 0.0:
+	if shield <= 0.0 or puppet:
 		return
 	shield = 0.0
 	_shield_time_left = 0.0
@@ -122,6 +128,8 @@ func shield_ratio() -> float:
 
 
 func restore_full() -> void:
+	if puppet:
+		return
 	is_dead = false
 	current = max_health
 	changed.emit(current, max_health)

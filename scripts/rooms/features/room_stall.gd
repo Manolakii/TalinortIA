@@ -15,6 +15,10 @@ var _visual: Node3D
 var _hurtbox: Hurtbox
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"take_blow"]
+
+
 func _ready() -> void:
 	add_to_group(RoomNav.GROUP)
 	add_to_group(&"breakables")
@@ -74,6 +78,14 @@ func is_targetable() -> bool:
 func receive_hit(info: DamageInfo) -> bool:
 	if _broken or info.attacker_team != DamageInfo.Team.PLAYERS:
 		return false
+	if Net.room.hit_counts(self, info, &"take_blow"):
+		take_blow()
+	return true
+
+
+func take_blow() -> void:
+	if _broken:
+		return
 	_hits += 1
 	Sound.play("hit_2", -6.0)
 	Fx.ring_burst(get_parent(), global_position + Vector3.UP * 0.6, 1.2, Color(0.6, 0.45, 0.3), 0.2)
@@ -82,7 +94,6 @@ func receive_hit(info: DamageInfo) -> bool:
 	shake.tween_property(_visual, "position", Vector3.ZERO, 0.12)
 	if _hits >= hits_needed:
 		smash()
-	return true
 
 
 func smash() -> void:

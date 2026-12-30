@@ -103,15 +103,15 @@ func _brazier_with(event: BrazierEvent, symbol: int) -> int:
 func test_braziers_in_order_win() -> void:
 	var event := _braziers()
 	for symbol: int in event._order:
-		event._on_hit(_player, _brazier_with(event, symbol))
+		event.hit_brazier(_brazier_with(event, symbol))
 	assert_eq(_results, [[true, false]])
 
 
 func test_wrong_brazier_relights_all_and_spawns_blind_ones() -> void:
 	var event := _braziers()
-	event._on_hit(_player, _brazier_with(event, event._order[0]))
+	event.hit_brazier(_brazier_with(event, event._order[0]))
 	var before: int = get_tree().get_nodes_in_group(&"enemies").size()
-	event._on_hit(_player, _brazier_with(event, event._order[2]))
+	event.hit_brazier(_brazier_with(event, event._order[2]))
 	assert_eq(event._step, 0, "Vuelve a empezar")
 	for flame: Node3D in event._flames:
 		assert_true(flame.visible, "Se prenden todos")
@@ -122,7 +122,7 @@ func test_wrong_brazier_relights_all_and_spawns_blind_ones() -> void:
 func test_too_many_brazier_mistakes_lose() -> void:
 	var event := _braziers()
 	for i: int in _config.brazier_mistakes:
-		event._on_hit(_player, _brazier_with(event, event._order[1]))
+		event.hit_brazier(_brazier_with(event, event._order[1]))
 	assert_eq(_results, [[false, false]])
 
 

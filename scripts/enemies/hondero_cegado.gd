@@ -40,7 +40,7 @@ func _think(delta: float) -> void:
 		turn_towards(flat_direction_to(_target.global_position), delta)
 		if _winding >= windup_time():
 			_winding = -1.0
-			_throw()
+			_aim_throw()
 		return
 	_strafe_time -= delta
 	if _strafe_time <= 0.0:
@@ -51,11 +51,19 @@ func _think(delta: float) -> void:
 	if _cooldown <= 0.0 and flat_distance_to(_target.global_position) <= data.attack_range:
 		_cooldown = attack_interval_time()
 		_winding = 0.0
-		var tween: Tween = create_tween()
-		tween.tween_property(_sling, "rotation:y", TAU * 2.0, windup_time()).as_relative()
+		act(&"_spin_sling")
 
 
-func _throw() -> void:
+func _net_actions() -> Array[StringName]:
+	return [&"_spin_sling", &"_throw"]
+
+
+func _spin_sling() -> void:
+	var tween: Tween = create_tween()
+	tween.tween_property(_sling, "rotation:y", TAU * 2.0, windup_time()).as_relative()
+
+
+func _aim_throw() -> void:
 	if not is_instance_valid(_target):
 		return
 	# Apunta un poco adelante de donde va el objetivo.
@@ -63,6 +71,10 @@ func _throw() -> void:
 	var mover := _target as CharacterBody3D
 	if mover != null:
 		landing += Vector3(mover.velocity.x, 0.0, mover.velocity.z) * data.flight_time * 0.4
+	act(&"_throw", [landing])
+
+
+func _throw(landing: Vector3) -> void:
 	var stone := LobbedStone.new()
 	get_parent().add_child(stone)
 	var info: DamageInfo = make_attack()

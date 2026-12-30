@@ -38,13 +38,12 @@ func _think(delta: float) -> void:
 	time_left -= delta
 	_update_label()
 	if time_left <= 0.0:
-		_escape()
+		act(&"_escape")
 		return
 	_taunt_timer -= delta
 	if _taunt_timer <= 0.0:
 		_taunt_timer = randf_range(3.5, 5.5)
-		Events.floating_text_requested.emit(global_position + Vector3.UP * 3.0, TAUNTS.pick_random(),
-				Color(0.85, 0.8, 0.95))
+		act(&"_taunt")
 	if status.has(StatusEffects.STUN):
 		stop(delta)
 		return
@@ -65,6 +64,29 @@ func _think(delta: float) -> void:
 	if absf(global_position.x) > 19.0 or absf(global_position.z) > 11.0:
 		away = (away + to_center.normalized() * 1.5).normalized()
 	steer(away.normalized(), data.move_speed, delta)
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_escape", &"_taunt"]
+
+
+func _net_extra() -> Array:
+	return [time_left, bag_gold]
+
+
+func _set_net_extra(extra: Array) -> void:
+	time_left = extra[0]
+	bag_gold = extra[1]
+
+
+func _puppet_tick(delta: float) -> void:
+	time_left -= delta
+	_update_label()
+
+
+func _taunt() -> void:
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 3.0, TAUNTS.pick_random(),
+			Color(0.85, 0.8, 0.95))
 
 
 ## Suelta la bolsa: oro para cada jugador.

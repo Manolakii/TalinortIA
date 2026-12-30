@@ -16,7 +16,7 @@ static func amount_for(table: Array, stage: int) -> int:
 static func drop_for_all(parent: Node, origin: Vector3, table: Array, chance: float = 1.0) -> void:
 	for node: Node in parent.get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.is_out():
+		if player == null or player.is_out() or player.is_remote():
 			continue
 		if chance < 1.0 and RunState.rng.randf() >= chance:
 			continue
@@ -25,7 +25,8 @@ static func drop_for_all(parent: Node, origin: Vector3, table: Array, chance: fl
 
 ## Suelta `amount` de oro (con el multiplicador del jugador) en monedas suyas.
 static func drop(parent: Node, origin: Vector3, player: PlayerCharacter, amount: int) -> void:
-	if RunState.no_gold:
+	# Online, las monedas de cada uno caen en su compu.
+	if RunState.no_gold or player.is_remote():
 		return
 	var total: int = roundi(amount * player.modifiers.gold_multiplier())
 	if total <= 0:

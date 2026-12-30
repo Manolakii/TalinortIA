@@ -22,6 +22,7 @@ Balance="*res://scripts/autoload/balance.gd"
 GameSettings="*res://scripts/autoload/game_settings.gd"
 PlayerManager="*res://scripts/autoload/player_manager.gd"
 RunState="*res://scripts/autoload/run_state.gd"
+Net="*res://scripts/net/net.gd"
 
 [display]
 

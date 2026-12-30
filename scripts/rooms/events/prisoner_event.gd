@@ -19,6 +19,10 @@ const ENTRY := Vector3(0, 0, 11.0)
 const ROCK_CLEARANCE := 3.5
 const ENTRY_CLEARANCE := 7.0
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"_all_free", &"_out_of_time", &"finish_combat"]
+const NET_REACH := 50.0
+
 var _cages: Array[PrisonerCage] = []
 var _saved: int = 0
 var _chest_spot: Vector3
@@ -124,6 +128,17 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(cage) and not cage.is_free and not cage.is_lost:
 			left += 1
 	if left == 0:
+		Net.room.order(self, &"_all_free")
+		return
+	_timer_label.text = "Presos: %d · ¡Quedan %d s!" % [left, ceili(maxf(_time_left, 0.0))]
+	_timer_label.add_theme_color_override("font_color",
+			Color(1.0, 0.45, 0.3) if _time_left < 10.0 else Color.WHITE)
+	if _time_left <= 0.0:
+		Net.room.order(self, &"_out_of_time", [left])
+
+
+func _all_free() -> void:
+	if not _timer_over:
 		_timer_over = true
 		if defense_time > 0.0:
 			_defending = true
@@ -136,11 +151,10 @@ func _physics_process(delta: float) -> void:
 		_timer_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
 		_hide_timer_later()
 		ended.emit()
-		return
-	_timer_label.text = "Presos: %d · ¡Quedan %d s!" % [left, ceili(maxf(_time_left, 0.0))]
-	_timer_label.add_theme_color_override("font_color",
-			Color(1.0, 0.45, 0.3) if _time_left < 10.0 else Color.WHITE)
-	if _time_left <= 0.0:
+
+
+func _out_of_time(left: int) -> void:
+	if not _timer_over:
 		_timer_over = true
 		_lose_remaining()
 		_timer_label.text = "Se acabó el tiempo: se llevaron a %d" % left

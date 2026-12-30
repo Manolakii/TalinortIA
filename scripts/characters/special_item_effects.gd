@@ -78,6 +78,9 @@ func _physics_process(delta: float) -> void:
 		player.get_parent().add_child(mud)
 		mud.global_position = Vector3(player.global_position.x, 0.0, player.global_position.z)
 	_was_dodging = dodging
+	# Lo demás de la copia lo decide su compu.
+	if player.is_remote():
+		return
 	# Núcleo Uwey y Hoz brillante Gucci: miran las habilidades usadas (una carga que se gastó).
 	if has(&"nucleo_uwey") or has(&"hoz_gucci"):
 		_watch_abilities()
@@ -124,7 +127,7 @@ func abilities_can_crit() -> bool:
 
 
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
-	if player == null or info.attacker != player or not is_instance_valid(target) or target == player:
+	if player == null or player.is_remote() or info.attacker != player or not is_instance_valid(target) or target == player:
 		return
 	var victim := target as Combatant
 	if victim == null or victim.team == DamageInfo.Team.PLAYERS:
@@ -144,7 +147,8 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 	if basic and has(&"venenoso"):
 		_add_poison(victim)
 	if basic and has(&"piedra_suerte") and randf() < 0.08:
-		victim.status.apply(StatusEffects.STUN, 0.5)
+		if victim is Enemy:
+			(victim as Enemy).impose(StatusEffects.STUN, 0.5, player)
 		Events.floating_text_requested.emit(victim.global_position + Vector3.UP * 2.4, "¡Piedrazo de suerte!",
 				Color(0.75, 0.9, 1.0))
 	if basic and has(&"statik") and statik >= 100.0:
@@ -249,7 +253,7 @@ func _on_ultimate_used(user: Node3D) -> void:
 
 ## Mate de Birig Bamba: al terminar cada sala, te curás 15% de la vida.
 func _on_room_finished() -> void:
-	if player == null or not is_instance_valid(player) or not has(&"mate_birig") or player.health.is_dead:
+	if player == null or not is_instance_valid(player) or player.is_remote() or not has(&"mate_birig") or player.health.is_dead:
 		return
 	player.health.heal(player.health.max_health * 0.15)
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6, "¡Un matecito!",
@@ -285,6 +289,8 @@ func start_room() -> void:
 
 ## Escama de Gronk: un golpe cuerpo a cuerpo le devuelve 20 al que pegó.
 func _on_hit_taken(info: DamageInfo) -> void:
+	if player.is_remote():
+		return
 	_check_cape()
 	_check_camo()
 	if not has(&"escama_gronk") or not info.is_melee or info.has_tag(&"reflect"):

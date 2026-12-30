@@ -77,6 +77,8 @@ func choose(index: int) -> void:
 	match row["kind"]:
 		&"mimic":
 			RunState.mimic[player.slot.index] = String(row["id"])
+			if Net.online:
+				Net.players.share_loadout("mimic", String(row["id"]))
 			Events.loadout_changed.emit(player.slot.index)
 			Sound.play("ui_confirm", 0.0, 0.0)
 			_say("¡Listo! Ahora tenés dos. Bueno, uno y medio. Bueno, dos.")

@@ -106,7 +106,7 @@ func stacks(effect: StringName) -> int:
 
 
 func _physics_process(delta: float) -> void:
-	if player == null or player.health.is_dead:
+	if player == null or player.health.is_dead or player.is_remote():
 		return
 	# Pluma de pájaro: al empezar una esquiva, el próximo golpe común pega más.
 	var dodging: bool = player.is_dodging()
@@ -150,7 +150,7 @@ func damage_bonus_against(enemy: Combatant) -> float:
 
 
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
-	if player == null or info.attacker != player or not is_instance_valid(target) or target == player:
+	if player == null or player.is_remote() or info.attacker != player or not is_instance_valid(target) or target == player:
 		return
 	var victim := target as Combatant
 	if victim == null or victim.team == DamageInfo.Team.PLAYERS:

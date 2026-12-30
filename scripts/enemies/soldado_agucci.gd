@@ -45,13 +45,13 @@ func _think(delta: float) -> void:
 				turn_towards(direction, delta)
 				stop(delta)
 				if facing.angle_to(direction) < deg_to_rad(20.0):
-					_start_windup()
+					act(&"_start_windup")
 			else:
 				steer(approach_direction(target), data.move_speed * speed_multiplier(), delta)
 		Mode.WINDUP:
 			stop(delta)
 			if _time >= _current_windup():
-				_start_dash()
+				act(&"_start_dash")
 		Mode.DASH:
 			var previous: Vector3 = global_position
 			move_with_knockback(_dash_direction * data.dash_distance / DASH_TIME)
@@ -69,11 +69,34 @@ func _think(delta: float) -> void:
 					var target: Node3D = nearest_target()
 					if target != null:
 						facing = flat_direction_to(target.global_position)
-					_start_windup()
+					act(&"_start_windup")
 				else:
 					_follow_up = false
 					choose_reposition()
 					_set_mode(Mode.APPROACH)
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_start_windup", &"_start_dash"]
+
+
+func _net_extra() -> Array:
+	return [_follow_up]
+
+
+func _set_net_extra(extra: Array) -> void:
+	_follow_up = extra[0]
+
+
+## La copia (online): el corte lastima a mi personaje por donde lo veo pasar.
+func _puppet_tick(delta: float) -> void:
+	if mode != Mode.DASH:
+		return
+	_time += delta
+	_hit_along(_dash_from, global_position)
+	_dash_from = global_position
+	if _time >= DASH_TIME + 0.05:
+		_set_mode(Mode.RECOVER)
 
 
 func _start_windup() -> void:

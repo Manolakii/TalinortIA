@@ -31,7 +31,7 @@ func _think(delta: float) -> void:
 			stop(delta)
 			_spit_time += delta
 			if _spit_time >= SPIT_WINDUP * Scaling.current_windup():
-				_spit()
+				act(&"_spit")
 			return
 	_spit_cooldown -= delta
 	super._think(delta)
@@ -43,16 +43,20 @@ func _chase(delta: float) -> void:
 	if target != null and _spit_cooldown <= 0.0:
 		var distance: float = flat_distance_to(target.global_position)
 		if distance > data.attack_range + 1.5 and distance <= data.projectile_range:
-			_start_spit(target)
+			facing = flat_direction_to(target.global_position)
+			act(&"_start_spit")
 			return
 	super._chase(delta)
 
 
-func _start_spit(target: Node3D) -> void:
+func _net_actions() -> Array[StringName]:
+	return super._net_actions() + ([&"_start_spit", &"_spit"] as Array[StringName])
+
+
+func _start_spit() -> void:
 	_spit_time = 0.0
 	_spit_cooldown = attack_interval_time()
-	_spit_direction = flat_direction_to(target.global_position)
-	facing = _spit_direction
+	_spit_direction = facing
 	telegraph.rotation.y = atan2(-facing.x, -facing.z)
 	telegraph.show_sector(data.projectile_range * 0.6, data.spread_deg + 12.0, SPIT_WINDUP * Scaling.current_windup())
 	# Abre la boca grande antes de escupir.

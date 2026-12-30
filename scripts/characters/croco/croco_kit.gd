@@ -108,11 +108,27 @@ func _handle_input() -> void:
 	if player.has_buffered(PlayerInput.Action.ABILITY) and contract_cooldown.is_ready() \
 			and can_start_skill():
 		player.consume_buffered(PlayerInput.Action.ABILITY)
-		cancel_scheduled()
-		player.end_action()
-		_start_charge()
+		act(&"skill", [&"_start_charge"])
 	elif input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-		_fire()
+		act(&"_fire", [mode])
+
+
+func _start_skill() -> void:
+	cancel_scheduled()
+	player.end_action()
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_start_charge", &"_fire", &"_fire_contract", &"_cut_rail"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	return [float(mode)]
+
+
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if not values.is_empty():
+		mode = clampi(int(values[0]), 0, MODE_NAMES.size() - 1) as Mode
 
 
 func move_speed_multiplier() -> float:
@@ -162,6 +178,8 @@ func mode_with_hysteresis(distance: float) -> Mode:
 ## Opción A: mientras dispara, el arma queda trabada. Se destraba si suelta el disparo un
 ## instante o si muere el enemigo con el que la trabó.
 func _update_lock(delta: float) -> void:
+	if not is_real():
+		return
 	if player.slot.input.is_held(PlayerInput.Action.ATTACK):
 		_since_trigger = 0.0
 	else:
@@ -176,6 +194,8 @@ func _update_lock(delta: float) -> void:
 
 
 func _update_mode() -> void:
+	if not is_real():
+		return
 	_aimed = aimed_enemy()
 	if locked and _overheat <= 0.0:
 		return
@@ -193,7 +213,9 @@ func _update_mode() -> void:
 			say(MODE_NAMES[mode], Color(0.85, 0.9, 1.0), 0.75)
 
 
-func _fire() -> void:
+func _fire(with: int = -1) -> void:
+	if with >= 0:
+		mode = with as Mode
 	if not locked:
 		locked = true
 		_lock_target = _aimed
@@ -269,11 +291,17 @@ func _update_charge(delta: float) -> void:
 	Fx.place_beam(_aim_line, from, player.aim_direction, kd.contract_length)
 	var ratio: float = clampf(_charge / _full_charge(), 0.0, 1.0)
 	(_aim_line.material_override as StandardMaterial3D).albedo_color.a = 0.15 + 0.5 * ratio
-	if not player.slot.input.is_held(PlayerInput.Action.ABILITY) or _charge >= kd.contract_max_hold:
-		_fire_contract()
+	if not is_real():
+		# La copia espera el aviso (por si se perdió, tiene un límite).
+		if _charge > kd.contract_max_hold + 1.0:
+			_cancel_charge()
+	elif not player.slot.input.is_held(PlayerInput.Action.ABILITY) or _charge >= kd.contract_max_hold:
+		act(&"_fire_contract", [_charge])
 
 
-func _fire_contract() -> void:
+func _fire_contract(charged: float = -1.0) -> void:
+	if charged >= 0.0:
+		_charge = charged
 	Sound.play("snipe", -2.0, 0.0)
 	_charging = false
 	_aim_line.visible = false
@@ -298,7 +326,7 @@ func _fire_contract() -> void:
 		for hurtbox: Hurtbox in targets:
 			var enemy := hurtbox.receiver as Enemy
 			if enemy != null and not enemy.health.is_dead:
-				enemy.make_vulnerable(upgrade_value(&"croco_contrato_rapido"), REINFORCED_TIME)
+				enemy.make_vulnerable(upgrade_value(&"croco_contrato_rapido"), REINFORCED_TIME, player)
 	beam_fx(from, player.aim_direction, kd.contract_length, kd.contract_width, player.slot.color, true)
 	player.start_action(0.2, 0.3)
 	var killed: bool = false
@@ -378,7 +406,7 @@ func _use_ultimate() -> bool:
 	_rail_beam.paint(data.effect_style, player.slot.color, effects.brightness() if effects != null else 1.0)
 	_rail_beam.visible = true
 	say("¡Esto lo cobro doble!", Color.WHITE, 1.2)
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
+	shake_camera(Balance.combat.shake_heavy * 0.5)
 	return true
 
 
@@ -432,12 +460,16 @@ func _handle_ultimate() -> void:
 	if _rail_time > 0.0 and RunState.has_special(player.slot.index, &"acelerador_espiritual") \
 			and player.has_buffered(PlayerInput.Action.ULTIMATE):
 		player.consume_buffered(PlayerInput.Action.ULTIMATE)
-		var left: float = _rail_time / _rail_duration()
-		_end_rail()
-		ult_charge = clampf(100.0 * left, 0.0, 100.0)
-		say("¡Corto acá!", Color(0.85, 0.9, 1.0))
+		act(&"_cut_rail")
 		return
 	super._handle_ultimate()
+
+
+func _cut_rail() -> void:
+	var left: float = _rail_time / _rail_duration()
+	_end_rail()
+	ult_charge = clampf(100.0 * left, 0.0, 100.0)
+	say("¡Corto acá!", Color(0.85, 0.9, 1.0))
 
 
 ## Acelerador Espiritual: cada enemigo que muere con el Riel le cura 2.
@@ -491,7 +523,7 @@ func _unstable_blast() -> void:
 		for radius: float in BLAST_RADII:
 			burst_fx(center, radius, player.slot.color, true)
 		Sound.play("explosion", -2.0)
-		Events.camera_shake_requested.emit(Balance.combat.shake_heavy))
+		shake_camera(Balance.combat.shake_heavy))
 
 
 ## Al caer: se corta la carga del Contrato (sin disparar) y el Riel.
@@ -543,6 +575,10 @@ func _build_range_visuals() -> void:
 
 func _update_range_visuals(delta: float) -> void:
 	if _rings == null:
+		return
+	# Los aros y la marca son para quien lo maneja.
+	if not is_real():
+		_rings.visible = false
 		return
 	# Los aros se ven cuando hay a quién apuntar o mientras dispara; si no, se apagan.
 	var wanted: float = 1.0 if kd.show_range_rings and _rail_time <= 0.0 \

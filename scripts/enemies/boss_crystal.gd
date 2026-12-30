@@ -20,6 +20,10 @@ var _beam: MeshInstance3D
 var linked: Node3D
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"take_blow"]
+
+
 func setup(hp: float) -> void:
 	max_health = hp
 	health = hp
@@ -112,8 +116,16 @@ func receive_hit(info: DamageInfo) -> bool:
 	if _broken or info.attacker_team != DamageInfo.Team.PLAYERS:
 		return false
 	info.final_amount = info.amount
-	health = maxf(health - info.amount, 0.0)
-	Events.hit_landed.emit(info, self)
+	if Net.room.hit_counts(self, info, &"take_blow", [info.amount]):
+		Events.hit_landed.emit(info, self)
+		take_blow(info.amount)
+	return true
+
+
+func take_blow(amount: float) -> void:
+	if _broken:
+		return
+	health = maxf(health - amount, 0.0)
 	var shake: Tween = create_tween()
 	shake.tween_property(_visual, "position:x", 0.12, 0.04)
 	shake.tween_property(_visual, "position:x", -0.12, 0.04)
@@ -121,7 +133,6 @@ func receive_hit(info: DamageInfo) -> bool:
 	_update_label()
 	if health <= 0.0:
 		smash()
-	return true
 
 
 func smash() -> void:

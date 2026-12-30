@@ -137,7 +137,8 @@ func _physics_process(delta: float) -> void:
 	var near: PlayerCharacter = _nearest_player()
 	_prompt.visible = near != null
 	if near != null and near.slot.input.just_pressed(PlayerInput.Action.INTERACT):
-		_used = true
+		# Online la puerta sigue viva: si el anfitrión ya eligió otra, esta no se gastó.
+		_used = not Net.online
 		_prompt.visible = false
 		Sound.play("door", 0.0, 0.0)
 		chosen.emit(self)
@@ -147,7 +148,7 @@ func _nearest_player() -> PlayerCharacter:
 	var front: Vector3 = global_position + Vector3(0, 0, 1.0)
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead or player.menu_locked:
+		if player == null or player.is_remote() or player.health.is_dead or player.menu_locked:
 			continue
 		var offset: Vector3 = player.global_position - front
 		if Vector2(offset.x, offset.z).length() <= USE_RADIUS:

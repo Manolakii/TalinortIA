@@ -27,6 +27,11 @@ var push_radius: float = 6.0
 ## Menos de 1: los enemigos la prefieren antes que a los jugadores a la misma distancia.
 var priority: float = 1.0
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"net_vitals", &"_arrive"]
+const NET_REACH := 50.0
+
+var _tell_timer: float = 0.4
 var _progress: float = 0.0
 var _talk_timer: float = 2.0
 var _stopped_time: float = 0.0
@@ -63,6 +68,28 @@ func setup(from: Vector3, to: Vector3, max_health: float, move_speed: float,
 	add_to_group(&"enemy_targets")
 	add_to_group(&"escort_carts")
 	health.died.connect(func(_info: DamageInfo) -> void: _break())
+	health.changed.connect(func(_current: float, _maximum: float) -> void: _update_bar())
+	health.damaged.connect(func(_info: DamageInfo) -> void: _tell_vitals())
+
+
+func _tell_vitals() -> void:
+	Net.room.order(self, &"net_vitals", [health.current, _progress])
+
+
+## Online: la vida que dice el anfitrión.
+func net_vitals(current: float, progress_done: float) -> void:
+	if not Net.is_client or health.is_dead:
+		return
+	_progress = maxf(_progress, minf(progress_done, 0.995))
+	if current <= 0.0:
+		var info := DamageInfo.new()
+		info.amount = 999999.0
+		health.apply_damage(info)
+	elif not is_equal_approx(current, health.current):
+		if current < health.current:
+			flash()
+		health.current = current
+		health.changed.emit(current, health.max_health)
 
 
 func can_be_targeted_by_enemies() -> bool:
@@ -91,6 +118,10 @@ func _physics_process(delta: float) -> void:
 		return
 	_hit_talk_cooldown -= delta
 	_talk_timer -= delta
+	_tell_timer -= delta
+	if _tell_timer <= 0.0:
+		_tell_timer = 0.4
+		_tell_vitals()
 	var pushing: bool = _someone_near()
 	if pushing:
 		_stopped_time = 0.0
@@ -102,12 +133,10 @@ func _physics_process(delta: float) -> void:
 		if moved.length_squared() > 0.000001:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-moved.x, -moved.z), minf(delta * 4.0, 1.0))
 		_roll(moved.length())
+		if Net.is_client:
+			_progress = minf(_progress, 0.995)  # la llegada la avisa el anfitrión
 		if _progress >= 1.0:
-			_done = true
-			_say(Dialogue.line("carreta_llega"), 3.0)
-			for passenger: EscortPassenger in _passengers:
-				passenger.celebrate()
-			arrived.emit()
+			Net.room.order(self, &"_arrive")
 			return
 	else:
 		_stopped_time += delta
@@ -117,6 +146,16 @@ func _physics_process(delta: float) -> void:
 	if _talk_timer <= 0.0:
 		_talk_timer = randf_range(5.0, 8.0)
 		_say(Dialogue.line("carreta"), 2.6)
+
+
+func _arrive() -> void:
+	if _done:
+		return
+	_done = true
+	_say(Dialogue.line("carreta_llega"), 3.0)
+	for passenger: EscortPassenger in _passengers:
+		passenger.celebrate()
+	arrived.emit()
 
 
 ## Las ruedas giran lo que avanzó y la caja se mece un poco, como en un camino de tierra.

@@ -34,6 +34,8 @@ func is_targetable() -> bool:
 func receive_hit(info: DamageInfo) -> bool:
 	if not active or info.attacker_team != DamageInfo.Team.PLAYERS or _cooldown > 0.0:
 		return false
+	if not Net.decides(info.attacker):
+		return true  # el golpe de otro lo cuenta su compu
 	_cooldown = 0.35
 	hit.emit(info.attacker)
 	return true

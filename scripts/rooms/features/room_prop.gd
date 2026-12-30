@@ -38,6 +38,10 @@ var _eye: MeshInstance3D
 var _eye_material: StandardMaterial3D
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"take_blow", &"ring_alarm"]
+
+
 func _ready() -> void:
 	add_to_group(&"room_props")
 	if kind == &"shade":
@@ -102,11 +106,19 @@ func receive_hit(info: DamageInfo) -> bool:
 		return false
 	if kind == &"shade":
 		return false
+	if kind != &"mushroom" and info.attacker_team != DamageInfo.Team.PLAYERS:
+		return false
+	if Net.room.hit_counts(self, info, &"take_blow"):
+		take_blow()
+	return true
+
+
+func take_blow() -> void:
+	if _done:
+		return
 	if kind == &"mushroom":
 		_explode()
-		return true
-	if info.attacker_team != DamageInfo.Team.PLAYERS:
-		return false
+		return
 	_hits += 1
 	Fx.ring_burst(get_parent(), global_position, 1.0, Color(0.5, 0.35, 0.2), 0.2)
 	if _hits >= hits_needed:
@@ -116,7 +128,6 @@ func receive_hit(info: DamageInfo) -> bool:
 		tween.tween_property(self, "rotation:z", 1.4, 0.4).set_ease(Tween.EASE_IN)
 		tween.tween_callback(queue_free)
 		Events.floating_text_requested.emit(global_position + Vector3.UP * 3.5, "¡Vigía caído!", Color(1, 1, 1))
-	return true
 
 
 func _physics_process(delta: float) -> void:
@@ -136,6 +147,11 @@ func _physics_process(delta: float) -> void:
 	_eye_material.emission_energy_multiplier = 0.5 + 3.0 * clampf(_seen / alarm_time, 0.0, 1.0)
 	_eye_material.emission = Color(1.0, 0.3, 0.2) if _seen > 0.0 else EYE_COLOR
 	if _seen >= alarm_time:
+		Net.room.order(self, &"ring_alarm")
+
+
+func ring_alarm() -> void:
+	if not _done:
 		alarms -= 1
 		_seen = 0.0
 		if alarms <= 0:
