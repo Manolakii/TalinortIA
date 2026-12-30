@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 room_name = "Élite"
-waves = Array[String](["talinorteano_cegado:3, soldado_agucci:1:1", "hondero_cegado:2, gronk:1:1"])
+waves = Array[String](["tirador_agucci:2:1, talinorteano_cegado:2", "soldado_agucci:2:1, tirador_agucci:1"])
 wave_delay = 1.5
 spawn_area = Vector2(42, 26)
 min_spawn_distance = 9.0

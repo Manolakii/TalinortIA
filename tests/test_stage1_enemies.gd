@@ -331,6 +331,24 @@ func _chase(enemy: Enemy, frames: int) -> void:
 		enemy.global_position += enemy._navigate(dir) * 0.1
 
 
+## Quedaba invisible para siempre: se iba la sala (otro cruzó la puerta) con alguien cayendo.
+func test_changing_rooms_while_falling_brings_the_player_back() -> void:
+	var zone := RoomZone.new()
+	zone.kind = &"void"
+	zone.radius = 4.0
+	add_child(zone)
+	var life: float = _player.health.current
+	zone._fall_player(_player)
+	await wait_seconds(0.9)
+	assert_false(_player.visual.visible, "Ya cayó")
+	zone.free()
+	assert_true(_player.visual.visible)
+	assert_eq(_player.visual.scale, Vector3.ONE)
+	assert_eq(_player.visual.position.y, 0.0)
+	await wait_seconds(1.5)
+	assert_eq(_player.health.current, life, "La caída no se cobra en la sala nueva")
+
+
 func test_enemy_walks_around_the_pit() -> void:
 	var zone := RoomZone.new()
 	zone.kind = &"void"

@@ -435,7 +435,7 @@ func test_a_gronk_in_the_middle_of_a_corridor_blocks_it() -> void:
 
 func test_survival_room_keeps_sending_enemies_until_time_runs_out() -> void:
 	var director := CombatDirector.new()
-	director.waves = Balance.stage_rooms(0).survival_waves
+	director.waves = Balance.stage_rooms(0).survival_waves[0]
 	director.survival_time = 3.0
 	director.survival_interval = 0.5
 	director.survival_max_alive = 30
@@ -453,7 +453,7 @@ func test_survival_room_keeps_sending_enemies_until_time_runs_out() -> void:
 
 func test_survival_respects_max_alive() -> void:
 	var director := CombatDirector.new()
-	director.waves = Balance.stage_rooms(0).survival_waves
+	director.waves = Balance.stage_rooms(0).survival_waves[0]
 	director.survival_time = 30.0
 	director.survival_interval = 0.1
 	director.survival_max_alive = 5

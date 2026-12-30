@@ -3,14 +3,16 @@ extends CanvasLayer
 ## Teclas y lista de salas de la prueba rápida de variedad (variety_start.gd). Queda por encima de
 ## las escenas mientras se salta de sala en sala y de partida en partida.
 ##   N: pasar a la sala siguiente. Después de la última del 1-3, empieza otra partida.
+##   1, 2, 3: ir a la primera sala de ese escenario.
+##   L: la sala siguiente es de élite. U: es de aguante.
 ##   K: bajar a los enemigos que están en la sala.
 
 const STAGE_SCENE := "res://scenes/run/stage_run.tscn"
 const RUNS_SHOWN := 3
 const REPEATED := "ffb35c"
 
-## Una lista de nombres de salas por partida, la última es la de ahora.
-var runs: Array[Array] = [[]]
+## Por partida (la última es la de ahora): escenario -> nombres de las salas que salieron.
+var runs: Array[Dictionary] = [{}]
 var _label: RichTextLabel
 var _last_template: RoomTemplate
 
@@ -38,7 +40,8 @@ func _process(_delta: float) -> void:
 			or not run.template.hand_made:
 		return
 	_last_template = run.template
-	(runs.back() as Array).append(run.template.template_name)
+	var rooms: Array = runs.back().get_or_add(RunState.scenario, [])
+	rooms.append(run.template.template_name)
 	_label.text = summary()
 
 
@@ -49,6 +52,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	match key.physical_keycode:
 		KEY_N:
 			next_room()
+		KEY_1, KEY_2, KEY_3:
+			go_to_scenario(key.physical_keycode - KEY_1)
+		KEY_L:
+			next_room(RoomKind.Type.ELITE)
+		KEY_U:
+			next_room(RoomKind.Type.SURVIVAL)
 		KEY_K:
 			for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 				var info := DamageInfo.new()
@@ -56,32 +65,57 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				(node as Enemy).health.apply_damage(info)
 
 
-func next_room() -> void:
+func go_to_scenario(scenario: int) -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run.in_challenge:
+		return
+	RunState.scenario = scenario
+	RunState.room_index = -1  # al cruzar suma uno: queda en la sala 1
+	run.go_to(RoomKind.Type.COMBAT, RoomKind.Reward.ITEM)
+
+
+## `type`: qué sala sigue (-1 = al azar, como en el juego).
+func next_room(type: int = -1) -> void:
 	var run: Node = _run()
 	if run == null or run._transitioning or run.in_challenge:
 		return
 	if run._boss_is_next() or run.room_type == RoomKind.Type.BOSS:
-		runs.append([])
+		runs.append({})
 		RunState.start_run()
 		get_tree().change_scene_to_file(STAGE_SCENE)
 		return
-	run.go_to(run.roll_room_type(RunState.room_rng(&"next_room")), RoomKind.Reward.ITEM)
+	if type < 0:
+		type = run.roll_room_type(RunState.room_rng(&"next_room"))
+	run.go_to(type, RoomKind.Reward.ITEM)
 
 
 ## Las últimas partidas, por escenario. En naranja, las salas que también salieron en la anterior.
 func summary() -> String:
-	var text: String = "[b]Prueba de variedad[/b]\nN: sala siguiente · K: bajar enemigos\n"
+	var text: String = "[b]Prueba de variedad[/b]\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
+	text += _troop()
 	for i: int in range(maxi(runs.size() - RUNS_SHOWN, 0), runs.size()):
 		text += "\n[b]Partida %d[/b]%s\n" % [i + 1, " (esta)" if i == runs.size() - 1 else ""]
-		var before: Array = runs[i - 1] if i > 0 else []
-		for k: int in runs[i].size():
-			var room: String = runs[i][k]
-			if k % 3 == 0:
-				text += "1-%d: " % (k / 3 + 1)
-			text += "[color=#%s]%s[/color]" % [REPEATED, room] if before.has(room) else room
-			text += ", " if k % 3 < 2 and k < runs[i].size() - 1 else "\n" if k % 3 == 2 else ""
-		text += "\n" if runs[i].size() % 3 != 0 else ""
+		for scenario: int in runs[i]:
+			var before: Array = runs[i - 1].get(scenario, []) if i > 0 else []
+			var names: Array = runs[i][scenario].map(func(room: String) -> String:
+				return "[color=#%s]%s[/color]" % [REPEATED, room] if before.has(room) else room)
+			text += "1-%d: %s\n" % [scenario + 1, ", ".join(names)]
 	return text + "\n[color=#%s]Naranja[/color]: también salió en la partida anterior." % REPEATED
+
+
+## Los enemigos de esta sala, tanda por tanda (cantidades de 1 jugador en Normal).
+func _troop() -> String:
+	var run: Node = _run()
+	if run == null or run.director == null:
+		return ""
+	var text: String = "\n[b]Enemigos de esta sala[/b]\n"
+	for wave: String in run.director.waves.waves:
+		var parts: PackedStringArray = []
+		for entry: RoomWaves.Entry in RoomWaves.parse_wave(wave):
+			var data: EnemyData = load("res://data/enemies/%s.tres" % entry.enemy_id)
+			parts.append("%d %s%s" % [entry.count, data.display_name, " (1 élite)" if entry.elites > 0 else ""])
+		text += "· %s\n" % ", ".join(parts)
+	return text
 
 
 func _run() -> Node:

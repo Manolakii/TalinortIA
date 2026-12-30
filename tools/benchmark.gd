@@ -20,6 +20,7 @@ const CHARACTERS: Array[StringName] = [&"tali", &"croco", &"agucci", &"champaka"
 ## Sala fija: la semilla que arma Piedras paradas de entrada y la oleada más grande del 1-1.
 const FIXED_ROOM := "piedras"
 const FIXED_SEED := 15
+## (Es de antes de las tropas por escenario: queda para poder comparar con las mediciones viejas.)
 const FIXED_WAVES := "res://data/rooms/stage1_combat_d.tres"
 const FIXED_WAVE := 1
 ## A qué distancia pelea cada personaje.

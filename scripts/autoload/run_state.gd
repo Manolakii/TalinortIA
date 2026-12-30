@@ -35,6 +35,8 @@ var last_challenge: int = -1
 var challenges_seen: Array[int] = []
 ## Salas de pelea que ya salieron en esta partida (rutas): no se repiten.
 var rooms_seen: Array[String] = []
+## Grupos de enemigos que ya salieron (rutas de sus RoomWaves).
+var waves_seen: Array[String] = []
 ## Las últimas salas de cada escenario en las partidas anteriores (RoomMemory): salen menos.
 ## Con una semilla elegida a mano queda vacío, para que la partida salga siempre igual.
 var recent_rooms: Dictionary = {}
@@ -95,6 +97,7 @@ func start_run(new_seed: int = 0, shared_recent: Variant = null) -> void:
 	else:
 		recent_rooms = RoomMemory.snapshot() if uses_room_memory else {}
 	rooms_seen.clear()
+	waves_seen.clear()
 	if new_seed == 0:
 		new_seed = randi_range(1, 2_000_000_000)
 	seed_value = new_seed

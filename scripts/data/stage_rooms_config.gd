@@ -34,6 +34,17 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 		2: return combat_rooms_3
 	return []
 
+
+## Grupos de enemigos que pueden tocar en este escenario, según el tipo de sala.
+func waves_for(type: int, scenario: int) -> Array[RoomWaves]:
+	var index: int = clampi(scenario, 0, 2)
+	match type:
+		RoomKind.Type.ELITE:
+			return [elite_waves_1, elite_waves_2, elite_waves_3][index]
+		RoomKind.Type.SURVIVAL:
+			return [survival_waves[mini(index, survival_waves.size() - 1)]]
+	return [combat_waves_1, combat_waves_2, combat_waves_3][index]
+
 @export_group("Puertas y premios")
 ## Qué hay detrás de una puerta (sorpresa), en el orden de RoomKind.Type: Combate, Élite,
 ## Tesoro, Mimics, Presos, Cabaña, Carreta, Laberinto, Estampida, Boss, Aguante.
@@ -56,8 +67,8 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 @export var challenge_weights: Array[int] = [0, 0, 0, 20, 20, 0, 20, 20, 20, 0, 0, 20, 20, 20, 20]
 
 @export_group("Sala de aguante")
-## Oleada de cada tanda (se repiten en orden). Formato de RoomWaves.
-@export var survival_waves: RoomWaves
+## Tandas del aguante de cada escenario (se repiten en orden). Formato de RoomWaves.
+@export var survival_waves: Array[RoomWaves] = []
 ## Cuánto hay que aguantar.
 @export var survival_time: float = 40.0
 ## Cada cuánto llega una tanda (se acorta hasta 60% hacia el final).
@@ -75,8 +86,14 @@ func combat_rooms(scenario: int) -> Array[PackedScene]:
 @export var cracked_rock_hits: int = 3
 
 @export_group("Oleadas")
-@export var combat_waves: Array[RoomWaves] = []
-@export var elite_waves: Array[RoomWaves] = []
+## Tropas de cada escenario (variedad, 2026-12-30): cada uno tiene sus propios enemigos. Antes los
+## tres compartían los mismos grupos. En un escenario no se repite un grupo hasta que salieron todos.
+@export var combat_waves_1: Array[RoomWaves] = []
+@export var combat_waves_2: Array[RoomWaves] = []
+@export var combat_waves_3: Array[RoomWaves] = []
+@export var elite_waves_1: Array[RoomWaves] = []
+@export var elite_waves_2: Array[RoomWaves] = []
+@export var elite_waves_3: Array[RoomWaves] = []
 @export var treasure_guard_waves: RoomWaves
 @export var prisoner_waves: RoomWaves
 ## Enemigos comunes extra por escenario (0,15 = +15% en X-2 y +30% en X-3).

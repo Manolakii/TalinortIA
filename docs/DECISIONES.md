@@ -808,3 +808,15 @@ Para probar el online entre dos casas sin que los demás instalen Godot. El defi
 - **Con una semilla elegida** no se usa ni se toca lo recordado: la misma semilla da siempre las mismas salas. En las demás, el registro de la partida guarda `salas_recientes`, para poder reproducir un error.
 - **Online:** el que crea la partida manda sus salas recientes, y todas las compus sortean con esas. Cada una anota igual lo que vio.
 - **Prueba rápida:** `scenes/visual_tests/variety_start.tscn`. N pasa a la sala siguiente y K baja a los enemigos. No guarda nada.
+
+### 2. Tropas por escenario
+
+Tabla aprobada por el grupo, en el GDD (Enemigos, Stage 1). Capturas en `docs/capturas/2026-12-30_tropas/`.
+
+- **Los grupos** están en `data/rooms/stage1_<escenario>_<combat, elite o survival>*.tres`, en formato "enemigo:cantidad:élites".
+- **Vida total de cada pelea,** en promedio y contra los grupos de antes: combate 92% / 98% / 97% (1-1, 1-2, 1-3) y élite 91% / 89% / 89%. Hay un test que avisa si un cambio se aleja mucho. Lo que sube por escenario (más enemigos, vida, daño y escudos) no cambió.
+- **Asumido:** en un escenario no se repite un grupo de enemigos hasta que salieron todos.
+- **Asumido:** ningún chamán es élite, como antes.
+- **Aguante:** mismo ritmo y mismo máximo de enemigos vivos.
+- **Arreglado de paso:** si alguien estaba cayendo al vacío justo al cambiar de sala, quedaba invisible el resto de la partida. Ahora entra entero a la sala nueva y esa caída no le saca vida.
+- **Prueba rápida:** en `variety_start.tscn`, 1, 2 y 3 llevan a cada escenario, L a una sala de élite y U a una de aguante. A la izquierda se listan los enemigos de la sala.

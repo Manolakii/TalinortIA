@@ -91,3 +91,70 @@ func test_a_tiny_pool_never_gets_stuck() -> void:
 	var pool: Array[PackedScene] = [_config.combat_rooms_1[0]]
 	var seen: Array[String] = [pool[0].resource_path]
 	assert_eq(StageRun.pick_room(pool, seen, [], 4, RandomNumberGenerator.new()), pool[0])
+
+
+# --- Tropas por escenario ---
+
+## La tabla que aprobó el grupo: en cuántos de los 4 grupos de combate está cada enemigo.
+const TABLE: Array[Dictionary] = [
+	{&"talinorteano_cegado": 4, &"hondero_cegado": 4, &"gronk": 2},
+	{&"talinorteano_cegado": 4, &"soldado_agucci": 4, &"tirador_agucci": 4, &"chaman_sombra": 1},
+	{&"talinorteano_cegado": 4, &"hondero_cegado": 4, &"chaman_sombra": 4, &"gronk": 1, &"soldado_agucci": 1},
+]
+
+
+func _enemies_of(waves: RoomWaves) -> Dictionary:
+	var found: Dictionary = {}
+	for wave: String in waves.waves:
+		for entry: RoomWaves.Entry in RoomWaves.parse_wave(wave):
+			found[entry.enemy_id] = int(found.get(entry.enemy_id, 0)) + entry.count
+	return found
+
+
+func _life(waves: RoomWaves) -> float:
+	var total: float = 0.0
+	for wave: String in waves.waves:
+		for entry: RoomWaves.Entry in RoomWaves.parse_wave(wave):
+			var data: EnemyData = load("res://data/enemies/%s.tres" % entry.enemy_id)
+			total += data.max_health * (entry.count - entry.elites + entry.elites * Balance.elite.health_multiplier)
+	return total
+
+
+func test_each_scenario_has_the_enemies_of_the_table() -> void:
+	for scenario: int in 3:
+		var groups: Array[RoomWaves] = _config.waves_for(RoomKind.Type.COMBAT, scenario)
+		assert_eq(groups.size(), 4)
+		var count: Dictionary = {}
+		for group: RoomWaves in groups:
+			for id: StringName in _enemies_of(group):
+				count[id] = int(count.get(id, 0)) + 1
+		assert_eq(count, TABLE[scenario], "1-%d" % (scenario + 1))
+		for type: int in [RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL]:
+			for group: RoomWaves in _config.waves_for(type, scenario):
+				for id: StringName in _enemies_of(group):
+					assert_true(TABLE[scenario].has(id), "%s en 1-%d" % [id, scenario + 1])
+
+
+## Antes, en promedio: 2075 de vida por combate y 2635 por élite (sin escalar).
+func test_fights_are_about_as_long_as_before() -> void:
+	for scenario: int in 3:
+		for pair: Array in [[RoomKind.Type.COMBAT, 2075.0], [RoomKind.Type.ELITE, 2635.0]]:
+			var groups: Array[RoomWaves] = _config.waves_for(pair[0], scenario)
+			var total: float = 0.0
+			for group: RoomWaves in groups:
+				total += _life(group)
+			var ratio: float = total / groups.size() / pair[1]
+			gut.p("1-%d %s: %d de vida (%d%%)" % [scenario + 1, "combate" if pair[0] == 0 else "élite",
+					total / groups.size(), ratio * 100.0])
+			assert_between(ratio, 0.85, 1.1)
+
+
+func test_elite_rooms_have_elites_and_never_a_chaman() -> void:
+	for scenario: int in 3:
+		for group: RoomWaves in _config.waves_for(RoomKind.Type.ELITE, scenario):
+			var elites: int = 0
+			for wave: String in group.waves:
+				for entry: RoomWaves.Entry in RoomWaves.parse_wave(wave):
+					elites += entry.elites
+					assert_false(entry.enemy_id == &"chaman_sombra" and entry.elites > 0)
+			assert_between(elites, 1, 2, "GDD: 1 o 2 élites")

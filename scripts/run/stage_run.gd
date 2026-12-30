@@ -207,11 +207,11 @@ func build_room(type: int) -> void:
 	_decorate(type, spots)
 	match type:
 		RoomKind.Type.COMBAT:
-			_start_director(config.combat_waves[rng.randi_range(0, config.combat_waves.size() - 1)])
+			_start_director(_pick_waves(type, rng))
 		RoomKind.Type.ELITE:
-			_start_director(config.elite_waves[rng.randi_range(0, config.elite_waves.size() - 1)])
+			_start_director(_pick_waves(type, rng))
 		RoomKind.Type.SURVIVAL:
-			_start_director(config.survival_waves)
+			_start_director(_pick_waves(type, rng))
 			director.survival_time = config.survival_time
 			director.survival_interval = config.survival_spawn_interval
 			director.survival_max_alive = config.survival_max_alive
@@ -411,6 +411,18 @@ static func pick_room(pool: Array[PackedScene], seen: Array[String], recent: Arr
 		for i: int in count:
 			tickets.append(room)
 	return tickets[rng.randi_range(0, tickets.size() - 1)]
+
+
+## El grupo de enemigos de la sala: de los de este escenario, uno que todavía no haya salido.
+func _pick_waves(type: int, rng: RandomNumberGenerator) -> RoomWaves:
+	var pool: Array[RoomWaves] = config.waves_for(type, RunState.scenario)
+	var fresh: Array[RoomWaves] = pool.filter(func(w: RoomWaves) -> bool:
+		return not RunState.waves_seen.has(w.resource_path))
+	if fresh.is_empty():
+		fresh = pool
+	var chosen: RoomWaves = fresh[rng.randi_range(0, fresh.size() - 1)]
+	RunState.waves_seen.append(chosen.resource_path)
+	return chosen
 
 
 func _place_players() -> void:

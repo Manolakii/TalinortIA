@@ -38,6 +38,8 @@ const GRASS_REVEAL := 4.5
 var _tick: float = 0.0
 ## Los que están cayendo (para no hacerlos caer de nuevo).
 var _falling: Dictionary = {}
+## Los jugadores que están cayendo: id -> [jugador, animación].
+var _sinking: Dictionary = {}
 
 
 func _ready() -> void:
@@ -222,12 +224,14 @@ func _fall_player(player: PlayerCharacter) -> void:
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6, "¡Aaaah!", Color(0.85, 0.85, 0.9))
 	var visual: Node3D = player.visual
 	var sink: Tween = player.create_tween()
+	_sinking[id] = [player, sink]
 	sink.tween_property(visual, "position:y", -3.0, 0.6).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	sink.parallel().tween_property(visual, "scale", Vector3.ONE * 0.3, 0.6)
 	sink.tween_callback(func() -> void: visual.visible = false)
 	sink.tween_interval(FALL_TIME - 0.6)
 	sink.tween_callback(func() -> void:
 		_falling.erase(id)
+		_sinking.erase(id)
 		if not is_instance_valid(player):
 			return
 		if player.is_remote():
@@ -251,6 +255,20 @@ func _fall_player(player: PlayerCharacter) -> void:
 		info.min_health_left = _fall_health_floor(player.health)
 		player.health.apply_damage(info)
 		Events.floating_text_requested.emit(back + Vector3.UP * 2.6, "¡Volví!", Color(0.85, 0.85, 0.9)))
+
+
+## Si la sala se va con alguien cayendo (otro cruzó la puerta), nadie lo iba a devolver y quedaba
+## invisible para siempre (encontrado el 2026-12-30). Entra a la sala nueva entero y sin perder vida.
+func _exit_tree() -> void:
+	for id: int in _sinking:
+		_falling.erase(id)
+		(_sinking[id][1] as Tween).kill()
+		var player: Variant = _sinking[id][0]
+		if is_instance_valid(player):
+			player.visual.position.y = 0.0
+			player.visual.scale = Vector3.ONE
+			player.visual.visible = true
+	_sinking.clear()
 
 
 ## La caída no mata: como mucho te deja con 1 de vida. Salvo que ya estés en 1 (pedido del grupo,

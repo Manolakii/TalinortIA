@@ -85,6 +85,20 @@ Cada stage tiene enemigos cuerpo a cuerpo, a distancia y de apoyo, más uno espe
 | Cobrador Agucci *(2026-11-15, pedido del grupo)* | Misión aparte | 420 | No pega | Aparece en el 30% de las salas de combate, a los 6 s, con una bolsa de oro (los "impuestos" para pagarle a Fadied). Se escapa zigzagueando; tenés 20 s para bajarlo (se ven arriba de su cabeza, con un aro dorado en el piso). Si lo bajás, 30 de oro para cada uno; si no, se va con la plata. No cuenta para terminar la sala |
 | Gronk | Bestia | 700 | 25 | Carga en línea recta con aviso. Si choca contra una pared queda aturdido 2 s. Atropella también a otros enemigos |
 
+**Tropas por escenario** (*2026-12-30, pedido del grupo; antes los tres compartían los mismos grupos*). Cada escenario tiene 4 grupos de combate, 2 de élite y uno de aguante. La tabla dice en cuántos de los 4 grupos de combate está cada enemigo. En un escenario no se repite un grupo hasta que salieron todos.
+
+| Enemigo | 1-1 Llanuras | 1-2 Ruinas | 1-3 Bosque |
+| --- | --- | --- | --- |
+| Talinorteano cegado | 4 | 4 | 4 |
+| Hondero cegado | 4 | – | 4 |
+| Gronk | 2 | – | 1 |
+| Soldado Agucci | – | 4 | 1 |
+| Tirador Agucci | – | 4 | – |
+| Chamán de la Sombra | – | 1 | 4 |
+| Élites | Gronk o cegado | Soldado o tirador | Hondero o soldado, con un chamán cerca |
+
+Los desafíos, el guardia del Tesoro, el Cobrador, el Agucci tenebroso y el boss no dependen de esta tabla.
+
 ### Stage 2: Ciudades Flotantes de Uwey
 
 | Enemigo | Tipo | Vida | Daño | Comportamiento |

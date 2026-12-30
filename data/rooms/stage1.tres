@@ -6,14 +6,28 @@
 [ext_resource type="PackedScene" path="res://scenes/rooms/templates/talinorthland_ruinas.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/templates/talinorthland_pedregal.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/templates/talinorthland_crater.tscn" id="5"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_combat_a.tres" id="6"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_combat_b.tres" id="7"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_combat_c.tres" id="8"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_combat_d.tres" id="9"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_elite_a.tres" id="10"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_elite_b.tres" id="11"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_combat_a.tres" id="w1_combat_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_combat_b.tres" id="w1_combat_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_combat_c.tres" id="w1_combat_c"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_combat_d.tres" id="w1_combat_d"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_combat_a.tres" id="w2_combat_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_combat_b.tres" id="w2_combat_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_combat_c.tres" id="w2_combat_c"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_combat_d.tres" id="w2_combat_d"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_combat_a.tres" id="w3_combat_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_combat_b.tres" id="w3_combat_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_combat_c.tres" id="w3_combat_c"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_combat_d.tres" id="w3_combat_d"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_elite_a.tres" id="w1_elite_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_elite_b.tres" id="w1_elite_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_elite_a.tres" id="w2_elite_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_elite_b.tres" id="w2_elite_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_elite_a.tres" id="w3_elite_a"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_elite_b.tres" id="w3_elite_b"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_1_survival.tres" id="w1_survival"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_2_survival.tres" id="w2_survival"]
+[ext_resource type="Resource" path="res://data/rooms/stage1_3_survival.tres" id="w3_survival"]
 [ext_resource type="Resource" path="res://data/rooms/stage1_treasure_guard.tres" id="12"]
-[ext_resource type="Resource" path="res://data/rooms/stage1_survival.tres" id="survival"]
 [ext_resource type="Resource" path="res://data/rooms/stage1_prisoners.tres" id="13"]
 [ext_resource type="Script" path="res://scripts/data/light_preset.gd" id="lp"]
 [ext_resource type="PackedScene" path="res://scenes/rooms/hand/1_abrevadero.tscn" id="hand1"]
@@ -135,11 +149,15 @@ upgrade_options = 2
 upgrade_options_bonus = 3
 hidden_treasure_chance = 0.15
 cracked_rock_hits = 3
-combat_waves = Array[ExtResource("rw")]([ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
-elite_waves = Array[ExtResource("rw")]([ExtResource("10"), ExtResource("11")])
+combat_waves_1 = Array[ExtResource("rw")]([ExtResource("w1_combat_a"), ExtResource("w1_combat_b"), ExtResource("w1_combat_c"), ExtResource("w1_combat_d")])
+combat_waves_2 = Array[ExtResource("rw")]([ExtResource("w2_combat_a"), ExtResource("w2_combat_b"), ExtResource("w2_combat_c"), ExtResource("w2_combat_d")])
+combat_waves_3 = Array[ExtResource("rw")]([ExtResource("w3_combat_a"), ExtResource("w3_combat_b"), ExtResource("w3_combat_c"), ExtResource("w3_combat_d")])
+elite_waves_1 = Array[ExtResource("rw")]([ExtResource("w1_elite_a"), ExtResource("w1_elite_b")])
+elite_waves_2 = Array[ExtResource("rw")]([ExtResource("w2_elite_a"), ExtResource("w2_elite_b")])
+elite_waves_3 = Array[ExtResource("rw")]([ExtResource("w3_elite_a"), ExtResource("w3_elite_b")])
 treasure_guard_waves = ExtResource("12")
 prisoner_waves = ExtResource("13")
-survival_waves = ExtResource("survival")
+survival_waves = Array[ExtResource("rw")]([ExtResource("w1_survival"), ExtResource("w2_survival"), ExtResource("w3_survival")])
 survival_time = 40.0
 survival_spawn_interval = 2.2
 survival_max_alive = 12
