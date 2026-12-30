@@ -158,3 +158,17 @@ func test_elite_rooms_have_elites_and_never_a_chaman() -> void:
 					elites += entry.elites
 					assert_false(entry.enemy_id == &"chaman_sombra" and entry.elites > 0)
 			assert_between(elites, 1, 2, "GDD: 1 o 2 élites")
+
+
+## Se colgaba (2026-12-30): en el aguante no hay oleadas, y el árbol vigía no sabía a quién llamar.
+func test_watch_tree_calls_for_help_in_every_kind_of_fight() -> void:
+	for type: int in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL]:
+		var director := CombatDirector.new()
+		director.waves = _config.waves_for(type, 2)[0]
+		director.survival_time = 40.0 if type == RoomKind.Type.SURVIVAL else 0.0
+		add_child(director)
+		director._on_alarm()
+		assert_eq(director._pending.size(), CombatDirector.ALARM_REINFORCEMENTS)
+		for spec: Dictionary in director._pending:
+			assert_true(ResourceLoader.exists("res://scenes/enemies/%s.tscn" % spec["id"]))
+		director.free()

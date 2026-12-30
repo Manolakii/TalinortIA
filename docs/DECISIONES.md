@@ -820,3 +820,4 @@ Tabla aprobada por el grupo, en el GDD (Enemigos, Stage 1). Capturas en `docs/ca
 - **Aguante:** mismo ritmo y mismo máximo de enemigos vivos.
 - **Arreglado de paso:** si alguien estaba cayendo al vacío justo al cambiar de sala, quedaba invisible el resto de la partida. Ahora entra entero a la sala nueva y esa caída no le saca vida.
 - **Prueba rápida:** en `variety_start.tscn`, 1, 2 y 3 llevan a cada escenario, L a una sala de élite y U a una de aguante. A la izquierda se listan los enemigos de la sala.
+- **Arreglado después de jugarla:** el juego se colgaba si un árbol vigía daba la alarma en una sala de aguante. Ahora llama cegados. Se jugaron solas las 25 salas en combate, élite y aguante (75 combinaciones) disparando alarmas, eventos y todo lo que se rompe, sin más errores.

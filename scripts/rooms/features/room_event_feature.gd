@@ -35,6 +35,8 @@ const NET_METHODS: Array[StringName] = [&"on_first_alert", &"_warn_fall", &"_cro
 const NET_REACH := 1.0
 
 var _timer: float = -1.0
+## Ya la despertaron: pasa una sola vez por sala.
+var _alerted: bool = false
 var _fallen: bool = false
 var _tower: Node3D
 var _logs: Array[Dictionary] = []
@@ -53,7 +55,8 @@ func _ready() -> void:
 
 ## Lo llama el director cuando se despierta el primer enemigo.
 func on_first_alert() -> void:
-	if kind in [&"tower", &"tree", &"herd"] and _timer < 0.0 and not _fallen:
+	if kind in [&"tower", &"tree", &"herd"] and not _alerted:
+		_alerted = true
 		_timer = fall_delay
 
 

@@ -429,7 +429,10 @@ func _on_noise(_info: DamageInfo, target: Node3D) -> void:
 func _on_alarm() -> void:
 	if Net.is_client:
 		return
-	var types: Array[StringName] = _wave_types if not _wave_types.is_empty() else [&"talinorteano_cegado"]
+	# En el aguante no hay oleadas de donde sacar los tipos: vienen cegados.
+	var types: Array[StringName] = [&"talinorteano_cegado"]
+	if not _wave_types.is_empty():
+		types = _wave_types
 	for i: int in ALARM_REINFORCEMENTS:
 		_pending.append({"id": types[rng.randi_range(0, types.size() - 1)], "elite": false, "edge": true, "extra": true})
 	_announce("¡Refuerzos!", Color(1.0, 0.6, 0.35))
