@@ -32,6 +32,8 @@ var _mapped_port: int = 0
 var _beacon: PacketPeerUDP
 var _beacon_timer: float = 0.0
 var _beacon_info: Callable
+## Número al azar de esta partida: con varias placas de red, el mismo aviso llega desde varias IP.
+var _beacon_id: int = 0
 var _listener: PacketPeerUDP
 ## Direcciones a las que hay que saludar para que puedan entrar: [ip, puerto, tiempo que queda].
 var _punching: Array = []
@@ -138,6 +140,7 @@ func _tick_punch(delta: float) -> void:
 ## Avisa en la red de la casa que hay una partida. `info` devuelve {port, players, version, open}.
 func start_beacon(info: Callable) -> void:
 	_beacon_info = info
+	_beacon_id = randi()
 	_beacon = PacketPeerUDP.new()
 	_beacon.set_broadcast_enabled(true)
 	_beacon.bind(0)
@@ -154,6 +157,7 @@ func _tick_beacon(delta: float) -> void:
 	if not info.get("open", false):
 		return
 	info["tag"] = LAN_TAG
+	info["id"] = _beacon_id
 	var packet: PackedByteArray = JSON.stringify(info).to_utf8_buffer()
 	for address: String in _broadcast_addresses():
 		_beacon.set_dest_address(address, LAN_PORT)
@@ -194,8 +198,14 @@ func _tick_listener(delta: float) -> void:
 		var data: Variant = JSON.parse_string(text)
 		if not data is Dictionary or data.get("tag") != LAN_TAG or not data.get("port") is float:
 			continue
+		var id: int = int(data["id"]) if data.get("id") is float else 0
+		var repeated: bool = false
+		for other: String in lan_games:
+			repeated = repeated or (other != ip and id != 0 and lan_games[other].get("id", 0) == id)
+		if repeated:
+			continue
 		news = news or not lan_games.has(ip) or lan_games[ip]["players"] != int(data.get("players", 1))
-		lan_games[ip] = {"port": int(data["port"]), "players": int(data.get("players", 1)), "seen": 0.0}
+		lan_games[ip] = {"port": int(data["port"]), "players": int(data.get("players", 1)), "seen": 0.0, "id": id}
 	for ip: String in lan_games.keys():
 		lan_games[ip]["seen"] += delta
 		if lan_games[ip]["seen"] > LAN_FORGET:

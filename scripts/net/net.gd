@@ -77,6 +77,7 @@ func _ready() -> void:
 	room = NetRoom.new()
 	room.name = "Room"
 	add_child(room)
+	add_child(NetOverlay.new())
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
@@ -226,6 +227,8 @@ func _tune_timeout(peer_id: int) -> void:
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer != null and peer.get_peer(peer_id) != null:
 		peer.get_peer(peer_id).set_timeout(32, 6000, 15000)
+		# ENet tira posiciones a propósito cuando la demora sube: acá conviene que lleguen igual.
+		peer.get_peer(peer_id).throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
 
 
 # --- Sala de espera ---
@@ -448,7 +451,8 @@ func _begin(seed_value: int, difficulty: int, scene: String) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	var index: int = index_of_peer(id)
-	if index < 0 or not online:
+	# Si el que se fue es el anfitrión, lo maneja _on_server_disconnected.
+	if index < 0 or not online or (is_client and id == 1):
 		return
 	var label: String = Balance.player_slots.labels[index]
 	members.erase(index)
@@ -529,6 +533,18 @@ func decides(node: Variant) -> bool:
 	return index == my_index if index >= 0 else is_host
 
 
+## La demora de ida y vuelta (segundos): con el anfitrión o, si soy yo, con el que está más lejos.
+func worst_ping() -> float:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var worst: float = 0.0
+	if online and peer != null:
+		for id: int in ([1] if is_client else Array(multiplayer.get_peers())):
+			var link_to: ENetPacketPeer = peer.get_peer(id)
+			if link_to != null:
+				worst = maxf(worst, link_to.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME) / 1000.0)
+	return worst
+
+
 ## Este lugar juega en esta compu.
 func is_mine(slot_index: int) -> bool:
 	return not online or slot_index == my_index
@@ -546,7 +562,9 @@ static func _files_of(folder: String) -> Array:
 	for file: String in DirAccess.get_files_at(folder):
 		if not file.ends_with(".uid") and not file.ends_with(".import"):
 			result.append(file.trim_suffix(".remap"))
-			result.append(FileAccess.get_md5(folder.path_join(file)))
+			# Sin los finales de línea: git los cambia según la compu y es el mismo archivo.
+			var bytes: PackedByteArray = FileAccess.get_file_as_bytes(folder.path_join(file))
+			result.append(bytes.get_string_from_utf8().replace("\r", "").md5_text())
 	for sub: String in DirAccess.get_directories_at(folder):
 		result.append_array(_files_of(folder.path_join(sub)))
 	return result

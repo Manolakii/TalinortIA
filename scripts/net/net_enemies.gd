@@ -58,9 +58,10 @@ func reset() -> void:
 
 ## Se cambia de sala: los enemigos de la anterior ya no cuentan.
 func clear_room() -> void:
-	for enemy: Enemy in _by_id.values():
+	for id: int in _by_id:
+		var enemy: Enemy = find(id)
 		# Los de la sala que queda guardada (al entrar a un desafío) no se tocan.
-		if is_instance_valid(enemy) and Net.is_client and enemy.is_inside_tree():
+		if enemy != null and Net.is_client and enemy.is_inside_tree():
 			enemy.queue_free()
 	_by_id.clear()
 	_born.clear()
@@ -81,8 +82,9 @@ func room_ready() -> void:
 
 
 func find(id: int) -> Enemy:
-	var enemy: Enemy = _by_id.get(id)
-	return enemy if is_instance_valid(enemy) else null
+	# Sin tipo: asignar a un Enemy uno que ya se borró es un error.
+	var enemy: Variant = _by_id.get(id)
+	return enemy as Enemy if is_instance_valid(enemy) else null
 
 
 func _physics_process(delta: float) -> void:
@@ -119,7 +121,7 @@ func _announce_births() -> void:
 	if _born.is_empty():
 		return
 	var news: Array = []
-	for enemy: Enemy in _born:
+	for enemy: Variant in _born:
 		if is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.health.is_dead:
 			news.append(enemy.net_birth())
 	_born.clear()
@@ -234,8 +236,11 @@ func _send_snapshot() -> void:
 	for seq: int in _acked:
 		out.put_u32(seq)
 	var alive: Array[Enemy] = []
-	for enemy: Enemy in _by_id.values():
-		if is_instance_valid(enemy) and enemy.is_inside_tree() and not enemy.health.is_dead and not _born.has(enemy):
+	for id: int in _by_id.keys():
+		var enemy: Enemy = find(id)
+		if enemy == null:
+			_by_id.erase(id)
+		elif enemy.is_inside_tree() and not enemy.health.is_dead and not _born.has(enemy):
 			alive.append(enemy)
 	out.put_u8(mini(alive.size(), 255))
 	for enemy: Enemy in alive:

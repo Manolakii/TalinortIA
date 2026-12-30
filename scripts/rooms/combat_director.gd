@@ -18,7 +18,7 @@ const SLEEP_WAKE_CHANCE := 0.15
 const ALARM_REINFORCEMENTS := 4
 
 ## Lo que se le puede pedir desde otra compu (NetRoom). Online, las oleadas las maneja el anfitrión.
-const NET_METHODS: Array[StringName] = [&"_note", &"_wave_over", &"_sync_time"]
+const NET_METHODS: Array[StringName] = [&"_note", &"_wave_over", &"_sync_time", &"_show_wave"]
 const NET_REACH := 50.0
 
 var waves: RoomWaves
@@ -221,6 +221,7 @@ func _start_wave(index: int) -> void:
 			spec["edge"] = true
 		_announce("¡Refuerzos!", Color(1.0, 0.6, 0.35))
 	wave_started.emit(index, waves.waves.size())
+	Net.room.share(self, &"_show_wave", [index])
 	_announce("Oleada %d de %d" % [index + 1, waves.waves.size()], Color.WHITE)
 
 
@@ -234,6 +235,14 @@ func _note(text: String, color: Color, at: Vector3) -> void:
 
 func _wave_over(index: int) -> void:
 	Events.wave_cleared.emit(index)
+	if Net.is_client and index + 1 >= waves.waves.size():
+		state = Phase.CLEARED
+
+
+## Para el cartel de arriba de las otras compus.
+func _show_wave(index: int) -> void:
+	if Net.is_client:
+		wave_index = index
 
 
 func _sync_time(left: float) -> void:
