@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Elegir 1 entre 2 (3 si es de lujo) (GDD: mejoras de personaje y objetos genéricos). Cada jugador elige en su
 ## propio panel, arriba de su panel del HUD: W/S o la cruceta para moverse, Enter/E o A/X
 ## para elegir. Mientras elige no se mueve. Cuando eligieron todos, emite `finished`.
+## Si en esta compu juega uno solo (solo u online), va el menú grande con tarjetas (BigMenu).
 
 signal finished
 
@@ -19,6 +20,7 @@ const SILVER := Color(0.82, 0.87, 0.95)
 const ITEM_BG := Color(0.09, 0.12, 0.17, 0.95)
 ## Si a alguien no le queda ninguna mejora para elegir, recibe este oro.
 const NOTHING_LEFT_GOLD := 25
+const BIG_CARD := Vector2(330, 408)
 
 class Choice:
 	var player: PlayerCharacter
@@ -36,6 +38,8 @@ var kind: Kind = Kind.UPGRADE
 var _choices: Array[Choice] = []
 var _wait: float = 0.35
 var _option_count: int = 2
+## El menú grande, o null si van los paneles chicos.
+var _menu: BigMenu
 
 
 ## `option_count`: cuántas opciones (2, o 3 si es de lujo).
@@ -44,6 +48,9 @@ func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", o
 	Hints.show("mejoras" if which == Kind.UPGRADE else "rarezas")
 	_option_count = option_count
 	layer = 35
+	if BigMenu.wanted() and players.size() == 1:
+		_start_big(players[0], heading)
+		return
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -94,6 +101,42 @@ func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", o
 	_check_all_done()
 
 
+func _start_big(player: PlayerCharacter, heading: String) -> void:
+	var choice := Choice.new()
+	choice.player = player
+	choice.options = _options_for(player)
+	choice.free_reroll = RunState.has_special(player.slot.index, &"dado_yole")
+	_choices.append(choice)
+	_menu = BigMenu.new()
+	add_child(_menu)
+	var is_upgrade: bool = kind == Kind.UPGRADE
+	_menu.open(player.slot, "Elegí una mejora" if is_upgrade else "Elegí un objeto", heading if heading != "" else
+			("Es solo para %s" % player.data.display_name if is_upgrade else "Suma estadísticas y se apila"))
+	_menu.chosen.connect(func(index: int) -> void: pick(0, index))
+	if choice.options.is_empty():
+		RunState.add_gold(player.slot.index, NOTHING_LEFT_GOLD)
+		_finish_choice(choice, "Ya tenés todas: +%d de oro" % NOTHING_LEFT_GOLD)
+		_check_all_done()
+		return
+	player.menu_locked = true
+	player.slot.input.consume_all()
+	_fill_big(choice)
+
+
+func _fill_big(choice: Choice) -> void:
+	var infos: Array[Dictionary] = []
+	for option: Dictionary in choice.options:
+		infos.append(option["big"])
+	_menu.set_cards(infos, BIG_CARD)
+	var hint: String = "Moverte: A / D, cruceta o mouse   ·   Elegir: Enter, E o clic (A / X)"
+	var left: int = RunState.rerolls_left.get(choice.player.slot.index, 0)
+	if choice.free_reroll:
+		hint += "   ·   Q (RB): volver a tirar, gratis"
+	elif left > 0:
+		hint += "   ·   Q (RB): volver a tirar (te quedan %d)" % left
+	_menu.set_hint(hint)
+
+
 func _options_for(player: PlayerCharacter) -> Array:
 	var result: Array = []
 	var rng: RandomNumberGenerator = RunState.rng
@@ -103,7 +146,11 @@ func _options_for(player: PlayerCharacter) -> Array:
 			var next_level: int = owned.count(upgrade.id) + 1
 			var note: String = " (reemplaza al Lv %d)" % (next_level - 1) if next_level > 1 else ""
 			result.append({"id": upgrade.id, "name": upgrade.title_at(next_level),
-					"description": upgrade.describe(next_level) + note})
+					"description": upgrade.describe(next_level) + note,
+					"big": {"name": upgrade.display_name, "text": upgrade.describe(next_level),
+						"tag": "MEJORA ÚNICA" if upgrade.is_unique() else "MEJORA", "color": GOLD,
+						"art": CharacterGuide.art_for(player.data.id, upgrade.describe(next_level)),
+						"level": next_level, "max_level": upgrade.max_level(), "footer": _owned_note(next_level)}})
 	else:
 		# Rareza y nivel (pedido del grupo, 2026-11-20): si ya lo tenés, se ofrece el nivel siguiente.
 		var owned_items: Array = RunState.get_items(player.slot.index)
@@ -113,8 +160,16 @@ func _options_for(player: PlayerCharacter) -> Array:
 			result.append({"id": item.id, "name": item.title_at(next_level),
 					"description": item.describe(next_level) + upgrade_note,
 					"tag": "OBJETO %s" % GenericItem.RARITY_NAMES[item.rarity].to_upper(),
-					"color": GenericItem.RARITY_COLORS[item.rarity]})
+					"color": GenericItem.RARITY_COLORS[item.rarity],
+					"big": {"name": item.display_name, "text": item.describe(next_level), "letters": item.icon_text,
+						"tag": "OBJETO %s" % GenericItem.RARITY_NAMES[item.rarity].to_upper(),
+						"color": GenericItem.RARITY_COLORS[item.rarity],
+						"level": next_level, "max_level": item.max_level(), "footer": _owned_note(next_level)}})
 	return result
+
+
+static func _owned_note(next_level: int) -> String:
+	return "Ya lo tenés en nivel %d: sube uno" % (next_level - 1) if next_level > 1 else ""
 
 
 func _physics_process(delta: float) -> void:
@@ -125,6 +180,11 @@ func _physics_process(delta: float) -> void:
 		if choice.done or not is_instance_valid(choice.player):
 			continue
 		var input: PlayerInput = choice.player.slot.input
+		if _menu != null:
+			# Moverse y elegir los maneja el menú grande.
+			if input.just_pressed(PlayerInput.Action.ULTIMATE):
+				reroll(choice)
+			continue
 		if input.just_pressed(PlayerInput.Action.UP):
 			choice.selected = wrapi(choice.selected - 1, 0, choice.options.size())
 			Sound.play("ui_move", -6.0, 0.0)
@@ -153,6 +213,9 @@ func reroll(choice: Choice) -> void:
 	choice.options = _options_for(choice.player)
 	choice.selected = 0
 	Sound.play("ui_confirm", -4.0, 0.0)
+	if _menu != null:
+		_fill_big(choice)
+		return
 	_build_cards(choice)
 	_refresh(choice)
 
@@ -182,6 +245,9 @@ func _finish_choice(choice: Choice, text: String) -> void:
 	if is_instance_valid(choice.player):
 		choice.player.menu_locked = false
 		choice.player.slot.input.consume_all()
+	if _menu != null:
+		_menu.finish(choice.selected, "" if not choice.options.is_empty() else text)
+		return
 	choice.title.text = text
 	if choice.reroll_hint != null:
 		choice.reroll_hint.visible = false
@@ -195,7 +261,7 @@ func _check_all_done() -> void:
 			return
 	set_physics_process(false)
 	var tween: Tween = create_tween()
-	tween.tween_interval(0.9)
+	tween.tween_interval(0.9 if _menu == null else 0.7)
 	tween.tween_callback(func() -> void: finished.emit())
 
 

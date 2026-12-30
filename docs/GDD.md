@@ -28,6 +28,7 @@ Se juega con teclado y mouse o con joystick, y se apunta con el mouse. La esquiv
 | Definitiva (en Maestro y Stewie, el Relevo Total) | Q | RB / R1 |
 | Cambio (solo Maestro y Stewie) | R | Y / Triángulo |
 | Ver objetos, reliquias y mejoras de la partida | Tab | Back / Select |
+| Guía de tu personaje (botón del joystick, de prueba) | F1 | LB / L1 |
 | Interactuar y revivir (mantener) | E | X / Cuadrado |
 | Pausa | Esc | Start |
 

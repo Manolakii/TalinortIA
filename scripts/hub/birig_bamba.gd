@@ -99,11 +99,11 @@ func _physics_process(delta: float) -> void:
 
 # --- Interacciones ---
 
-func _open_shop(by: PlayerCharacter) -> void:
+func _open_shop(by: PlayerCharacter, intro: Array = []) -> void:
 	var shop := ShopPanel.new()
 	add_child(shop)
 	# Online cada uno ve solo su tienda, en el medio.
-	shop.open(by, 0 if Net.online else players.find(by), 1 if Net.online else players.size())
+	shop.open(by, 0 if Net.online else players.find(by), 1 if Net.online else players.size(), intro)
 	# Yole acompaña: ofrece al abrir, cierra el trato al vender, se ofende si no alcanza la plata.
 	if _yole != null:
 		_yole.offer()
@@ -115,6 +115,10 @@ func _open_shop(by: PlayerCharacter) -> void:
 func _talk(by: PlayerCharacter, npc_id: String, spot: HubInteractable) -> void:
 	var talk: Dictionary = DialogueBox.lines_for(npc_id, String(by.data.id), RunState.visit)
 	if talk.is_empty():
+		return
+	if npc_id == "yole" and BigMenu.wanted():
+		# En pantalla completa la charla y la tienda son una sola cosa.
+		_open_shop(by, talk["lineas"])
 		return
 	spot.busy = true
 	var box := DialogueBox.new()

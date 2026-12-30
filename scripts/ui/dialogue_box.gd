@@ -6,6 +6,8 @@ extends CanvasLayer
 
 signal finished
 
+const LETTERS_PER_SECOND := 48.0
+
 ## Cuántas veces le habló cada personaje a cada NPC (para rotar las charlas).
 static var _times_talked: Dictionary = {}
 
@@ -14,6 +16,9 @@ var _lines: Array = []
 var _index: int = 0
 var _text: Label
 var _wait: float = 0.25
+var _letters: float = 0.0
+var _babble_wait: float = 0.0
+var _hint: Label
 
 
 ## Busca la charla del NPC en data/texts/npcs.json según el personaje y la visita.
@@ -96,10 +101,12 @@ func start(talker: PlayerCharacter, talk: Dictionary) -> void:
 	column.add_child(_text)
 	var hint := Label.new()
 	hint.text = "E / X para seguir"
+	_hint = hint
 	UiSkin.style_label(hint, 14, "body", UiSkin.TEXT_DIM, 3)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	column.add_child(hint)
 	_show_line()
+	UiMotion.pop_in(panel)
 
 
 func _physics_process(delta: float) -> void:
@@ -108,8 +115,12 @@ func _physics_process(delta: float) -> void:
 		return
 	var input: PlayerInput = player.slot.input
 	if input.just_pressed(PlayerInput.Action.INTERACT) or input.just_pressed(PlayerInput.Action.CONFIRM):
-		_index += 1
 		_wait = 0.15
+		# La primera vez completa la frase que se está escribiendo.
+		if is_writing():
+			_letters = 9999.0
+			return
+		_index += 1
 		if _index >= _lines.size():
 			close()
 		else:
@@ -126,14 +137,26 @@ func close() -> void:
 	queue_free()
 
 
+func is_writing() -> bool:
+	return _text.visible_ratio < 1.0
+
+
 func _show_line() -> void:
 	_text.text = String(_lines[_index]) if _index < _lines.size() else ""
-	_babble(_text.text.length())
+	_letters = 0.0
+	_text.visible_ratio = 0.0 if _text.text != "" else 1.0
 
 
-## Voz inventada tipo balbuceo (GDD, Audio): unas sílabas al empezar cada línea.
-func _babble(letters: int) -> void:
-	var syllables: int = clampi(letters / 10, 2, 7)
-	for i: int in syllables:
-		var timer: SceneTreeTimer = get_tree().create_timer(i * 0.09)
-		timer.timeout.connect(func() -> void: Sound.play("babble_%d" % randi_range(0, 4), -6.0, 0.05))
+## La frase se escribe de a poco, con la voz inventada tipo balbuceo (GDD, Audio).
+func _process(delta: float) -> void:
+	if _text == null:
+		return
+	_hint.modulate.a = 0.0 if is_writing() else 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.005)
+	if not is_writing():
+		return
+	_letters += delta * LETTERS_PER_SECOND
+	_text.visible_ratio = minf(_letters / _text.text.length(), 1.0)
+	_babble_wait -= delta
+	if _babble_wait <= 0.0:
+		_babble_wait = 0.1
+		Sound.play("babble_%d" % randi_range(0, 4), -6.0, 0.05)

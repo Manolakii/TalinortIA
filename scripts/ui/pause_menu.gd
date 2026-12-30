@@ -18,7 +18,8 @@ var _hint: Label
 var _options: OptionsMenu
 ## Preguntando si de verdad quieren abandonar la partida.
 var _confirming: bool = false
-var _inventory: InventoryPanel
+## Lo que está abierto arriba del juego en pausa: la tabla de lo que juntaste o la guía.
+var _overlay: CanvasLayer
 
 
 func _ready() -> void:
@@ -36,12 +37,16 @@ func _physics_process(_delta: float) -> void:
 	if _confirming:
 		_confirm_tick()
 		return
-	if is_instance_valid(_inventory):
+	if is_instance_valid(_overlay):
 		return
 	for slot: PlayerSlot in PlayerManager.local_slots():
 		var input: PlayerInput = slot.input
 		if not _is_open and input.just_pressed(PlayerInput.Action.INVENTORY) 				and not _in_menu(slot) and _player_of(slot) != null:
 			open_inventory(slot)
+			return
+		if not _is_open and input.just_pressed(PlayerInput.Action.GUIDE) and not _in_menu(slot) \
+				and _player_of(slot) != null:
+			open_guide(slot)
 			return
 		if input.just_pressed(PlayerInput.Action.PAUSE):
 			# Si ese jugador está en un menú (tienda, McoinIA, elegir mejora...), Esc / Start
@@ -94,12 +99,25 @@ func _confirm_tick() -> void:
 
 ## Tabla de lo que juntó ese jugador (Tab / Back). Pausa a todos mientras está abierta.
 func open_inventory(slot: PlayerSlot) -> void:
-	_inventory = InventoryPanel.new()
-	add_child(_inventory)
-	_inventory.open(slot)
+	var inventory := InventoryPanel.new()
+	add_child(inventory)
+	inventory.open(slot)
+	_hold_for(inventory)
+
+
+## Guía del personaje (F1 / LB): solo pausa; online tu personaje se queda quieto y los demás siguen.
+func open_guide(slot: PlayerSlot) -> void:
+	var guide := CharacterGuide.new()
+	add_child(guide)
+	guide.open(slot)
+	_hold_for(guide)
+
+
+func _hold_for(overlay: CanvasLayer) -> void:
+	_overlay = overlay
 	_hold(true)
 	Events.pause_changed.emit(true)
-	_inventory.closed.connect(func() -> void:
+	overlay.connect(&"closed", func() -> void:
 		_hold(false)
 		for other: PlayerSlot in PlayerManager.local_slots():
 			other.input.consume_all()
@@ -137,6 +155,7 @@ func _pause() -> void:
 	_is_open = true
 	_hold(true)
 	_panel.visible = true
+	UiMotion.pop_in(_panel.get_child(1))
 	_refresh_text()
 	Events.pause_changed.emit(true)
 
@@ -194,7 +213,7 @@ func _refresh_text() -> void:
 		_title.text = "Pausa"
 		_message.text = "Online el juego no se frena: los demás siguen." if Net.online else ""
 		_message.visible = Net.online
-		_hint.text = "Start o Esc para seguir\nX o E: Opciones\nB o Retroceso para volver a la pantalla de unión"
+		_hint.text = "Start o Esc para seguir\nX o E: Opciones\nF1 o LB, jugando: la guía de tu personaje\nB o Retroceso para volver a la pantalla de unión"
 	else:
 		_title.text = "¡Se desconectó un joystick!"
 		_message.visible = true

@@ -6,11 +6,14 @@ extends SceneTree
 ## Opciones: port=24850  char=tali  secs=60  seed=15  hp=0.25 (vida de los enemigos)  at=2,2 (escenario
 ## y sala donde arranca)  challenge=13 (qué desafío sale)  mortal=1  quit=20 (se va a los 20 s de jugar)
 ## screen=1 (entra por la pantalla de online)  lazy=1 (se queda quieto en las salas)  kill=15 (se cae a los 15 s)  shots=carpeta (una captura cada `every` segundos; sin --headless).
+## shop=1 (al empezar le compra a Yole).
 ## Nunca escribe los progresos ni los ajustes guardados.
 
-const A := {"attack": 0, "ability": 1, "dodge": 2, "ultimate": 3, "interact": 6, "confirm": 8}
+const A := {"attack": 0, "ability": 1, "dodge": 2, "ultimate": 3, "interact": 6, "confirm": 8,
+		"right": 11, "back": 9}
 
 var args: Dictionary = {}
+var shop_time: float = 0.0
 var hosting: bool = false
 var net: Node
 var pm: Node
@@ -151,6 +154,9 @@ func play(scene: Node, delta: float) -> void:
 		say({"killed": me.health.is_dead})
 	elif not args.has("mortal") and not me.is_downed():
 		me.health.make_invulnerable(1.0)
+	if args.has("shop") and scene.name.begins_with("Birig") and shop_time < 9.0:
+		shop(scene, me, tap, delta)
+		return
 	if me.menu_locked or (scene.get("_result_screen") != null and scene._result_screen.get("_active") == true):
 		dedos.want[A.confirm] = tap and rng.randf() < 0.7
 		return
@@ -184,6 +190,22 @@ func play(scene: Node, delta: float) -> void:
 			dedos.want[A.interact] = tap and flat.length() <= near + 0.3
 		"hold":
 			dedos.want[A.interact] = flat.length() <= near + 0.3
+
+
+## shop=1: apenas llega a Birig Bamba le compra unas cosas a Yole y se va de la tienda.
+func shop(scene: Node, me: Node3D, tap: bool, delta: float) -> void:
+	if shop_time == 0.0:
+		rs.add_gold(me.slot.index, 1500)
+		scene._talk(me, "yole", null)
+	shop_time += delta
+	if shop_time < 8.0:
+		dedos.want[A.confirm] = tap
+		dedos.want[A.right] = not tap and fmod(pulse, 1.2) < 0.25
+	else:
+		dedos.want[A.back] = tap
+	if shop_time >= 9.0:
+		say({"shopped": rs.shop_state.get(me.slot.index, {}).get("sold", []).size(), "gold_left": rs.get_gold(me.slot.index),
+				"locked": me.menu_locked})
 
 
 func unstick(me: Node3D, delta: float) -> void:

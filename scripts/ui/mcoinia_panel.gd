@@ -61,7 +61,7 @@ func open(by: PlayerCharacter) -> void:
 	_message = Label.new()
 	_message.add_theme_font_size_override("font_size", 16)
 	_message.add_theme_color_override("font_color", Color(0.8, 0.8, 0.85))
-	_message.text = "W/S: elegir · A/D: columna · Enter/E o A/X: comprar · Esc, Start o B: salir"
+	_message.text = "W/S: elegir · A/D: columna · Enter/E, A/X o clic: comprar · Esc, Start o B: salir"
 	box.add_child(_message)
 	var leave := Label.new()
 	leave.text = "[ Salir: Esc / Start / B ]"
@@ -70,6 +70,7 @@ func open(by: PlayerCharacter) -> void:
 	leave.add_theme_color_override("font_color", GOLD)
 	box.add_child(leave)
 	_refresh()
+	UiMotion.pop_in(panel)
 
 
 func _physics_process(delta: float) -> void:
@@ -122,6 +123,24 @@ func close() -> void:
 	queue_free()
 
 
+## Con el mouse: pasar por arriba marca y el clic compra. Solo el de teclado y mouse.
+func _on_card_input(event: InputEvent, column: int, row: int) -> void:
+	if not player.slot.is_keyboard or _wait > 0.0:
+		return
+	var motion := event as InputEventMouseMotion
+	var click := event as InputEventMouseButton
+	if motion != null and motion.relative != Vector2.ZERO and (column != _column or row != _row):
+		_column = column
+		_row = row
+		Sound.play("ui_move", -6.0, 0.0)
+		_refresh()
+	elif click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		_column = column
+		_row = row
+		buy(column, row)
+		_refresh()
+
+
 func _refresh() -> void:
 	_balance_label.text = "Tenés %d McoinIA" % MetaProgress.get_balance()
 	for i: int in 2:
@@ -135,9 +154,12 @@ func _refresh() -> void:
 			var selected: bool = i == _column and r == _row
 			var card := PanelContainer.new()
 			card.add_theme_stylebox_override("panel", UiSkin.card(selected, player.slot.color))
+			card.gui_input.connect(_on_card_input.bind(i, r))
 			var inner := VBoxContainer.new()
+			inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(inner)
 			var top := HBoxContainer.new()
+			top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			inner.add_child(top)
 			var name_label := Label.new()
 			name_label.text = "%s  (nivel %d de %d)" % [upgrade.display_name, level, upgrade.max_level()]

@@ -5,6 +5,7 @@ extends CanvasLayer
 ## volver a tirar el stock (25, y sube 25 cada vez) e irse.
 ## Aparece arriba del panel de ese jugador en el HUD. W/S o cruceta para moverse,
 ## Enter/E o A/X para comprar, Esc/B para irse.
+## Si en esta compu juega uno solo (solo u online), en vez del panel va Yole en pantalla completa (ShopStage).
 
 signal closed
 ## Para que Yole acompañe en el hub: cierra el trato o se ofende.
@@ -24,16 +25,22 @@ var _gold_label: Label
 var _quote: Label
 var _list: VBoxContainer
 var _wait: float = 0.3
+## Pantalla completa, o null si van los paneles chicos.
+var _stage: ShopStage
 
 
 ## `column` y `columns`: en qué lugar de la fila de paneles del HUD está este jugador.
-func open(shopper: PlayerCharacter, column: int, columns: int) -> void:
+## `intro`: lo que Yole dice antes de mostrar la mercadería (solo en pantalla completa).
+func open(shopper: PlayerCharacter, column: int, columns: int, intro: Array = []) -> void:
 	player = shopper
 	Hints.show("tienda")
 	layer = 35
 	player.menu_locked = true
 	player.slot.input.consume_all()
 	_ensure_stock()
+	if BigMenu.wanted():
+		_open_stage(intro)
+		return
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -57,6 +64,9 @@ func _physics_process(delta: float) -> void:
 	if _wait > 0.0 or not is_instance_valid(player):
 		return
 	var input: PlayerInput = player.slot.input
+	if _stage != null:
+		_stage_input(input)
+		return
 	if input.just_pressed(PlayerInput.Action.UP):
 		_selected = wrapi(_selected - 1, 0, _rows.size())
 		Sound.play("ui_move", -6.0, 0.0)
@@ -69,6 +79,41 @@ func _physics_process(delta: float) -> void:
 		choose(_selected)
 	elif (input.just_pressed(PlayerInput.Action.BACK) or input.just_pressed(PlayerInput.Action.PAUSE)):
 		close()
+
+
+func _open_stage(intro: Array) -> void:
+	_stage = ShopStage.new()
+	# Hermana del panel: al irse termina de cerrarse sola.
+	get_parent().add_child(_stage)
+	_stage.talk_finished.connect(func() -> void: _say(Dialogue.line("yole_saludo")))
+	_stage.hovered.connect(_point_at)
+	_stage.clicked.connect(func(index: int) -> void:
+		if _stage.is_shopping():
+			_point_at(index)
+			choose(index))
+	_stage.open(player.slot, intro)
+	_refresh()
+
+
+func _stage_input(input: PlayerInput) -> void:
+	if not _stage.is_shopping():
+		_stage.handle(input)
+		return
+	var direction: Vector2 = BigMenu.pressed_direction(input)
+	if direction != Vector2.ZERO:
+		_point_at(BigMenu.next_card(_stage.centers(), _selected, direction))
+	elif input.just_pressed(PlayerInput.Action.CONFIRM) or input.just_pressed(PlayerInput.Action.INTERACT):
+		choose(_selected)
+	elif input.just_pressed(PlayerInput.Action.BACK) or input.just_pressed(PlayerInput.Action.PAUSE):
+		close()
+
+
+func _point_at(index: int) -> void:
+	if index == _selected:
+		return
+	_selected = index
+	Sound.play("ui_move", -6.0, 0.0)
+	_refresh()
 
 
 ## Elige la fila `index` (también lo usan los tests).
@@ -97,6 +142,8 @@ func close() -> void:
 		player.menu_locked = false
 		player.slot.input.consume_all()
 		Dialogue.say("yole_chau", player.global_position + Vector3.UP * 2.6, GOLD)
+	if _stage != null:
+		_stage.close()
 	closed.emit()
 	queue_free()
 
@@ -154,6 +201,7 @@ func _build_rows() -> void:
 		for option: Dictionary in player.mimic_options():
 			_rows.append({"kind": &"mimic", "id": option["key"], "price": 0,
 					"label": "Copiar: %s" % option["title"], "desc": option["description"],
+					"name": option["title"], "tag": "EL MÍMICO COPIA",
 					"color": option["color"], "sold": false})
 		if not _rows.is_empty():
 			_selected = mini(_selected, _rows.size() - 1)
@@ -164,7 +212,8 @@ func _build_rows() -> void:
 			continue
 		_rows.append({"kind": &"special", "id": item.id, "price": Balance.shop.price_of(item),
 				"label": "[%s] %s" % [SpecialItem.RARITY_NAMES[item.rarity], item.display_name],
-				"desc": item.description, "color": SpecialItem.RARITY_COLORS[item.rarity], "sold": sold.has(item.id)})
+				"name": item.display_name, "tag": "RELIQUIA %s" % SpecialItem.RARITY_NAMES[item.rarity].to_upper(),
+				"desc": item.describe_for(player.data.display_name), "color": SpecialItem.RARITY_COLORS[item.rarity], "sold": sold.has(item.id)})
 	for key: String in ["yole", "kit"]:
 		if state.get(key, &"") == &"":
 			continue
@@ -173,14 +222,17 @@ func _build_rows() -> void:
 		_rows.append({"kind": &"kit", "id": upgrade.id, "price": Balance.shop.price_for(upgrade.relic_rarity),
 				"label": "[%s de %s] %s" % [SpecialItem.RARITY_NAMES[upgrade.relic_rarity],
 						player.data.display_name, upgrade.display_name],
-				"desc": upgrade.description + " (solo se consigue acá)",
+				"name": upgrade.display_name, "tag": "%s · SOLO PARA VOS" % SpecialItem.RARITY_NAMES[upgrade.relic_rarity].to_upper(),
+				"art": CharacterGuide.art_for(player.data.id, upgrade.description),
+				"desc": upgrade.description + ("" if BigMenu.wanted() else " (solo se consigue acá)"),
 				"color": SpecialItem.RARITY_COLORS[upgrade.relic_rarity],
 				"sold": sold.has(upgrade.id)})
 	_rows.append({"kind": &"box", "id": &"mystery_box", "price": Balance.shop.mystery_box_price,
 			"label": "Mystery Box", "desc": "Una reliquia al azar: casi siempre rara, a veces épica o legendaria... y a veces maldita",
+			"short": "Una reliquia al azar, a veces maldita",
 			"color": BOX_COLOR, "sold": false})
 	_rows.append({"kind": &"reroll", "id": &"", "price": reroll_price(), "label": "Volver a tirar el stock",
-			"desc": "Yole busca otra cosa en el fondo del puesto", "color": Color(0.8, 0.8, 0.85), "sold": false})
+			"desc": "Yole busca otra cosa en el fondo del puesto", "short": "Yole busca otra cosa en el forro", "color": Color(0.8, 0.8, 0.85), "sold": false})
 	_rows.append({"kind": &"leave", "id": &"", "price": 0, "label": "Irse",
 			"desc": "", "color": Color(0.7, 0.7, 0.75), "sold": false})
 	_selected = mini(_selected, _rows.size() - 1)
@@ -194,10 +246,14 @@ func _buy(row: Dictionary) -> void:
 		_say(Dialogue.line("yole_sin_plata"))
 		Sound.play("ui_error", 0.0, 0.0)
 		cant_afford.emit()
+		if _stage != null:
+			_stage.deny(_rows.find(row))
 		return
 	Sound.play("ui_confirm", 0.0, 0.0)
 	RunState.add_gold(index, -row["price"])
 	bought.emit()
+	if _stage != null:
+		_stage.deal(_rows.find(row))
 	if row["kind"] == &"box":
 		open_box()
 		_build_rows()
@@ -258,6 +314,10 @@ func open_box() -> StringName:
 	_say("¡Te tocó %s! %s" % [title, "Uh... devoluciones no acepto." if cursed else "¿Viste que era buena?"])
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.8, title,
 			SpecialItem.RARITY_COLORS[shown_rarity])
+	if _stage != null:
+		_stage.show_prize({"name": prize.get("display_name"), "text": prize.describe_for(player.data.display_name) if prize is SpecialItem else prize.get("description"),
+				"tag": SpecialItem.RARITY_NAMES[shown_rarity].to_upper(), "color": SpecialItem.RARITY_COLORS[shown_rarity],
+				"art": CharacterGuide.art_for(player.data.id, prize.get("description")) if prize is CharacterUpgrade else null})
 	return prize.get("id")
 
 
@@ -266,6 +326,8 @@ func _reroll() -> void:
 	var price: int = reroll_price()
 	if RunState.get_gold(index) < price:
 		_say(Dialogue.line("yole_sin_plata"))
+		if _stage != null:
+			_stage.deny(_selected)
 		return
 	RunState.add_gold(index, -price)
 	_state()["rerolls"] = int(_state().get("rerolls", 0)) + 1
@@ -303,6 +365,9 @@ func _build_panel() -> Control:
 
 
 func _refresh() -> void:
+	if _stage != null:
+		_stage.show_rows(_rows, _selected, RunState.get_gold(player.slot.index))
+		return
 	if _list == null:
 		return
 	_gold_label.text = "%s · tu oro: %d" % [player.slot.label, RunState.get_gold(player.slot.index)]
@@ -342,7 +407,9 @@ func _refresh() -> void:
 
 
 func _say(text: String) -> void:
-	if _quote != null:
+	if _stage != null:
+		_stage.say(text)
+	elif _quote != null:
 		_quote.text = "\"%s\"" % text
 
 

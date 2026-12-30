@@ -43,6 +43,7 @@ func open(by: PlayerCharacter) -> void:
 		line.add_child(_label("   " + Achievements.how(id), 15, Color(0.82, 0.82, 0.88) if done else Color(0.5, 0.5, 0.55)))
 		grid.add_child(line)
 	box.add_child(_label("E / X o B / Esc: cerrar", 16, Color(0.6, 0.6, 0.66)))
+	UiMotion.pop_in(panel)
 
 
 func _physics_process(delta: float) -> void:

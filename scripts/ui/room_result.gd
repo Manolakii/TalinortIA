@@ -26,6 +26,7 @@ var _active: bool = false
 var _wait: float = 0.0
 ## Si está, "seguir" llama a esto en vez de empezar una partida nueva (ganaron el stage).
 var _on_continue: Callable
+var _outer: VBoxContainer
 
 
 func _ready() -> void:
@@ -48,6 +49,7 @@ func _ready() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", -14)
 	center.add_child(outer)
+	_outer = outer
 	var scroll := PanelContainer.new()
 	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
 	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -103,6 +105,7 @@ func show_result(won: bool, title: String = "", line: String = "", on_continue: 
 		child.queue_free()
 	_stats_holder.add_child(RunStatsPanel.new())
 	_panel.visible = true
+	UiMotion.pop_in(_outer, 0.3)
 
 
 func _physics_process(delta: float) -> void:

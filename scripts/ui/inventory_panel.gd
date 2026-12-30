@@ -178,6 +178,7 @@ func _build() -> void:
 	var hint: String = "Tab: cerrar · pasá el mouse por arriba para leer" if slot.is_keyboard \
 			else "Stick o cruceta: elegir · Back o B: cerrar"
 	box.add_child(_label(hint, 15, Color(0.6, 0.6, 0.66)))
+	UiMotion.pop_in(panel)
 
 
 func _section_node(section: int) -> Control:

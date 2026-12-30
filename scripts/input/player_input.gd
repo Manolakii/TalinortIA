@@ -21,6 +21,7 @@ enum Action {
 	RIGHT,      ## Menús: D o flecha derecha / cruceta o stick.
 	UP,         ## Menús: W o flecha arriba / cruceta o stick.
 	DOWN,       ## Menús: S o flecha abajo / cruceta o stick.
+	GUIDE,      ## Guía de tu personaje: F1 / LB (L1).
 }
 
 const MOVE_DEADZONE := 0.2
@@ -112,6 +113,7 @@ func _read_keyboard(viewport: Viewport) -> void:
 			or Input.is_physical_key_pressed(KEY_UP)
 	_held[Action.DOWN] = Input.is_physical_key_pressed(KEY_S) \
 			or Input.is_physical_key_pressed(KEY_DOWN)
+	_held[Action.GUIDE] = Input.is_physical_key_pressed(KEY_F1)
 
 
 func _read_joypad() -> void:
@@ -139,6 +141,7 @@ func _read_joypad() -> void:
 	_held[Action.RIGHT] = _button(JOY_BUTTON_DPAD_RIGHT) or raw_move.x > MENU_STICK_THRESHOLD
 	_held[Action.UP] = _button(JOY_BUTTON_DPAD_UP) or raw_move.y < -MENU_STICK_THRESHOLD
 	_held[Action.DOWN] = _button(JOY_BUTTON_DPAD_DOWN) or raw_move.y > MENU_STICK_THRESHOLD
+	_held[Action.GUIDE] = _button(JOY_BUTTON_LEFT_SHOULDER)
 
 
 func _key(key: Key) -> float:

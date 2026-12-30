@@ -778,10 +778,14 @@ Pedido del grupo, cambia el GDD. Detalle en `docs/ONLINE.md`, capturas en `docs/
 
 **Sin probar:** entre dos casas de verdad, con el router abriendo el puerto solo. Tampoco cómo se siente con las manos.
 
-## 2026-12-30 — Prototipo de menús grandes y guía del personaje (a confirmar con el grupo)
-Está en una escena aparte (`scenes/visual_tests/big_menus_prototype.tscn`). Los menús del juego no cambiaron.
+## 2026-12-30 — Menús grandes y guía del personaje (confirmado por el grupo)
+Pedido del grupo: jugando solo u online, cada uno ve sus propios menús en pantalla completa. Capturas en `docs/capturas/2026-12-30_menus_en_el_juego/`.
 
-- **Cuándo:** con un solo jugador en esa compu (solo u online). Con amigos en la misma pantalla quedan los paneles de siempre.
-- **Tarjetas:** se tomó el cuadro de arriba del dibujo del grupo como lugar para una ilustración. Las mejoras usan el arte de la habilidad que mejoran. Los objetos y reliquias generales no tienen arte: llevan un rombo del color de la rareza con dos letras.
-- **Guía:** los textos están en `data/texts/guia.json` y los números salen de los datos del kit. Por ahora solo Tali.
-- **Tecla F1:** hoy en el juego cambia la calidad (atajo de prueba). Si se confirma la guía, ese atajo se mueve. Falta elegir el botón del joystick.
+- **Cuándo:** con un solo jugador en esa compu. Con amigos en la misma pantalla quedan los paneles chicos de siempre.
+- **Dibujos:** el grupo pidió que se vean nítidos o que no estén. Ningún dibujo se muestra más grande que su tamaño real, y los personajes de estos menús son el modelo 3D en vivo. Lo que no tiene arte (objetos, reliquias generales, habilidades del Maestro y el Croco) lleva un rombo con letras.
+- **Yole:** habla de cerca y después abre el chaleco: la mercadería está cosida en el forro. "Campera" se tomó como el chaleco que ya tiene; su diseño no cambió.
+- **Guía:** F1, o LB en joystick (de prueba). Jugando solo frena la partida; online no. El Croco sale como cápsula porque todavía no tiene diseño.
+- **Atajo de prueba:** calidad baja pasó de F1 a F6.
+- **Diálogos y demás paneles:** el texto se escribe de a poco (el primer botón lo completa) y los paneles entran con una animación corta. El puesto de McoinIA se puede usar con el mouse.
+- **Textos (sin cambiar números):** el ADN fúngico decía "0,3 de chance" y ahora dice "30%". El Acelerador Espiritual muestra en la tienda solo lo que le hace a tu personaje.
+- **Prueba rápida:** `scenes/visual_tests/big_menus_prototype.tscn` abre estos menús sin tener que jugar hasta encontrarlos. No guarda nada.

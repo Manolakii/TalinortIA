@@ -2,7 +2,7 @@ extends Node
 ## Presets de calidad (bajo, medio, alto) y flags de debug.
 ## La calidad elegida se guarda en user://settings.cfg.
 ##
-## Atajos (solo en builds de debug): F1 bajo, F2 medio, F3 alto, F4 overlay de debug.
+## Atajos (solo en builds de debug): F6 bajo, F2 medio, F3 alto, F4 overlay de debug.
 ## F11 alterna pantalla completa siempre.
 
 const PRESET_PATHS: Dictionary[StringName, String] = {
@@ -164,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not OS.is_debug_build():
 		return
 	match key.physical_keycode:
-		KEY_F1:
+		KEY_F6:
 			set_quality(&"low")
 		KEY_F2:
 			set_quality(&"medium")
