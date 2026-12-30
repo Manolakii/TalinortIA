@@ -5,6 +5,8 @@ extends CanvasLayer
 ##   N: pasar a la sala siguiente. Después de la última del 1-3, empieza otra partida.
 ##   1, 2, 3: ir a la primera sala de ese escenario.
 ##   L: la sala siguiente es de élite. U: es de aguante.
+##   O: abrir las puertas ya mismo, sin pelear. Cada toque muestra otro par.
+##   P: ganar la sala (sale el premio y después las puertas).
 ##   K: bajar a los enemigos que están en la sala.
 
 const STAGE_SCENE := "res://scenes/run/stage_run.tscn"
@@ -15,6 +17,7 @@ const REPEATED := "ffb35c"
 var runs: Array[Dictionary] = [{}]
 var _label: RichTextLabel
 var _last_template: RoomTemplate
+var _pair: int = 0
 
 
 func _ready() -> void:
@@ -54,15 +57,59 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			next_room()
 		KEY_1, KEY_2, KEY_3:
 			go_to_scenario(key.physical_keycode - KEY_1)
+		KEY_O:
+			show_doors()
+		KEY_P:
+			win_room()
 		KEY_L:
 			next_room(RoomKind.Type.ELITE)
 		KEY_U:
 			next_room(RoomKind.Type.SURVIVAL)
 		KEY_K:
-			for node: Node in get_tree().get_nodes_in_group(&"enemies"):
-				var info := DamageInfo.new()
-				info.amount = 99999.0
-				(node as Enemy).health.apply_damage(info)
+			_kill_all()
+
+
+func _kill_all() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var info := DamageInfo.new()
+		info.amount = 99999.0
+		(node as Enemy).health.apply_damage(info)
+
+
+## La pelea termina acá: no llegan más oleadas.
+func _end_fight(run: Node) -> void:
+	if run.director != null:
+		run.director.state = CombatDirector.Phase.CLEARED
+	_kill_all()
+
+
+func win_room() -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run._done or run.in_challenge:
+		return
+	_end_fight(run)
+	run._room_done()
+
+
+## Abre el par de puertas que sigue de la tabla y lleva a los jugadores al lado.
+func show_doors() -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run.in_challenge or run._boss_is_next() \
+			or (run._done and not run._doors_shown):
+		return
+	_end_fight(run)
+	run._done = true
+	run._doors_shown = true
+	for door: RoomDoor in run._exit_doors:
+		door.queue_free()
+	run._exit_doors.clear()
+	var pair: Vector2i = run.config.door_pairs[_pair % run.config.door_pairs.size()]
+	_pair += 1
+	for side: Array in [[pair.x, -1.0], [pair.y, 1.0]]:
+		run._exit_doors.append(run._add_reward_door(side[0], Vector3(run.DOOR_X * side[1], 0, run.DOOR_Z)))
+	for player: PlayerCharacter in run.players:
+		player.global_position = Vector3(player.slot.index * 1.5, 0, run.DOOR_Z + 4.5)
+		player.reset_physics_interpolation()
 
 
 func go_to_scenario(scenario: int) -> void:
@@ -86,12 +133,12 @@ func next_room(type: int = -1) -> void:
 		return
 	if type < 0:
 		type = run.roll_room_type(RunState.room_rng(&"next_room"))
-	run.go_to(type, RoomKind.Reward.ITEM)
+	run.go_to(type, RoomKind.Reward.ELITE if type == RoomKind.Type.ELITE else RoomKind.Reward.ITEM)
 
 
 ## Las últimas partidas, por escenario. En naranja, las salas que también salieron en la anterior.
 func summary() -> String:
-	var text: String = "[b]Prueba de variedad[/b]\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
+	var text: String = "[b]Prueba de variedad[/b]\nO: ver las puertas (cada toque, otro par)\nP: ganar la sala y cobrar el premio\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
 	text += _troop()
 	for i: int in range(maxi(runs.size() - RUNS_SHOWN, 0), runs.size()):
 		text += "\n[b]Partida %d[/b]%s\n" % [i + 1, " (esta)" if i == runs.size() - 1 else ""]

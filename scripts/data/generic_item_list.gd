@@ -31,15 +31,19 @@ func available(owned: Array) -> Array[GenericItem]:
 	return result
 
 
-## `count` opciones distintas, cada una con su rareza tirada al azar.
-func offer(owned: Array, rng: RandomNumberGenerator, count: int) -> Array[GenericItem]:
+## `count` opciones distintas, cada una con su rareza tirada al azar. Con `min_rarity` no salen los de
+## menos rareza, salvo que ya no quede ningún otro.
+func offer(owned: Array, rng: RandomNumberGenerator, count: int, min_rarity: int = 0) -> Array[GenericItem]:
 	var pool: Array[GenericItem] = available(owned)
 	var result: Array[GenericItem] = []
 	while result.size() < count and not pool.is_empty():
-		var rarity: int = roll_rarity(rng)
+		var rarity: int = roll_rarity(rng, min_rarity)
 		var of_rarity: Array[GenericItem] = []
 		# Si no queda ninguno de esa rareza, prueba la de abajo (y después cualquiera).
-		for r: int in range(rarity, -1, -1):
+		var order: Array = range(rarity, min_rarity - 1, -1)
+		if min_rarity > 0:
+			order += range(rarity + 1, rarity_weights.size()) + range(min_rarity - 1, -1, -1)
+		for r: int in order:
 			for item: GenericItem in pool:
 				if item.rarity == r:
 					of_rarity.append(item)
@@ -53,11 +57,16 @@ func offer(owned: Array, rng: RandomNumberGenerator, count: int) -> Array[Generi
 	return result
 
 
-func roll_rarity(rng: RandomNumberGenerator) -> int:
+func roll_rarity(rng: RandomNumberGenerator, min_rarity: int = 0) -> int:
 	var roll: float = rng.randf()
+	if min_rarity > 0:
+		var total: float = 0.0
+		for r: int in range(min_rarity, rarity_weights.size()):
+			total += rarity_weights[r]
+		roll *= total
 	var accumulated: float = 0.0
-	for r: int in rarity_weights.size():
+	for r: int in range(min_rarity, rarity_weights.size()):
 		accumulated += rarity_weights[r]
 		if roll < accumulated:
 			return r
-	return 0
+	return min_rarity

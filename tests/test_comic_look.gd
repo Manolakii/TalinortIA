@@ -356,7 +356,7 @@ func test_exit_doors_wait_closed_and_light_up() -> void:
 	var doors: Array[RoomDoor] = _doors()
 	assert_eq(doors.size(), 2)
 	# Los mismos premios que daba antes el sorteo del final, en el mismo lugar.
-	var rewards: Array[int] = _run.pick_distinct(_run.config.reward_weights, 2, RunState.room_rng(&"doors"))
+	var rewards: Array[int] = _run.roll_doors(RunState.room_rng(&"doors"))
 	assert_eq([doors[0].reward, doors[1].reward], rewards)
 	assert_eq([doors[0].position, doors[1].position], [Vector3(-7, 0, -12.5), Vector3(7, 0, -12.5)])
 	for door: RoomDoor in doors:
@@ -421,8 +421,11 @@ func test_hidden_door_arrives_lit() -> void:
 
 func test_each_prize_has_its_color() -> void:
 	var style: DoorStyle = ComicDoor.STYLE
-	assert_ne(style.reward_color(RoomKind.Reward.GOLD), style.reward_color(RoomKind.Reward.ITEM))
-	assert_ne(style.reward_color(RoomKind.Reward.CHALLENGE), style.reward_color(RoomKind.Reward.ITEM))
+	var seen: Array[Color] = []
+	for reward: int in [RoomKind.Reward.ITEM, RoomKind.Reward.GOLD, RoomKind.Reward.CHALLENGE,
+			RoomKind.Reward.SURPRISE, RoomKind.Reward.ELITE]:
+		assert_false(seen.has(style.reward_color(reward)))
+		seen.append(style.reward_color(reward))
 
 
 ## La última sala del stage tiene una sola puerta: la del boss.

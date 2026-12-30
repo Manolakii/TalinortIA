@@ -2,13 +2,14 @@ class_name RoomKind
 extends RefCounted
 ## Tipos de sala (GDD, Tipos de sala) y premios de las puertas.
 ## Pedido del grupo: se avanza de sala en sala por salas de COMBATE (normal, élite o aguante).
-## Las puertas muestran el PREMIO (objeto u oro) y el tipo de combate es sorpresa. Los eventos son
+## Las puertas muestran el PREMIO (objeto, oro u objeto sorpresa) y adentro hay combate o aguante. La
+## de Élite avisa la pelea, que es más difícil y paga más (variedad, 2026-12-30). Los eventos son
 ## DESAFÍOS: una puerta que aparece cada tanto, se entra, se juega y se vuelve a la misma sala
 ## (como una grieta). Tesoro y Cabaña de Pipo son salas extra escondidas.
 
 enum Type { COMBAT, ELITE, TREASURE, MIMICS, PRISONERS, PIPO_CABIN, ESCORT, MAZE, STAMPEDE, BOSS, SURVIVAL,
 		FAKER, BRAZIERS, DRUM, BET }
-enum Reward { NONE, ITEM, GOLD, CHALLENGE }
+enum Reward { NONE, ITEM, GOLD, CHALLENGE, SURPRISE, ELITE }
 
 const NAMES: Dictionary = {
 	Type.COMBAT: "Combate",
@@ -35,6 +36,8 @@ const REWARD_NAMES: Dictionary = {
 	Reward.ITEM: "Objeto",
 	Reward.GOLD: "Oro",
 	Reward.CHALLENGE: "Desafío",
+	Reward.SURPRISE: "Objeto sorpresa",
+	Reward.ELITE: "Élite",
 }
 
 
@@ -48,6 +51,11 @@ static func reward_name(reward: int) -> String:
 
 static func has_combat(type: int) -> bool:
 	return type in [Type.COMBAT, Type.ELITE, Type.PRISONERS, Type.SURVIVAL]
+
+
+## Qué se lleva el que gana la sala, para el cartel de arriba.
+static func prize_name(reward: int) -> String:
+	return "Objeto de lujo" if reward == Reward.ELITE else reward_name(reward)
 
 
 ## Salas extra: no cuentan como sala del escenario.

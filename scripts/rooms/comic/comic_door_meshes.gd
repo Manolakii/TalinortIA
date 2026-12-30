@@ -192,6 +192,39 @@ static func swords(color: Color, gold: Color) -> Array[Array]:
 	return pieces
 
 
+## Un signo de pregunta gordo, con dos rombitos: hay un objeto, pero no se sabe cuál.
+static func question(color: Color) -> Array[Array]:
+	return [[question_mesh(), color, Transform3D.IDENTITY],
+			[gem_mesh(Vector2(0.17, 0.24), 0.09), color, Transform3D(Basis.IDENTITY, Vector3(-0.72, 0.3, 0))],
+			[gem_mesh(Vector2(0.14, 0.2), 0.08), color, Transform3D(Basis.IDENTITY, Vector3(0.72, -0.34, 0))]]
+
+
+static func question_mesh() -> TextMesh:
+	var mesh := TextMesh.new()
+	mesh.text = "?"
+	mesh.font = UiSkin.font("title")
+	mesh.font_size = 64
+	mesh.pixel_size = 0.034
+	mesh.depth = 0.34
+	return mesh
+
+
+## Corona con puntas y piedras: el enemigo élite.
+static func crown(color: Color) -> Array[Array]:
+	var pale: Color = color.lerp(Color.WHITE, 0.55)
+	var pieces: Array[Array] = [[_disc(0.66, 0.34), color, Transform3D(Basis.IDENTITY, Vector3(0, -0.36, 0))],
+			[_disc(0.7, 0.09), pale, Transform3D(Basis.IDENTITY, Vector3(0, -0.52, 0))]]
+	for i: int in 7:
+		var angle: float = TAU * i / 7.0 + PI * 0.5
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var tall: float = 0.62 if i % 2 == 0 else 0.46
+		pieces.append([gem_mesh(Vector2(0.2, tall), 0.09), color,
+				Transform3D(Basis(Vector3.UP, PI * 0.5 - angle), out * 0.58 + Vector3(0, -0.1, 0))])
+		pieces.append([gem_mesh(Vector2(0.09, 0.12), 0.06), pale,
+				Transform3D(Basis(Vector3.UP, PI * 0.5 - angle), out * 0.68 + Vector3(0, -0.34, 0))])
+	return pieces
+
+
 ## Cofre cerrado, con flejes y cerradura del color del premio.
 static func chest(color: Color) -> Array[Array]:
 	var wood := Color(0.6, 0.36, 0.19)

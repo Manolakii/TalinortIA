@@ -8,6 +8,9 @@ extends Resource
 ## Plateado frío, como las cartas de "OBJETO".
 @export var item: Color = Color(0.6, 0.76, 0.92)
 @export var challenge: Color = Color(0.93, 0.28, 0.5)
+## Objeto sorpresa: rosa perla (el blanco parecía una puerta apagada). Élite: rojo vino, más oscuro que el P2.
+@export var surprise: Color = Color(1, 0.7, 0.78)
+@export var elite: Color = Color(0.72, 0.1, 0.14)
 @export var treasure: Color = Color(1.0, 0.72, 0.14)
 @export var pipo_cabin: Color = Color(1.0, 0.86, 0.62)
 @export var boss: Color = Color(0.82, 0.78, 0.68)
@@ -37,6 +40,10 @@ func reward_color(reward: int) -> Color:
 			return gold
 		RoomKind.Reward.CHALLENGE:
 			return challenge
+		RoomKind.Reward.SURPRISE:
+			return surprise
+		RoomKind.Reward.ELITE:
+			return elite
 	return item
 
 

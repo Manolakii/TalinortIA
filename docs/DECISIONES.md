@@ -821,3 +821,17 @@ Tabla aprobada por el grupo, en el GDD (Enemigos, Stage 1). Capturas en `docs/ca
 - **Arreglado de paso:** si alguien estaba cayendo al vacío justo al cambiar de sala, quedaba invisible el resto de la partida. Ahora entra entero a la sala nueva y esa caída no le saca vida.
 - **Prueba rápida:** en `variety_start.tscn`, 1, 2 y 3 llevan a cada escenario, L a una sala de élite y U a una de aguante. A la izquierda se listan los enemigos de la sala.
 - **Arreglado después de jugarla:** el juego se colgaba si un árbol vigía daba la alarma en una sala de aguante. Ahora llama cegados. Se jugaron solas las 25 salas en combate, élite y aguante (75 combinaciones) disparando alarmas, eventos y todo lo que se rompe, sin más errores.
+
+### 3. Puertas que se piensan
+
+Tabla aprobada por el grupo, en el GDD (Puertas). Capturas en `docs/capturas/2026-12-30_puertas_nuevas/`.
+
+- **Los números** están en `data/rooms/stage1.tres`: `door_pairs` y `door_pair_weights` (qué pares salen y cuánto), `surprise_min_rarity` y `gold_reward`.
+- **Asumido:** en la puerta de Élite el cartel dice "Élite" y, ya en la sala, el premio se llama "Objeto de lujo".
+- **Asumido:** cada puerta tiene una línea chica que explica el premio. En la de Oro es la cantidad real del escenario que sigue.
+- **Asumido:** si en Objeto sorpresa se usa el Dado para volver a tirar, el objeto nuevo también es raro o mejor.
+- **Asumido:** si ya no queda ningún objeto raro o mejor para ofrecer, toca uno común (es casi imposible).
+- **Colores:** Objeto sorpresa en rosa perla con un signo de pregunta (en blanco parecía una puerta apagada); Élite en rojo vino con una corona.
+- **Prueba rápida:** en `variety_start.tscn`, O abre las puertas sin pelear (cada toque muestra otro par) y P gana la sala para cobrar el premio.
+- **Para mirar jugando:** entra un poco más de oro y salen más objetos raros. Además ahora los élites se pueden evitar o buscar, y cada élite da McoinIA.
+

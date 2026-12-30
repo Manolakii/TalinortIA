@@ -149,7 +149,7 @@ func room_title() -> String:
 	var text: String = "%s · Sala %d de %d · %s" % [scenario_name, RunState.room_index + 1,
 			config.rooms_per_scenario, RoomKind.display_name(room_type)]
 	if RunState.room_reward != RoomKind.Reward.NONE:
-		text += " · Premio: %s" % RoomKind.reward_name(RunState.room_reward)
+		text += " · Premio: %s" % RoomKind.prize_name(RunState.room_reward)
 	var variant_label: String = RoomVariants.label(variants)
 	if variant_label != "":
 		text += " · " + variant_label
@@ -596,8 +596,11 @@ func finish_room(event_perfect: bool, bonus_item: bool, event_lost: bool) -> voi
 		show_banner("Perdieron el evento: esta vez no hay premio.", 4.0)
 	if reward == RoomKind.Reward.GOLD:
 		await _give_gold_reward()
+	if reward == RoomKind.Reward.SURPRISE:
+		await _pick(RewardPicker.Kind.ITEM, "Raro o mejor: este es el que te tocó", 1, config.surprise_min_rarity)
 	var sources: int = 0
-	for source: bool in [reward == RoomKind.Reward.ITEM, RoomKind.gives_item(room_type), event_perfect]:
+	# La puerta de Élite cuenta doble: avisó una pelea más difícil, paga objeto de lujo.
+	for source: bool in [reward in [RoomKind.Reward.ITEM, RoomKind.Reward.ELITE], RoomKind.gives_item(room_type), event_perfect]:
 		sources += 1 if source else 0
 	if sources > 0:
 		var better: bool = sources >= 2
@@ -742,7 +745,7 @@ func _finish_stage() -> void:
 	get_tree().change_scene_to_file(HUB_SCENE)
 
 
-func _pick(kind: RewardPicker.Kind, heading: String = "", option_count: int = -1) -> void:
+func _pick(kind: RewardPicker.Kind, heading: String = "", option_count: int = -1, surprise_rarity: int = 0) -> void:
 	if option_count <= 0:
 		option_count = config.upgrade_options
 	var eligible: Array[PlayerCharacter] = []
@@ -755,6 +758,7 @@ func _pick(kind: RewardPicker.Kind, heading: String = "", option_count: int = -1
 		return
 	var picker := RewardPicker.new()
 	add_child(picker)
+	picker.surprise_rarity = surprise_rarity
 	picker.start(kind, eligible, heading, option_count)
 	await picker.finished
 	picker.queue_free()
@@ -790,12 +794,44 @@ func _place_exit_doors(boss: bool) -> void:
 	if boss:
 		_exit_doors.append(_add_room_door(RoomKind.Type.BOSS, Vector3(0, 0, DOOR_Z), true))
 		return
-	var rewards: Array[int] = pick_distinct(config.reward_weights, 2, RunState.room_rng(&"doors"))
+	var rewards: Array[int] = roll_doors(RunState.room_rng(&"doors"))
 	var extra: String = ""
 	if RunState.room_index >= config.rooms_per_scenario - 1 and not _boss_is_next():
 		extra = "\n" + config.scenario_names[mini(RunState.scenario + 1, config.scenario_names.size() - 1)].get_slice(" · ", 0)
 	_exit_doors.append(_add_reward_door(rewards[0], Vector3(-DOOR_X, 0, DOOR_Z), extra, true))
 	_exit_doors.append(_add_reward_door(rewards[1], Vector3(DOOR_X, 0, DOOR_Z), extra, true))
+
+
+## Los premios de las dos puertas (izquierda, derecha), según la tabla de pares.
+func roll_doors(rng: RandomNumberGenerator) -> Array[int]:
+	# La sala que sigue abre un escenario: ahí no hay élite.
+	var no_elite: bool = RunState.room_index >= config.rooms_per_scenario - 1
+	var weights: Array[int] = config.door_pair_weights.duplicate()
+	for i: int in weights.size():
+		var pair: Vector2i = config.door_pairs[i]
+		if no_elite and RoomKind.Reward.ELITE in [pair.x, pair.y]:
+			weights[i] = 0
+	var chosen: Vector2i = config.door_pairs[pick_distinct(weights, 1, rng)[0]]
+	var doors: Array[int] = [chosen.x, chosen.y]
+	if rng.randf() < 0.5:
+		doors.reverse()
+	return doors
+
+
+## Una línea que explica la puerta: el motivo para elegirla.
+func door_note(reward: int) -> String:
+	match reward:
+		RoomKind.Reward.ITEM:
+			return "elegís 1 de %d" % config.upgrade_options
+		RoomKind.Reward.GOLD:
+			var next: int = RunState.scenario + (1 if RunState.room_index >= config.rooms_per_scenario - 1 else 0)
+			var gold: Vector2i = config.gold_reward_for(next)
+			return "%d a %d para cada uno" % [gold.x, gold.y]
+		RoomKind.Reward.SURPRISE:
+			return "al azar, raro o mejor"
+		RoomKind.Reward.ELITE:
+			return "más difícil: elegís 1 de %d" % config.upgrade_options_bonus
+	return ""
 
 
 func _open_exit_doors(boss: bool) -> void:
@@ -842,8 +878,7 @@ static func pick_distinct(weights: Array[int], count: int, rng: RandomNumberGene
 	return result
 
 
-## Lo que hay detrás de una puerta de premio: una sala de combate sorpresa (normal, élite o
-## aguante). La primera sala de cada escenario nunca es élite.
+## Lo que hay detrás de una puerta de premio: combate normal o aguante. Las de élite tienen su puerta.
 func roll_room_type(rng: RandomNumberGenerator) -> int:
 	var weights: Array[int] = config.room_weights.duplicate()
 	if RunState.room_index >= config.rooms_per_scenario - 1 and not RoomKind.is_bonus(room_type):
@@ -855,7 +890,7 @@ func _add_reward_door(reward: int, at: Vector3, extra: String = "", closed: bool
 	var door := RoomDoor.new()
 	door.position = at
 	_room_root.add_child(door)
-	door.setup_reward(reward, extra, closed)
+	door.setup_reward(reward, extra, closed, door_note(reward))
 	door.chosen.connect(_on_door_chosen)
 	comic_look.add_door(door)
 	return door
@@ -913,6 +948,8 @@ func go_through(door: RoomDoor) -> void:
 		enter_challenge(door)
 	elif door.room_type >= 0:
 		go_to(door.room_type)
+	elif door.reward == RoomKind.Reward.ELITE:
+		go_to(RoomKind.Type.ELITE, door.reward)
 	else:
 		go_to(roll_room_type(RunState.room_rng(&"next_room")), door.reward)
 

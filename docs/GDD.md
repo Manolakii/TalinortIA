@@ -164,13 +164,24 @@ Una partida es Birig Bamba → Stage 1 → Birig Bamba → Stage 2 → Birig Bam
 
 **Salas sin repetir** (*2026-12-30, pedido del grupo*): en una partida no sale dos veces la misma sala de pelea. Además, las últimas 3 que vieron en cada escenario salen menos en la partida siguiente (4 veces menos chance que las otras). Con una semilla elegida a mano no se tiene en cuenta lo anterior, para que esa partida salga siempre igual.
 
+**Puertas** (*2026-12-30, pedido del grupo; antes eran siempre un Objeto y un Oro, y casi siempre se elegía Objeto*): al terminar la sala hay dos puertas, siempre distintas. Cada una dice qué da.
+
+| Puerta | Premio | Por qué elegirla | Aparece en |
+| --- | --- | --- | --- |
+| Objeto | Elegir 1 de 2 | Es la segura: elegís lo que te sirve | 60% |
+| Oro | 45 a 60 para cada uno (+15% por escenario) | Con dos o tres bolsas se compra una reliquia rara de Yole | 50% |
+| Objeto sorpresa | 1 objeto al azar, raro o mejor | Mejor calidad, pero no se elige cuál | 45% |
+| Élite | Elegir 1 de 3, más el oro de los élites | La pelea es más difícil y paga más | 45% |
+
+Los pares salen así: Objeto y Oro 20%, Objeto y Sorpresa 20%, Objeto y Élite 20%, Oro y Sorpresa 15%, Oro y Élite 15%, Sorpresa y Élite 10%. Detrás de las tres primeras hay combate o aguante, nunca un élite escondido. La primera sala de cada escenario no puede ser de élite: ahí se sortea entre los otros pares. Las puertas de Desafío, Tesoro, Cabaña y boss no cambian.
+
 ### Tipos de sala
 
 | Sala | Cómo se pasa | Premio |
 | --- | --- | --- |
 | Combate | Vencer a todos los enemigos, en 2 o 3 oleadas. *2026-12-03, pedido del grupo (estilo Hades):* la primera ya está en la sala, en grupos que esperan y se despiertan al acercarse; las siguientes entran caminando desde los bordes. Nunca aparecen de la nada | Oro, y en algunas un objeto (elegir 1 de 2). *2026-11-15, pedido del grupo: antes era una mejora, y se elegía entre 3* |
 | Aguante *(2026-11-15, pedido del grupo)* | Aguantar 40 s mientras llegan tandas de enemigos sin parar | Igual que Combate |
-| Élite | Igual, con 1 o 2 élites y menos enemigos comunes | Objeto asegurado y más oro *(2026-11-15: antes, mejora)* |
+| Élite | Igual, con 1 o 2 élites y menos enemigos comunes | Objeto de lujo (elegir 1 de 3) y más oro *(2026-11-15: antes, mejora; 2026-12-30: tiene su propia puerta, antes salía sin aviso)* |
 | Evento (Desafío) | Resolver el evento (abajo). *2026-11-15, pedido del grupo:* es una puerta extra que aparece cada tanto; se entra, se juega y se vuelve a la misma sala (como una grieta). Solo las salas de combate (normal, élite o aguante) hacen avanzar | Si se gana: una mejora de lujo (elegir 1 de 3; antes 1 de 4). *2026-11-15:* los desafíos no dan oro (ni cofre con oro, ni enemigos, ni vasijas). Si se pierde, nada |
 | Tesoro | Sin pelea, o con un guardia | Un cofre y vasijas |
 | Cabaña del General Pipo | Solo en el Stage 1. Está escondida y se encuentra resolviendo un acertijo | Easter egg si jugás con Pipo. Si no, Pipo te echa, pero te deja una torreta aliada para la sala siguiente |
@@ -203,7 +214,7 @@ Son beneficios propios de cada personaje, no objetos. *2026-11-15, pedido del gr
 
 ### Objeto al terminar un escenario: elegir 1 de 3 (decidido; *2026-11-15: ahora 1 de 2, y 1 de 3 los de lujo*)
 
-Al pasar de un escenario al siguiente (del 1-1 al 1-2, por ejemplo), cada jugador elige 1 de 3 **objetos genéricos**, que se apilan y suben estadísticas. Son 3 por stage y 9 por partida, más lo que se compre en Birig Bamba. *2026-11-15, pedido del grupo:* al revés: al pasar de escenario se elige una **mejora**, y los objetos salen de las puertas "Objeto" y de las salas de élite.
+Al pasar de un escenario al siguiente (del 1-1 al 1-2, por ejemplo), cada jugador elige 1 de 3 **objetos genéricos**, que se apilan y suben estadísticas. Son 3 por stage y 9 por partida, más lo que se compre en Birig Bamba. *2026-11-15, pedido del grupo:* al revés: al pasar de escenario se elige una **mejora**, y los objetos salen de las puertas "Objeto" y de las salas de élite. *2026-12-30:* también de la puerta "Objeto sorpresa" (ver Puertas).
 
 | Objeto genérico | Efecto por copia |
 | --- | --- |
@@ -239,7 +250,7 @@ El oro es individual. Para que nadie se pelee por las monedas, **cada jugador ve
 
 **Oro inicial:** 150, suficiente para un objeto raro o dos comunes antes del Stage 1.
 
-**Chequeo de los precios:** como ahora hay varias salas por escenario, el oro por fuente es más bajo. Una sala de combate del Stage 1 deja unos 22, y todo el Stage 1 unos 400. Al volver a Birig Bamba después del Gronk, cada jugador debería tener entre 350 y 400: alcanza para un épico, o un raro y un común, pero no para un legendario sin ahorrar desde el principio. Los precios que propusieron (70, 150, 250 y 470) siguen funcionando. *2026-11-16, pedido del grupo (en el playtest sobraba oro, ~690 por jugador):* todo el oro del Stage 1 baja ~30%: enemigos 1-3, élites 14, vasijas 1-4, cofre del tesoro 35-55, bolsa de oro 10-18, fin de escenario 20, boss 45 y Cobrador 20. *2026-11-20, pedido del grupo (elegir la puerta de Oro no rendía frente a un objeto):* la bolsa de oro de la sala de Oro pasa a 30-42 para cada uno, y sube 15% en cada escenario (35-48 en el X-2, 39-55 en el X-3).
+**Chequeo de los precios:** como ahora hay varias salas por escenario, el oro por fuente es más bajo. Una sala de combate del Stage 1 deja unos 22, y todo el Stage 1 unos 400. Al volver a Birig Bamba después del Gronk, cada jugador debería tener entre 350 y 400: alcanza para un épico, o un raro y un común, pero no para un legendario sin ahorrar desde el principio. Los precios que propusieron (70, 150, 250 y 470) siguen funcionando. *2026-11-16, pedido del grupo (en el playtest sobraba oro, ~690 por jugador):* todo el oro del Stage 1 baja ~30%: enemigos 1-3, élites 14, vasijas 1-4, cofre del tesoro 35-55, bolsa de oro 10-18, fin de escenario 20, boss 45 y Cobrador 20. *2026-11-20, pedido del grupo (elegir la puerta de Oro no rendía frente a un objeto):* la bolsa de oro de la sala de Oro pasa a 30-42 para cada uno, y sube 15% en cada escenario (35-48 en el X-2, 39-55 en el X-3). *2026-12-30, puertas nuevas:* la bolsa pasa a 45-60, con el mismo 15% por escenario.
 
 ### El Agucci tenebroso (*2026-11-15, pedido del grupo*)
 

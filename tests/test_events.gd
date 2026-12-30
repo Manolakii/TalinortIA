@@ -469,7 +469,8 @@ func test_main_path_is_only_combat_and_events_are_challenges() -> void:
 		assert_eq(config.room_weights[type], 0, "Los eventos no salen detrás de las puertas comunes")
 		assert_gt(config.challenge_weights[type], 0, "Salen como desafíos")
 	assert_gt(config.room_weights[RoomKind.Type.SURVIVAL], 0, "Hay salas de aguante")
-	assert_eq(config.reward_weights[RoomKind.Reward.CHALLENGE], 0, "El desafío es su propia puerta")
+	for pair: Vector2i in config.door_pairs:
+		assert_false(RoomKind.Reward.CHALLENGE in [pair.x, pair.y], "El desafío es su propia puerta")
 
 
 func test_challenges_come_like_a_deck() -> void:

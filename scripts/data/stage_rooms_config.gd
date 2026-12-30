@@ -50,13 +50,19 @@ func waves_for(type: int, scenario: int) -> Array[RoomWaves]:
 ## Tesoro, Mimics, Presos, Cabaña, Carreta, Laberinto, Estampida, Boss, Aguante.
 ## Pedido del grupo: se avanza solo por salas de combate (normal, élite o aguante); los eventos
 ## salen como desafíos de ida y vuelta.
-@export var room_weights: Array[int] = [50, 25, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0]
-## Premio que muestra cada puerta, en el orden de RoomKind.Reward: (nada), Mejora, Oro, Desafío
-## (el Desafío ya no es un premio de puerta: es su propia puerta, ver abajo).
-@export var reward_weights: Array[int] = [0, 55, 45, 0]
+@export var room_weights: Array[int] = [50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0]
+## Las dos puertas de salida salen de a pares (variedad, 2026-12-30): cada par es
+## (RoomKind.Reward, RoomKind.Reward) y tiene su peso en `door_pair_weights`. 1 = Objeto, 2 = Oro,
+## 4 = Objeto sorpresa, 5 = Élite. El Desafío es su propia puerta (ver abajo).
+## La primera sala de un escenario nunca es de élite: ahí se sortea entre los pares sin Élite.
+@export var door_pairs: Array[Vector2i] = [Vector2i(1, 2), Vector2i(1, 4), Vector2i(1, 5),
+		Vector2i(2, 4), Vector2i(2, 5), Vector2i(4, 5)]
+@export var door_pair_weights: Array[int] = [20, 20, 20, 15, 15, 10]
+## Objeto sorpresa: rareza mínima (0 común, 1 raro, 2 épico, 3 legendario).
+@export var surprise_min_rarity: int = 1
 ## Premio de Oro: para cada jugador (2026-11-20, pedido del grupo: que elegir la sala de oro
-## valga la pena; antes 10 a 18). Sube un poco en cada escenario del stage.
-@export var gold_reward: Vector2i = Vector2i(30, 42)
+## valga la pena; antes 10 a 18; 2026-12-30: de 30-42 a 45-60). Sube un poco en cada escenario.
+@export var gold_reward: Vector2i = Vector2i(45, 60)
 @export var gold_reward_scenario_growth: float = 0.15
 
 

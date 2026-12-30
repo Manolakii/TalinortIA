@@ -38,6 +38,8 @@ var kind: Kind = Kind.UPGRADE
 var _choices: Array[Choice] = []
 var _wait: float = 0.35
 var _option_count: int = 2
+## Objeto sorpresa: 0 = no; si no, la rareza mínima del único objeto que toca. Ponerlo antes de start().
+var surprise_rarity: int = 0
 ## El menú grande, o null si van los paneles chicos.
 var _menu: BigMenu
 
@@ -60,7 +62,8 @@ func start(which: Kind, players: Array[PlayerCharacter], heading: String = "", o
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
 	# Arriba: cartel de pergamino con el tipo y placa con la consigna (UiSkin).
-	var kind_title: String = "Mejora de personaje" if kind == Kind.UPGRADE else "Objeto"
+	var kind_title: String = "Mejora de personaje" if kind == Kind.UPGRADE else \
+			"Objeto sorpresa" if surprise_rarity > 0 else "Objeto"
 	var heading_text: String = heading if heading != "" else 			("Elegí una: es solo para tu personaje" if kind == Kind.UPGRADE else "Elegí uno: suma estadísticas y se apila")
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -110,7 +113,8 @@ func _start_big(player: PlayerCharacter, heading: String) -> void:
 	_menu = BigMenu.new()
 	add_child(_menu)
 	var is_upgrade: bool = kind == Kind.UPGRADE
-	_menu.open(player.slot, "Elegí una mejora" if is_upgrade else "Elegí un objeto", heading if heading != "" else
+	_menu.open(player.slot, "Elegí una mejora" if is_upgrade else
+			"¡Objeto sorpresa!" if surprise_rarity > 0 else "Elegí un objeto", heading if heading != "" else
 			("Es solo para %s" % player.data.display_name if is_upgrade else "Suma estadísticas y se apila"))
 	_menu.chosen.connect(func(index: int) -> void: pick(0, index))
 	if choice.options.is_empty():
@@ -129,6 +133,8 @@ func _fill_big(choice: Choice) -> void:
 		infos.append(option["big"])
 	_menu.set_cards(infos, BIG_CARD)
 	var hint: String = "Moverte: A / D, cruceta o mouse   ·   Elegir: Enter, E o clic (A / X)"
+	if surprise_rarity > 0:
+		hint = "Agarrarlo: Enter, E o clic (A / X)"
 	var left: int = RunState.rerolls_left.get(choice.player.slot.index, 0)
 	if choice.free_reroll:
 		hint += "   ·   Q (RB): volver a tirar, gratis"
@@ -154,7 +160,7 @@ func _options_for(player: PlayerCharacter) -> Array:
 	else:
 		# Rareza y nivel (pedido del grupo, 2026-11-20): si ya lo tenés, se ofrece el nivel siguiente.
 		var owned_items: Array = RunState.get_items(player.slot.index)
-		for item: GenericItem in Balance.generic_items.offer(owned_items, rng, _option_count):
+		for item: GenericItem in Balance.generic_items.offer(owned_items, rng, _option_count, surprise_rarity):
 			var next_level: int = owned_items.count(item.id) + 1
 			var upgrade_note: String = " (reemplaza al Lv %d)" % (next_level - 1) if next_level > 1 else ""
 			result.append({"id": item.id, "name": item.title_at(next_level),
@@ -236,7 +242,7 @@ func _pick(choice: Choice) -> void:
 	else:
 		RunState.add_item(choice.player.slot.index, option["id"])
 	Sound.play("ui_confirm", 0.0, 0.0)
-	_finish_choice(choice, "Elegiste: %s" % option["name"])
+	_finish_choice(choice, ("Te tocó: %s" if surprise_rarity > 0 else "Elegiste: %s") % option["name"])
 	_check_all_done()
 
 

@@ -166,6 +166,10 @@ func _build_icon(door: RoomDoor, game_icon: Node3D) -> void:
 		pieces = ComicDoorMeshes.coins(color)
 	elif door.reward == RoomKind.Reward.CHALLENGE:
 		pieces = ComicDoorMeshes.swords(color, STYLE.gold)
+	elif door.reward == RoomKind.Reward.SURPRISE:
+		pieces = ComicDoorMeshes.question(color)
+	elif door.reward == RoomKind.Reward.ELITE:
+		pieces = ComicDoorMeshes.crown(color)
 	else:
 		pieces = ComicDoorMeshes.gem(color)
 	var glow := StandardMaterial3D.new()

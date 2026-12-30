@@ -1,7 +1,7 @@
 class_name RoomDoor
 extends Node3D
-## Puerta al final de la sala. Las normales muestran el PREMIO (objeto, oro o desafío) y lo
-## que hay adentro es sorpresa. Las escondidas (Tesoro, Cabaña de Pipo) muestran la sala.
+## Puerta al final de la sala. Las normales muestran el PREMIO (objeto, oro, objeto sorpresa, élite o
+## desafío) y una línea que lo explica. Las escondidas (Tesoro, Cabaña de Pipo) muestran la sala.
 ## Sale del piso. Cualquier jugador se acerca y aprieta Interactuar (E / X).
 ##
 ## Puede estar puesta desde que empieza la sala, cerrada, hasta open_up(). Con el aspecto de siempre,
@@ -14,6 +14,7 @@ const STEEL := Color(0.82, 0.84, 0.88)
 const GOLD := Color(1.0, 0.78, 0.2)
 ## Los objetos se ven plateados (las mejoras, doradas), como en la pantalla de elegir.
 const SILVER := Color(0.78, 0.86, 0.95)
+const NOTE_COLOR := Color(0.9, 0.88, 0.8)
 const WOOD := Color(0.42, 0.26, 0.14)
 const USE_RADIUS := 2.4
 ## Lo que tarda en salir del piso; recién ahí se puede usar.
@@ -35,9 +36,10 @@ var _ready_to_use: bool = false
 
 
 ## Puerta de premio: lo de adentro es sorpresa. Con `closed` queda cerrada hasta open_up().
-func setup_reward(which: int, label_extra: String = "", closed: bool = false) -> void:
+## `note` es la línea chica de abajo del nombre.
+func setup_reward(which: int, label_extra: String = "", closed: bool = false, note: String = "") -> void:
 	reward = which
-	_build(RoomKind.reward_name(which) + label_extra)
+	_build(RoomKind.reward_name(which) + label_extra, note)
 	match which:
 		RoomKind.Reward.ITEM:
 			_rhombus(Vector3.ZERO, SILVER)
@@ -46,6 +48,10 @@ func setup_reward(which: int, label_extra: String = "", closed: bool = false) ->
 		RoomKind.Reward.CHALLENGE:
 			_swords(Vector3(-0.3, 0, 0))
 			_rhombus(Vector3(0.55, 0.15, 0))
+		RoomKind.Reward.SURPRISE:
+			_question()
+		RoomKind.Reward.ELITE:
+			_crown(ComicDoor.STYLE.elite)
 	if not closed:
 		open_up()
 
@@ -104,7 +110,7 @@ func set_comic(value: bool) -> void:
 	_prompt.position.y = 1.75 if value else 1.4
 
 
-func _build(text: String) -> void:
+func _build(text: String, note: String = "") -> void:
 	_game_visual = Node3D.new()
 	_game_visual.visible = false
 	add_child(_game_visual)
@@ -122,6 +128,15 @@ func _build(text: String) -> void:
 	title.outline_size = 13
 	title.position = Vector3(0, 0.4, 1.5)
 	_labels.add_child(title)
+	if note != "":
+		var line := _label(note, 30, NOTE_COLOR)
+		line.pixel_size = 0.01
+		line.outline_size = 10
+		line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		line.position = Vector3(0, 0.4, 1.5)
+		# Debajo del nombre, siempre a la misma distancia en pantalla (los carteles miran a la cámara).
+		line.offset.y = -30.0 * (1.0 + text.count("\n"))
+		_labels.add_child(line)
 	_prompt = _label("Entrar (E / X)", 40, GOLD)
 	_prompt.pixel_size = 0.01
 	_prompt.position = Vector3(0, 1.4, 1.9)
@@ -234,14 +249,22 @@ func _rhombus(offset: Vector3, color: Color = GOLD) -> void:
 	gem.material_override = Fx.flat_material(color, 1.8)
 
 
-func _crown() -> void:
+func _question() -> void:
+	var mark := MeshInstance3D.new()
+	mark.mesh = ComicDoorMeshes.question_mesh()
+	mark.scale = Vector3.ONE * 0.8
+	mark.material_override = Fx.flat_material(ComicDoor.STYLE.surprise, 1.4)
+	_icon.add_child(mark)
+
+
+func _crown(color: Color = STEEL) -> void:
 	var band := MeshInstance3D.new()
 	var ring := CylinderMesh.new()
 	ring.top_radius = 0.42
 	ring.bottom_radius = 0.42
 	ring.height = 0.28
 	band.mesh = ring
-	band.material_override = Fx.flat_material(STEEL, 0.8)
+	band.material_override = Fx.flat_material(color, 0.8)
 	_icon.add_child(band)
 	for i: int in 5:
 		var angle: float = TAU * i / 5.0
@@ -251,7 +274,7 @@ func _crown() -> void:
 		spike.mesh = prism
 		spike.position = Vector3(cos(angle) * 0.4, 0.32, sin(angle) * 0.4)
 		spike.rotation.y = -angle + PI * 0.5
-		spike.material_override = Fx.flat_material(STEEL, 0.8)
+		spike.material_override = Fx.flat_material(color, 0.8)
 		_icon.add_child(spike)
 
 

@@ -1,7 +1,7 @@
 {
 	"_nota": "Consejos que salen una sola vez, la primera vez que pasa algo (pulido, 2026-11-26). Se pueden volver a ver desde Opciones.",
 	"tabla": "Con Tab o Back / Select ves todo lo que juntaste en la partida: objetos, reliquias y mejoras.",
-	"puertas": "Cada puerta dice qué premio da la sala: un Objeto o una bolsa de Oro. Lo de adentro es sorpresa.",
+	"puertas": "Cada puerta dice qué premio da la sala. Hay cuatro: Objeto (elegís), Oro, Objeto sorpresa (al azar, pero raro o mejor) y Élite (más difícil, y elegís entre más).",
 	"desafio": "¡Una puerta de Desafío! Es de ida y vuelta: si lo ganan, una mejora de lujo. No da oro, y si lo pierden no pasa nada.",
 	"rarezas": "Los objetos tienen rareza: gris común, celeste raro, lila épico y dorado legendario. Si te sale uno que ya tenés, sube de nivel.",
 	"mejoras": "Las mejoras son de tu personaje y juegan con tus habilidades. Algunas tienen niveles: volver a elegirlas las sube.",
