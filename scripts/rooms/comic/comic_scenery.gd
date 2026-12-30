@@ -483,16 +483,16 @@ static func _material(material_name: String) -> ShaderMaterial:
 
 
 ## Material mientras está transparente: primero la distancia y después el dibujo de siempre. Va
-## después de los avisos y los aros del piso (prioridad 0), para que se vean a través.
+## después de los avisos y los aros del piso, para que se vean a través.
 static func _see_through_material(solid: ShaderMaterial, is_leaves: bool) -> ShaderMaterial:
 	if _see_through.has(solid):
 		return _see_through[solid]
 	var paint: ShaderMaterial = solid.duplicate()
-	paint.render_priority = 2
+	paint.render_priority = Telegraph.DRAW_ORDER + 2
 	var depth := ShaderMaterial.new()
 	depth.shader = SEE_THROUGH_DEPTH_SHADER
 	depth.set_shader_parameter("is_leaves", is_leaves)
-	depth.render_priority = 1
+	depth.render_priority = Telegraph.DRAW_ORDER + 1
 	depth.next_pass = paint
 	_see_through[solid] = depth
 	return depth

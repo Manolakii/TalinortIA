@@ -5,6 +5,8 @@ extends Node3D
 ##   muere un enemigo (la sombra lo suelta) y polvo al esquivar.
 ## Pegar y recibir se leen distinto (2026-12-29): pegar son chispas claras que brillan y salen
 ## disparadas, con un destello en el punto de impacto; recibir daño son gotas rojas más grandes y pesadas, que caen y casi no brillan.
+## Los personajes con estilo propio (CharacterData.effect_style) usan AttackEffects en vez de las
+## chispas comunes.
 ## Usa pools de partículas (CLAUDE.md: nada de crear nodos sin parar).
 
 const SPARKS := 10
@@ -24,6 +26,7 @@ const FLASH_GLOW := 0.9
 const HURT_GLOW := 1.6
 const PUFF_GLOW := 1.0
 
+var attack_effects := AttackEffects.new()
 var _sparks: Array[CPUParticles3D] = []
 var _flashes: Array[CPUParticles3D] = []
 var _hurts: Array[CPUParticles3D] = []
@@ -33,6 +36,7 @@ var _next: Dictionary = {"spark": 0, "flash": 0, "hurt": 0, "puff": 0, "dust": 0
 
 
 func _ready() -> void:
+	add_child(attack_effects)
 	for i: int in SPARKS:
 		_sparks.append(_make_sparks())
 	for i: int in FLASHES:
@@ -63,6 +67,11 @@ func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 		drops.amount = 22 if big else 15
 		drops.restart()
 		return
+	var attacker := _attacker_of(info)
+	if attacker != null and attacker.effect_style() != null and info.kind != DamageInfo.Kind.PROC:
+		attack_effects.impact(attacker.effect_style(), target, away if away != Vector3.UP else Vector3.RIGHT,
+				info.tint if info.tint.a > 0.0 else attacker.effect_color(), info.is_strong())
+		return
 	var sparks: CPUParticles3D = _take(_sparks, "spark")
 	sparks.global_position = at
 	sparks.direction = (away + Vector3.UP * 0.6).normalized()
@@ -88,12 +97,20 @@ func _on_enemy_died(enemy: Node3D) -> void:
 	var puff: CPUParticles3D = _take(_puffs, "puff")
 	puff.global_position = enemy.global_position + Vector3.UP * 0.8
 	puff.restart()
+	var victim := enemy as Enemy
+	var killer: Combatant = victim.last_hitter as Combatant if victim != null and is_instance_valid(victim.last_hitter) else null
+	if killer != null and killer.effect_style() != null:
+		attack_effects.death(killer.effect_style(), enemy, killer.effect_color())
 	# Matar un élite tiene que sentirse (pulido, 2026-11-26): sacudida fuerte y un aro de sombra
 	# que se abre (el sonido propio lo pone Sound).
 	if enemy is Enemy and (enemy as Enemy).is_elite:
 		Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.7)
 		var at := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
 		Fx.ring_burst(enemy.get_parent(), at, 3.2, Color(0.55, 0.3, 0.85), 0.45)
+
+
+func _attacker_of(info: DamageInfo) -> Combatant:
+	return info.attacker as Combatant if is_instance_valid(info.attacker) else null
 
 
 func _on_dodged(who: Node3D) -> void:

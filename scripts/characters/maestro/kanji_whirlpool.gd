@@ -6,6 +6,7 @@ extends Node3D
 
 const COLOR := Color(0.35, 0.65, 1.0)
 const TICK := 0.5
+const SHADER: Shader = preload("res://assets/shaders/fx/whirlpool.gdshader")
 
 var kit: MaestroKit
 var _dps: float = 18.0
@@ -26,7 +27,6 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_time_left -= delta
-	_visual.rotation.y -= delta * 4.0
 	if _time_left <= 0.0:
 		var tween: Tween = create_tween()
 		tween.tween_property(_visual, "scale", Vector3(0.01, 1.0, 0.01), 0.25)
@@ -57,22 +57,17 @@ func _physics_process(delta: float) -> void:
 func _build() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
-	var radius: float = kit.kd.blue_radius
-	for i: int in 3:
-		var ring := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		var r: float = radius * (1.0 - i * 0.3)
-		torus.inner_radius = r - 0.12
-		torus.outer_radius = r
-		ring.mesh = torus
-		ring.position.y = 0.05 + i * 0.02
-		ring.scale = Vector3(1.0, 0.3, 1.0)
-		ring.rotation.y = i * 0.7
-		var material := Fx.flat_material(Color(COLOR, 0.6 - i * 0.1), 1.2)
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		ring.material_override = material
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_visual.add_child(ring)
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * kit.kd.blue_radius * 2.0
+	water.mesh = plane
+	water.position.y = 0.12
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("edge_color", COLOR)
+	water.material_override = material
+	_visual.add_child(water)
 	_visual.scale = Vector3(0.1, 1.0, 0.1)
 	var tween: Tween = create_tween()
 	tween.tween_property(_visual, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT)

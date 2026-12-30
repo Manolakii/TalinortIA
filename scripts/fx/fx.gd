@@ -150,6 +150,9 @@ static func soft_particle_mesh(size: float, glow: float = 1.0, additive: bool = 
 static func prewarm(parent: Node3D) -> void:
 	var hidden: Vector3 = parent.global_position + Vector3(0.0, -3.0, 0.0)
 	ring_burst(parent, hidden, 1.0, Color.WHITE, 0.2)
+	var attack_effects: AttackEffects = AttackEffects.of(parent)
+	if attack_effects != null:
+		attack_effects.prewarm(hidden)
 	slash(parent, hidden, Vector3.FORWARD, 1.0, 90.0, Color.WHITE, 0.2)
 	var telegraph := Telegraph.new()
 	parent.add_child(telegraph)

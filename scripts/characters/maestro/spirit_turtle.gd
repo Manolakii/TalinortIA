@@ -12,7 +12,8 @@ const SPIRIT := Color(0.55, 0.9, 1.0)
 ## Modelo de Stewie (Blender, 2026-12-03) y su alto en el juego.
 const MODEL_PATH := "res://assets/models/characters/maestro/stewie_prueba.glb"
 const MODEL_HEIGHT := 2.1
-const WATER := Color(0.3, 0.6, 1.0, 0.35)
+const WATER := Color(0.3, 0.6, 1.0)
+const WATER_SHADER: Shader = preload("res://assets/shaders/fx/water_jet.gdshader")
 const WATER_TICK := 0.25
 
 enum Special { TAUNT, WATER, SHELL }
@@ -28,7 +29,7 @@ var _special_left: float = 0.0
 var _water_tick: float = 0.0
 var _water_beam: MeshInstance3D
 var _facing: Vector3 = Vector3.FORWARD
-var _visual: Node3D
+var visual: Node3D
 var _done: bool = false
 var _model: PlayerModel
 var _last_position: Vector3
@@ -44,7 +45,7 @@ func setup(owner_kit: MaestroKit) -> void:
 	_build()
 	var health_bonus: float = 1.0 + kit.upgrade_value(&"maestro_caparazon_reforzado") \
 			+ MetaProgress.bonus(&"maestro_stewie")
-	setup_combatant(DamageInfo.Team.PLAYERS, kd.turtle_health * health_bonus, 1.2, 1.6, _visual)
+	setup_combatant(DamageInfo.Team.PLAYERS, kd.turtle_health * health_bonus, 1.2, 1.6, visual)
 	add_to_group(&"enemy_targets")
 	health.died.connect(func(_info: DamageInfo) -> void: _vanish())
 	_entrance()
@@ -52,6 +53,14 @@ func setup(owner_kit: MaestroKit) -> void:
 
 func can_be_targeted_by_enemies() -> bool:
 	return is_targetable() and not _done
+
+
+func effect_style() -> EffectStyle:
+	return kit.data.effect_style if is_instance_valid(kit) else null
+
+
+func effect_color() -> Color:
+	return SPIRIT
 
 
 func target_priority() -> float:
@@ -79,14 +88,14 @@ func _physics_process(delta: float) -> void:
 		_model.update(minf(moved / maxf(delta, 0.0001), 3.0), false, delta)
 		_last_position = global_position
 	else:
-		_visual.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.003) * 0.12
+		visual.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.003) * 0.12
 	var target: Hurtbox = CombatQuery.nearest(get_tree(), DamageInfo.Team.ENEMIES, global_position, 14.0)
 	if target != null and _special != Special.WATER:
 		var to_target: Vector3 = target.global_position - global_position
 		to_target.y = 0.0
 		if to_target.length_squared() > 0.01:
 			_facing = _facing.slerp(to_target.normalized(), minf(delta * 6.0, 1.0)).normalized()
-			_visual.rotation.y = atan2(-_facing.x, -_facing.z)
+			visual.rotation.y = atan2(-_facing.x, -_facing.z)
 	if _special != Special.WATER and _special != Special.TAUNT:
 		_walk(target, delta)
 	if _special >= 0:
@@ -125,13 +134,14 @@ func _basic_attack() -> void:
 	info.origin = global_position
 	info.knockback = 3.0
 	info.is_melee = true
+	info.hitstop = 0.0
 	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, center, kd.turtle_attack_radius))
-	Fx.ring_burst(get_parent(), center, kd.turtle_attack_radius, SPIRIT, 0.25)
+	AttackEffects.strike(self, effect_style(), center, _facing, kd.turtle_attack_radius, 360.0, SPIRIT)
 	Sound.play("hit_heavy", -8.0)
 	_animate(&"Attack", 0.6)
 	var tween: Tween = create_tween()
-	tween.tween_property(_visual, "scale", Vector3(1.1, 0.9, 1.1), 0.08)
-	tween.tween_property(_visual, "scale", Vector3.ONE, 0.15)
+	tween.tween_property(visual, "scale", Vector3(1.1, 0.9, 1.1), 0.08)
+	tween.tween_property(visual, "scale", Vector3.ONE, 0.15)
 
 
 # --- Habilidades (una vez cada una, de a una) ---
@@ -172,11 +182,10 @@ func _start_special(special: int) -> void:
 			Sound.play("roar", -6.0)
 			# Golpes contra el piso para que se note.
 			var stomp: Tween = create_tween().set_loops(3)
-			stomp.tween_property(_visual, "position:y", 0.9, 0.25).set_ease(Tween.EASE_OUT)
-			stomp.tween_property(_visual, "position:y", 0.1, 0.2).set_ease(Tween.EASE_IN)
+			stomp.tween_property(visual, "position:y", 0.9, 0.25).set_ease(Tween.EASE_OUT)
+			stomp.tween_property(visual, "position:y", 0.1, 0.2).set_ease(Tween.EASE_IN)
 			stomp.tween_callback(func() -> void:
-				Fx.ring_burst(get_parent(), global_position, kd.taunt_radius * 0.6, SPIRIT, 0.3)
-				Events.camera_shake_requested.emit(Balance.combat.shake_light * 0.6))
+				Fx.ring_burst(get_parent(), global_position, kd.taunt_radius * 0.6, SPIRIT, 0.3))
 		Special.WATER:
 			_special_left = kd.water_duration
 			_water_tick = 0.0
@@ -237,9 +246,9 @@ func _enemies_in_water() -> int:
 
 ## Aparición imponente (mejora): al aparecer pega a los cercanos.
 func _entrance() -> void:
-	_visual.scale = Vector3.ONE * 0.1
+	visual.scale = Vector3.ONE * 0.1
 	var tween: Tween = create_tween()
-	tween.tween_property(_visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(visual, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Fx.ring_burst(get_parent(), global_position, kd.entrance_radius, SPIRIT, 0.45)
 	if kit.has_upgrade(&"maestro_aparicion_imponente"):
 		var info: DamageInfo = kit.make_hit(kit.upgrade_value(&"maestro_aparicion_imponente"), DamageInfo.Kind.SUMMON, self)
@@ -256,7 +265,7 @@ func _vanish() -> void:
 	remove_from_group(&"enemy_targets")
 	Fx.ring_burst(get_parent(), global_position, 2.0, SPIRIT, 0.4)
 	var tween: Tween = create_tween()
-	tween.tween_property(_visual, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
+	tween.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
 	tween.tween_callback(queue_free)
 
 
@@ -271,10 +280,10 @@ func _say(text: String) -> void:
 
 ## Modelo de Stewie; si no carga, una tortuga translúcida de placeholder.
 func _build() -> void:
-	_visual = Node3D.new()
-	add_child(_visual)
+	visual = Node3D.new()
+	add_child(visual)
 	_model = PlayerModel.new()
-	_visual.add_child(_model)
+	visual.add_child(_model)
 	if _model.setup(MODEL_PATH, MODEL_HEIGHT):
 		for material: StandardMaterial3D in _model.materials:
 			register_flash_material(material)
@@ -294,7 +303,7 @@ func _build() -> void:
 	shell.mesh = dome
 	shell.position.y = 0.3
 	shell.material_override = material
-	_visual.add_child(shell)
+	visual.add_child(shell)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.38
@@ -302,7 +311,7 @@ func _build() -> void:
 	head.mesh = head_mesh
 	head.position = Vector3(0, 0.6, -1.45)
 	head.material_override = material
-	_visual.add_child(head)
+	visual.add_child(head)
 	for i: int in 4:
 		var leg := MeshInstance3D.new()
 		var leg_mesh := CylinderMesh.new()
@@ -312,19 +321,21 @@ func _build() -> void:
 		leg.mesh = leg_mesh
 		leg.position = Vector3(0.9 if i % 2 == 0 else -0.9, 0.2, 0.8 if i < 2 else -0.8)
 		leg.material_override = material
-		_visual.add_child(leg)
+		visual.add_child(leg)
 	register_flash_material(material)
 	_build_water_beam()
 
 
 func _build_water_beam() -> void:
 	_water_beam = MeshInstance3D.new()
-	var beam := BoxMesh.new()
-	beam.size = Vector3(kd.water_width, 0.25, 1.0)
+	var beam := PlaneMesh.new()
+	beam.size = Vector2(kd.water_width, 1.0)
 	_water_beam.mesh = beam
-	var water := Fx.flat_material(WATER, 1.0)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var water := ShaderMaterial.new()
+	water.shader = WATER_SHADER
+	water.set_shader_parameter("edge_color", WATER)
 	_water_beam.material_override = water
+	_water_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water_beam.visible = false
 	_water_beam.top_level = true
 	add_child(_water_beam)

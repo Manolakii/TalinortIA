@@ -214,6 +214,14 @@ func target_priority() -> float:
 	return kit.target_priority() if kit != null else 1.0
 
 
+func effect_style() -> EffectStyle:
+	return data.effect_style
+
+
+func effect_color() -> Color:
+	return slot.color
+
+
 # --- Esquiva y acciones (las usan los kits) ---
 
 func start_dodge(direction: Vector3, distance: float, duration: float) -> void:

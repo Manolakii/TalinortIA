@@ -9,6 +9,9 @@ signal started(duration: float)
 const SHADER: Shader = preload("res://assets/shaders/telegraph.gdshader")
 ## Altura sobre el piso: por encima de la mayoría del pasto, debajo de los personajes.
 const HEIGHT := 0.22
+## Se dibuja después de los efectos de los jugadores (que van en 0): el peligro queda siempre encima.
+## Lo que se transparenta delante de un aviso (ComicScenery) va después que esto.
+const DRAW_ORDER := 1
 
 var _material: ShaderMaterial
 var _plane: PlaneMesh
@@ -26,6 +29,7 @@ func _ready() -> void:
 	mesh = _plane
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	_material.render_priority = DRAW_ORDER
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	position.y = HEIGHT

@@ -170,6 +170,18 @@ func _build_shield_bubble() -> void:
 	add_child(_shield_bubble)
 
 
+# --- Efectos de golpe (AttackEffects) ---
+
+## Cómo se ven los golpes de este personaje. null = los efectos comunes.
+func effect_style() -> EffectStyle:
+	return null
+
+
+## Color del borde de sus golpes.
+func effect_color() -> Color:
+	return Color.WHITE
+
+
 func clear_flash_materials() -> void:
 	_flash_materials.clear()
 

@@ -22,6 +22,8 @@ var hitstop: float = 0.0
 ## Sacudida de cámara que genera este golpe (0 a 1).
 var shake: float = 0.0
 var is_melee: bool = true
+## Color del destello y las chispas del impacto. Transparente = el del que pega.
+var tint := Color.TRANSPARENT
 ## Etiquetas libres (por ejemplo &"lucky_shot", &"thrown").
 var tags: Array[StringName] = []
 ## De qué objeto o reliquia sale el golpe (para el registro de balance): por ejemplo
@@ -48,6 +50,7 @@ func clone() -> DamageInfo:
 	copy.hitstop = hitstop
 	copy.shake = shake
 	copy.is_melee = is_melee
+	copy.tint = tint
 	copy.tags = tags.duplicate()
 	copy.source = source
 	return copy
@@ -57,6 +60,17 @@ func clone() -> DamageInfo:
 func push_direction(target: Vector3) -> Vector3:
 	var flat := Vector3(target.x - origin.x, 0.0, target.z - origin.z)
 	return flat.normalized() if flat.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+## Golpe fuerte: impacto más grande, y es el único que lleva micro pausa y sacudida.
+func mark_strong() -> void:
+	if not tags.has(&"strong"):
+		tags.append(&"strong")
+
+
+## Los críticos también cuentan como fuertes.
+func is_strong() -> bool:
+	return is_crit or tags.has(&"strong")
 
 
 func is_basic() -> bool:

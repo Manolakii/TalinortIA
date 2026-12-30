@@ -40,6 +40,10 @@ var _reflecting: float = 0.0
 var _bounces: int = 0
 var _empowered_until: float = 0.0
 var _milestones_seen: int = 0
+## Los golpes comunes ya no congelan al Maestro (la micro pausa quedó para los fuertes, 2026-12-29),
+## pero esos instantes frenaban el combo y los cooldowns. Se siguen descontando acá, sin que se note,
+## para que pegue al mismo ritmo que antes.
+var _rhythm_pause: float = 0.0
 
 
 func _setup() -> void:
@@ -55,6 +59,14 @@ func _setup() -> void:
 	_milestones_seen = _milestone_count()
 	Events.enemy_died.connect(_on_enemy_died)
 	_build_kanji_label()
+
+
+func tick(delta: float) -> void:
+	var pause: float = minf(_rhythm_pause, delta)
+	_rhythm_pause -= pause
+	_tick_scheduled(delta)
+	dodge_cooldown.tick(delta - pause)
+	_tick(delta - pause)
 
 
 func _tick(delta: float) -> void:
@@ -206,26 +218,46 @@ func _staff_hit(index: int) -> void:
 			info.tags.append(&"launch")
 			info.tags.append(&"launch_high")
 			info.hitstop = Balance.combat.hitstop_heavy
+			info.mark_strong()
 			var reach: float = kd.fan_range * player.reach_multiplier()
-			Fx.slash(_world(), here, direction, reach, kd.fan_angle_deg, player.slot.color)
+			_arc(here, direction, reach, kd.fan_angle_deg, player.slot.color, true)
 			targets = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, here, direction, reach,
 					kd.fan_angle_deg)
 		4:
 			# Golpe giratorio (25 almas).
 			info = make_hit(kd.spin_damage, DamageInfo.Kind.BASIC)
 			info.knockback = 4.0
+			info.mark_strong()
 			var radius: float = kd.spin_radius * player.reach_multiplier()
-			Fx.ring_burst(_world(), here, radius, player.slot.color, 0.3)
+			_arc(here, direction, radius, 360.0, player.slot.color, true)
 			targets = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, here, radius)
 		_:
 			info = make_hit(kd.staff_damage[index], DamageInfo.Kind.BASIC)
 			info.knockback = 2.0
 			var reach: float = kd.staff_range * player.reach_multiplier()
-			Fx.slash(_world(), here, direction, reach, kd.staff_angle_deg, player.slot.color)
+			_arc(here, direction, reach, kd.staff_angle_deg, player.slot.color)
 			targets = CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, here, direction, reach,
 					kd.staff_angle_deg)
-	if Combat.deliver(info, targets) > 0:
-		player.freeze(info.hitstop)
+	_land(info, targets)
+
+
+## Entrega un golpe. La micro pausa y la sacudida son solo de los fuertes.
+func _land(info: DamageInfo, targets: Array[Hurtbox], shake: float = Balance.combat.shake_light) -> int:
+	var pause: float = info.hitstop
+	if not info.is_strong():
+		info.hitstop = 0.0
+	var landed: int = Combat.deliver(info, targets)
+	if landed > 0:
+		if info.is_strong():
+			player.freeze(pause)
+			Events.camera_shake_requested.emit(shake)
+		else:
+			_rhythm_pause = maxf(_rhythm_pause, pause)
+	return landed
+
+
+func _arc(at: Vector3, direction: Vector3, reach: float, angle_deg: float, color: Color, strong: bool = false) -> void:
+	AttackEffects.strike(player, data.effect_style, at, direction, reach, angle_deg, color, strong)
 
 
 # --- Kanji Místico ---
@@ -303,6 +335,7 @@ func _choose_kanji() -> void:
 func _kanji_hit(amount: float, kanji: int) -> DamageInfo:
 	var info: DamageInfo = make_hit(amount)
 	info.tags.append(&"kanji")
+	info.tint = KANJI_COLORS[kanji]
 	if kanji == Kanji.BLACK:
 		info.tags.append(&"kanji_black")
 	return info
@@ -315,20 +348,20 @@ func _red_kanji() -> void:
 	player.start_dodge(direction, kd.red_dash_distance, kd.red_dash_time)
 	player.play_model_action(&"Dash", kd.red_dash_time + 0.15)
 	player.health.make_invulnerable(kd.red_dash_time)
+	AttackEffects.dash_trail(player, data.effect_style, KANJI_COLORS[Kanji.RED], kd.red_dash_width * 0.6, kd.red_dash_time)
 	var bonus: float = 1.0 + upgrade_value(&"maestro_corte_carmesi")
 	schedule(kd.red_dash_time, func() -> void:
 		var to: Vector3 = player.global_position
 		var dash: DamageInfo = _kanji_hit(kd.red_dash_damage * bonus, Kanji.RED)
 		dash.origin = from
+		dash.mark_strong()
 		Combat.deliver(dash, CombatQuery.in_line(player.get_tree(), DamageInfo.Team.ENEMIES, from, to, kd.red_dash_width))
 		var spin: DamageInfo = _kanji_hit(kd.red_spin_damage * bonus, Kanji.RED)
 		spin.knockback = 5.0
 		spin.hitstop = Balance.combat.hitstop_heavy
-		Fx.ring_burst(_world(), to, kd.red_spin_radius, KANJI_COLORS[Kanji.RED], 0.35)
-		if Combat.deliver(spin, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, to,
-				kd.red_spin_radius)) > 0:
-			player.freeze(spin.hitstop)
-			Events.camera_shake_requested.emit(Balance.combat.shake_light))
+		spin.mark_strong()
+		_arc(to, direction, kd.red_spin_radius, 360.0, KANJI_COLORS[Kanji.RED], true)
+		_land(spin, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, to, kd.red_spin_radius)))
 
 
 ## Verde: se queda quieto 3 s y devuelve los golpes (se cura un 2% de lo que devuelve).
@@ -355,11 +388,11 @@ func modify_incoming(info: DamageInfo) -> void:
 	var back: DamageInfo = _kanji_hit(amount * (1.0 + upgrade_value(&"maestro_kanji_serenidad")), Kanji.GREEN)
 	back.tags.append(&"reflect")
 	back.is_melee = false
+	back.hitstop = 0.0
 	back.origin = player.global_position
 	attacker.receive_hit(back)
 	player.health.heal(back.final_amount * kd.green_heal_ratio)
-	Fx.beam(_world(), player.global_position + Vector3.UP, (attacker.global_position - player.global_position).normalized(),
-			player.global_position.distance_to(attacker.global_position), 0.12, KANJI_COLORS[Kanji.GREEN], 0.15)
+	AttackEffects.fly(player, data.effect_style, player.global_position + Vector3.UP, attacker, KANJI_COLORS[Kanji.GREEN])
 
 
 ## Azul: un remolino donde apunta (frena, atrae despacio y daña).
@@ -385,13 +418,11 @@ func _black_kanji() -> void:
 			var info: DamageInfo = _kanji_hit(kd.black_damage, Kanji.BLACK)
 			info.knockback = 4.0
 			info.hitstop = Balance.combat.hitstop_heavy
-			Fx.slash(_world(), player.global_position, direction, kd.black_range, kd.black_angle_deg,
-					KANJI_COLORS[Kanji.BLACK].lightened(0.25))
+			info.mark_strong()
+			_arc(player.global_position, direction, kd.black_range, kd.black_angle_deg, KANJI_COLORS[Kanji.BLACK], true)
 			Sound.play("swing_heavy", -3.0)
-			if Combat.deliver(info, CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES,
-					player.global_position, direction, kd.black_range, kd.black_angle_deg)) > 0:
-				player.freeze(info.hitstop)
-				Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5))
+			_land(info, CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,
+					direction, kd.black_range, kd.black_angle_deg), Balance.combat.shake_heavy * 0.5))
 
 
 ## Muertes con un kanji: el Negro da almas de más y Trazo certero baja el cooldown.
@@ -455,8 +486,9 @@ func _pole_landing(direction: Vector3) -> void:
 	if has_upgrade(&"maestro_impacto_ancestral"):
 		var info: DamageInfo = make_hit(upgrade_value(&"maestro_impacto_ancestral"))
 		info.knockback = 4.0
+		info.mark_strong()
 		Combat.deliver(info, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, here, kd.pole_impact_radius))
-		Fx.ring_burst(_world(), here, kd.pole_impact_radius, player.slot.color, 0.3)
+		_arc(here, direction, kd.pole_impact_radius, 360.0, player.slot.color)
 	# Rebote en aliados: si cae al lado de uno, vuelve a saltar para el mismo lado.
 	if _bounces < kd.pole_max_bounces and _ally_near(here, kd.pole_bounce_radius) != null:
 		_bounces += 1

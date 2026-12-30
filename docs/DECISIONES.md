@@ -659,3 +659,18 @@ Para que la misma sala no se juegue siempre igual. Cada sala de combate, élite 
 - **De noche y con lluvia** la luz cómica baja en la misma proporción que la del juego.
 - **Rendimiento** (`tools/benchmark.gd -- high piedras actual|comic`: 4 jugadores peleando solos contra una oleada entera de 11 enemigos, 1080p, RTX 4060): actual 166 a 173 fps, cómic 144 a 146. Los peores cuadros: 87 a 94 contra 79 a 90. En Medio y Bajo casi no cambia, así que lo que limita es el procesador.
 - **Falta para otras salas:** agua, barro, vados, cercos, ruinas, casas, carreta, huesos y utilería todavía no tienen versión cómica. En una sala que los tenga se verían con el aspecto actual. Tampoco las puertas ni el cofre.
+
+## 2026-12-29 — Efectos de golpe estilo Hades, empezando por el Maestro Uwey
+
+- **Solo el Maestro (y su tortuga).** Los demás siguen con los efectos comunes hasta que se les ponga un `EffectStyle` en `CharacterData.effect_style`. Capturas en `docs/capturas/2026-12-29_efectos_maestro/`.
+- **Sistema compartido:** `scripts/fx/attack_effects.gd` (arcos, impactos, muertes; arriba del archivo explica cómo sumarlo a otro personaje), `thrown_glow.gd` (brillo, estela y giro de proyectiles) y `glow_trail.gd` (estela). Los números están en `data/visual/effects/maestro.tres` y los topes en `limits.tres`.
+- **El borde del arco lleva el color del jugador**, y los kanjis el suyo, para saber de quién es cada golpe.
+- **El Maestro no tiene proyectiles propios.** El brillo con estela y giro se usa en el golpe que devuelve el Kanji Verde, y la estela en el dash del Rojo. No le inventé un ataque nuevo.
+- **Golpes fuertes** (micro pausa y sacudida): abanico, golpe giratorio, Kanji Rojo, Kanji Negro y críticos. La caída con Impacto ancestral conserva la micro pausa que tenía, sin sacudida. Los comunes y los de la tortuga ya no congelan a nadie; el pisotón de Provocar ya no sacude. La aparición de la tortuga sigue sacudiendo.
+- **Mismo daño y ritmo:** la micro pausa de los golpes comunes también frenaba el combo y los cooldowns. Ese tiempo se sigue descontando sin que se note (`_rhythm_pause`). Medido contra la versión anterior: 20 s pegando dan el mismo daño (688, y 792 con el giratorio). Lo único que cambia es que el enemigo ya no queda congelado 0,045 s por golpe común.
+- **Avisos enemigos siempre encima** de los efectos (`Telegraph.DRAW_ORDER`), en todo el juego. Lo que se transparenta en el estilo cómic se dibuja después.
+- **Nada de naranja:** los rojos y naranjas de los jugadores se corren a carmín o amarillo en estos efectos (`EffectLimits.safe_color`). El rojo del kanji tiraba a naranja con la luz de la sala.
+- **Contra la sopa de luces:** los efectos no suman luz, no hay luces de verdad, salen como mucho 3 destellos y 4 marcas juntos, y con 4 jugadores brillan un 24% menos.
+- **Maestro lavado de blanco:** túnica, barba y vendas eran de un crema casi blanco y liso. Se bajaron los tonos y se pintaron pliegues, cuello, puños y ruedo con `tools/modelos/maestro_colores.py`. No cambian la forma ni las animaciones. Si se vuelve a exportar desde Blender, hay que correrlo de nuevo.
+- **Rendimiento** (4 jugadores con el Maestro, 11 enemigos, Alta, 1080p, RTX 4060): cómic 139 antes y 152 ahora; actual 163 y 165. Peores cuadros entre 79 y 94, antes y ahora.
+- **Error arreglado de paso:** con el estilo cómic prendido, invocar a la tortuga tiraba un error y quedaba con el aspecto actual.

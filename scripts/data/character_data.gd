@@ -53,6 +53,10 @@ extends Resource
 ## Otros modelos del mismo personaje (por ejemplo &"furia" para la bestia de Tali).
 @export var model_variants: Dictionary[StringName, String] = {}
 
+@export_group("Efectos")
+## Cómo se ven sus golpes (AttackEffects). Vacío = los efectos comunes.
+@export var effect_style: EffectStyle
+
 @export_group("Placeholder")
 ## Alto y radio de la cápsula mientras no hay modelo final.
 @export var placeholder_height: float = 1.8
