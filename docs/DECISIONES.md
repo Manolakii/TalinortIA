@@ -856,3 +856,12 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
 - **Parte del 58 era variación de la medición:** la misma prueba repetida dio 54, 70 y 72.
 - **Propuesta:** copiar los materiales solo cuando algo cambia, redibujar el HUD solo cuando cambia un número y animar a los enemigos 30 veces por segundo, por turnos. Simulado, los peores momentos pasan de 65-74 a 80-86 fps, y el promedio de 123-133 a 170-194.
 - **Queda aparte** un corte único de unos 35 ms con los primeros golpes de cada sesión: la placa prepara 3 dibujos por primera vez. Se arregla dibujándolos durante la carga.
+
+## Tali nuevo, prueba (2026-12-30, rama `tali-nuevo`)
+
+- **Pedido:** ver hasta dónde se puede llegar con el modelo de un personaje, empezando por Tali.
+- **Qué es:** modelo hecho de cero a partir de los dibujos del grupo (frente, costado y espalda), con textura pintada, 59 huesos y las 7 animaciones rehechas. El tapado y la protuberancia se mueven solos con cada animación.
+- **No cambia el juego:** mismo alto, choque, daño y tiempos. Pasa de 57.000 a 91.000 triángulos. En Piedras paradas, con 4 jugadores y 11 enemigos, da 170 fps contra 175 del anterior.
+- **El anterior queda guardado** (`tali_prueba.glb`): para volver, cambiar `model_path` en `data/characters/tali.tres`.
+- **Falta:** la Furia sigue con el modelo anterior. Se rehace si al grupo le gusta este.
+- **El viaje en nave del Stage 2** no convenció del todo: se va a cambiar más adelante.

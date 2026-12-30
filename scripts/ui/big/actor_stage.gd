@@ -129,11 +129,20 @@ func perform(moves: Array) -> void:
 	_move_left = 0.12
 
 
-func _process(delta: float) -> void:
+func current_model() -> PlayerModel:
+	return _model
+
+
+## Dibuja a los píxeles reales de la pantalla.
+func fit() -> void:
 	var pixels: Vector2 = size * get_viewport().get_final_transform().get_scale()
 	var wanted := Vector2i(pixels.round()).clamp(Vector2i(16, 16), Vector2i(4096, 4096))
 	if _view.size != wanted:
 		_view.size = wanted
+
+
+func _process(delta: float) -> void:
+	fit()
 	if _model == null:
 		return
 	_model.update(0.0, false, delta)

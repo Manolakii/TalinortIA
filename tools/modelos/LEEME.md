@@ -60,3 +60,16 @@ blender -b --factory-startup -P tools/modelos/carreta.py -- assets/models/props
 - `gronk.py` arma los dos Gronks (el Gigante es el mismo cuerpo con cuerno roto, púas y grietas de sombra) con sus animaciones, en `assets/models/characters/gronk/`.
 - `carreta.py` arma la carreta de los Talinorteanos y una rueda, en `assets/models/props/`. La rueda va aparte, con el origen en el eje: la gira Godot. Los pasajeros son los de KayKit.
 - `cofre.py` arma base y tapa del cofre y del mímico, en `assets/models/props/`. La tapa va aparte y con el origen en la bisagra: la abre Godot.
+
+## Tali nuevo (2026-12-30)
+
+Está en `tali2/` y no usa el Blender abierto. Necesita Python con `numpy scipy pillow scikit-image xatlas fast-simplification numba`, y una carpeta con los dibujos del grupo como `ref_front.png`, `ref_side.png` y `ref_back.png` (1024 x 1024; no están en el repo).
+
+```
+python sculpt.py <raw> head|arms|feet|coat|under     # esculpe cada parte
+python assemble.py <raw> tali.npz                    # junta, simplifica y despliega
+python paint.py tali.npz <dibujos> tali_color.png 2048
+blender -b --factory-startup -P rig.py -- tali.npz tali_color.png tali.glb tali.blend
+```
+
+`rig.py` arma el esqueleto y corre `anims.py`, que hace las animaciones y simula el tapado y la protuberancia. Los colores finales están en `GRADE`, en `paint.py`: van más oscuros que el dibujo porque el material del juego los aclara.

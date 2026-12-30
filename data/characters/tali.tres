@@ -15,7 +15,7 @@ max_health = 150.0
 move_speed = 5.6
 crit_chance = 0.05
 crit_multiplier = 1.5
-model_path = "res://assets/models/characters/tali/tali_prueba.glb"
+model_path = "res://assets/models/characters/tali/tali.glb"
 model_height = 2.0
 model_variants = Dictionary[StringName, String]({
 &"furia": "res://assets/models/characters/tali/tali_furia_prueba.glb"
