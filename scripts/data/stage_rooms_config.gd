@@ -19,6 +19,11 @@ extends Resource
 @export var combat_rooms_1: Array[PackedScene] = []
 @export var combat_rooms_2: Array[PackedScene] = []
 @export var combat_rooms_3: Array[PackedScene] = []
+## Variedad (2026-12-30): en una partida no se repite ninguna sala de pelea, y las últimas
+## `room_memory` que se vieron en cada escenario salen menos en la siguiente. En el sorteo, esas
+## entran con un boleto y las demás con `fresh_room_tickets` (1 = todas por igual).
+@export var room_memory: int = 3
+@export var fresh_room_tickets: int = 4
 
 
 ## Salas hechas a mano para este escenario (vacío si no hay).

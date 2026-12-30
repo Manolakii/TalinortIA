@@ -147,6 +147,8 @@ Una partida es Birig Bamba → Stage 1 → Birig Bamba → Stage 2 → Birig Bam
 
 **Escenarios y salas (decidido):** los escenarios X-1, X-2 y X-3 tienen varias salas seguidas cada uno, y el X-4 es una sola sala: la del boss. **Propuesta:** 3 salas por escenario, generadas al azar. Al terminar una sala aparecen dos puertas con el ícono de lo que hay detrás y el grupo elige por cuál seguir, como en Hades. Son unas 30 salas por partida, de 45 a 55 minutos.
 
+**Salas sin repetir** (*2026-12-30, pedido del grupo*): en una partida no sale dos veces la misma sala de pelea. Además, las últimas 3 que vieron en cada escenario salen menos en la partida siguiente (4 veces menos chance que las otras). Con una semilla elegida a mano no se tiene en cuenta lo anterior, para que esa partida salga siempre igual.
+
 ### Tipos de sala
 
 | Sala | Cómo se pasa | Premio |

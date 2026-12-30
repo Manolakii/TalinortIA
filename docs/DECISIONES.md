@@ -756,3 +756,15 @@ Capturas en `docs/capturas/2026-12-30_pedidos/`.
 - **Aura dorada en los cofres** que se pueden abrir: halo en el piso, velo de luz y chispitas. Se apaga al abrirlos o si están con llave. Es igual en el cofre que muerde, para no delatarlo. Números en `data/visual/chest_aura.tres`.
 - **Carreta de "Escoltá la carreta":** modelo propio (`tools/modelos/carreta.py`) con ruedas que giran y tres Talinorteanos sentados. Usan el mismo modelo que los cegados, con sus colores y sin armas. Asumido: saltan en el asiento cuando hablan, festejan al llegar y salen corriendo si rompen la carreta. Vida, velocidad y choque no cambian.
 - **Caída al vacío** (pedido del grupo, cambia el balance): saca 15% de la vida como antes, pero como mucho te deja en 1. Si ya estabas en 1, caés. Se mira el número que muestra la barra, que redondea: con 1,4 la barra dice 1, así que cuenta como 1. A los enemigos los sigue matando.
+
+## 2026-12-30 — Variedad entre partidas (rama `variedad`)
+
+### 1. Salas sin repetir
+
+- **En la misma partida** no se repite ninguna sala de pelea. Antes solo se evitaba la inmediata anterior, y en 1 de cada 3 partidas completas salía una dos veces.
+- **Entre partidas:** las últimas 3 salas vistas en cada escenario entran al sorteo con 1 boleto y las demás con 4 (`room_memory` y `fresh_room_tickets` en `data/rooms/stage1.tres`). De 9 salas, las que ya habían salido en la partida anterior bajan de unas 3 a 1,3 en promedio.
+- **Asumido:** no se prohíben del todo, porque con 8 salas por escenario las partidas se volverían predecibles (una partida sí, una no).
+- **Se recuerda** en la compu (`user://salas.cfg`), así sirve al cerrar y volver a abrir el juego. También cuentan las partidas abandonadas.
+- **Con una semilla elegida** no se usa ni se toca lo recordado: la misma semilla da siempre las mismas salas. En las demás, el registro de la partida guarda `salas_recientes`, para poder reproducir un error.
+- **Al pasar esto a la rama `online`:** el que crea la partida tiene que mandarles `recent_rooms` a los demás. Si cada compu usara lo suyo, armarían salas distintas.
+- **Prueba rápida:** `scenes/visual_tests/variety_start.tscn`. N pasa a la sala siguiente y K baja a los enemigos. No guarda nada.

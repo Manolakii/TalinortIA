@@ -33,6 +33,12 @@ var rift: int = 0
 var last_challenge: int = -1
 ## Desafíos que ya salieron desde la última vuelta (como un mazo: salen todos antes de repetir).
 var challenges_seen: Array[int] = []
+## Salas de pelea que ya salieron en esta partida (rutas): no se repiten.
+var rooms_seen: Array[String] = []
+## Las últimas salas de cada escenario en las partidas anteriores (RoomMemory): salen menos.
+## Con una semilla elegida a mano queda vacío, para que la partida salga siempre igual.
+var recent_rooms: Dictionary = {}
+var uses_room_memory: bool = false
 ## Adentro de un desafío no cae oro (pedido del grupo: la recompensa es la mejora).
 var no_gold: bool = false
 ## Dificultad que sube por escenario (pedido del grupo). La pone StageRun al armar cada sala.
@@ -81,6 +87,9 @@ var rerolls_left: Dictionary[int, int] = {}
 
 ## Arranca una partida. Con seed 0 se elige una al azar (y se imprime, para poder reproducir errores).
 func start_run(new_seed: int = 0) -> void:
+	uses_room_memory = new_seed == 0
+	recent_rooms = RoomMemory.snapshot() if uses_room_memory else {}
+	rooms_seen.clear()
 	if new_seed == 0:
 		new_seed = randi_range(1, 2_000_000_000)
 	seed_value = new_seed
@@ -126,6 +135,7 @@ func start_run(new_seed: int = 0) -> void:
 	if run_log.active:
 		run_log.finish("abandonaron")
 	run_log.begin(seed_value, difficulty)
+	run_log.data["salas_recientes"] = recent_rooms
 	print("Partida nueva, semilla: %d" % seed_value)
 	Events.run_started.emit(seed_value)
 
@@ -214,6 +224,13 @@ func room_rng(salt: StringName = &"") -> RandomNumberGenerator:
 	var generator := RandomNumberGenerator.new()
 	generator.seed = room_seed(salt)
 	return generator
+
+
+## Anota la sala de pelea que salió: no vuelve a salir en esta partida, y sale menos en la próxima.
+func note_room(path: String, memory_size: int) -> void:
+	rooms_seen.append(path)
+	if uses_room_memory:
+		RoomMemory.remember(stage, scenario, path, memory_size)
 
 
 ## Número de sala dentro del stage (0 a 8 con 3 escenarios de 3 salas).

@@ -363,22 +363,35 @@ func _clear_grass_in_zones() -> void:
 		return false)
 
 
-## Las salas de pelea usan las hechas a mano del escenario (sin repetir la última); el resto,
-## las plantillas de siempre.
-var _last_room_path: String = ""
-
-
+## Las salas de pelea usan las hechas a mano del escenario; el resto, las plantillas de siempre.
 func _pick_template(type: int, rng: RandomNumberGenerator) -> PackedScene:
 	var hand: Array[PackedScene] = config.combat_rooms(RunState.scenario)
 	if not in_challenge and type in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL] \
 			and not hand.is_empty():
-		var options: Array[PackedScene] = hand.filter(func(s: PackedScene) -> bool: return s.resource_path != _last_room_path)
-		if options.is_empty():
-			options = hand
-		var chosen: PackedScene = options[rng.randi_range(0, options.size() - 1)]
-		_last_room_path = chosen.resource_path
+		var recent: Array = RunState.recent_rooms.get(RoomMemory.key(RunState.stage, RunState.scenario), [])
+		var chosen: PackedScene = pick_room(hand, RunState.rooms_seen, recent, config.fresh_room_tickets, rng)
+		RunState.note_room(chosen.resource_path, config.room_memory)
 		return chosen
 	return config.templates[rng.randi_range(0, config.templates.size() - 1)]
+
+
+## Sortea una sala. Las que ya salieron en esta partida (`seen`) no vuelven; las de las partidas
+## anteriores (`recent`) entran con un boleto y las demás con `fresh_tickets`.
+static func pick_room(pool: Array[PackedScene], seen: Array[String], recent: Array, fresh_tickets: int,
+		rng: RandomNumberGenerator) -> PackedScene:
+	var options: Array[PackedScene] = pool.filter(func(s: PackedScene) -> bool:
+		return not seen.has(s.resource_path))
+	if options.is_empty():
+		# Se acabaron (no pasa con 3 salas por escenario): que al menos no sea la última.
+		options = pool.filter(func(s: PackedScene) -> bool: return s.resource_path != seen.back())
+		if options.is_empty():
+			options = pool
+	var tickets: Array[PackedScene] = []
+	for room: PackedScene in options:
+		var count: int = 1 if recent.is_empty() or recent.has(room.resource_path) else maxi(fresh_tickets, 1)
+		for i: int in count:
+			tickets.append(room)
+	return tickets[rng.randi_range(0, tickets.size() - 1)]
 
 
 func _place_players() -> void:

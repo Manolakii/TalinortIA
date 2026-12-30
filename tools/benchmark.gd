@@ -96,7 +96,7 @@ func _is_fixed(room_name: String) -> bool:
 func _measure(preset: String, room_name: String, type: int, fixed: bool) -> void:
 	_run._transitioning = false
 	_run._failed = false
-	_run._last_room_path = ""
+	root.get_node("RunState").rooms_seen.clear()
 	if fixed and room_name != FIXED_ROOM:
 		var one: Array[PackedScene] = [load("res://scenes/rooms/hand/%s.tscn" % room_name)]
 		var scenario: int = int(room_name.left(1))
