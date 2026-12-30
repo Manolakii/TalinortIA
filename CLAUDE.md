@@ -1,6 +1,6 @@
 # TalinortIA — Instrucciones para Claude Code
 
-Roguelike de acción 3D en Godot, cooperativo local de 1 a 4 jugadores, hecho por un grupo de amigos para jugar entre ellos. Cada personaje está basado en uno de nosotros. Prioridad número uno: **que se sienta bien jugar** (fluido, con respuesta inmediata y buen "feel" al pegar).
+Roguelike de acción 3D en Godot, cooperativo de 1 a 4 jugadores (en la misma pantalla u online), hecho por un grupo de amigos para jugar entre ellos. Cada personaje está basado en uno de nosotros. Prioridad número uno: **que se sienta bien jugar** (fluido, con respuesta inmediata y buen "feel" al pegar).
 
 ## Documentos (fuente de verdad, en este orden)
 
@@ -33,10 +33,13 @@ Reglas:
   - `PlayerManager`: dispositivos, colores P1 a P4 y personaje elegido por cada jugador.
   - `Balance`: carga los datos.
   - `GameSettings`: presets de calidad y flags de debug.
+  - `Net`: jugar online (`docs/ONLINE.md`: leelo antes de agregar salas, habilidades o cosas que se usan).
 - **Estructura de carpetas propuesta:** `scenes/` (personajes, enemigos, salas, ui, hub), `scripts/`, `data/`, `assets/` (modelos, texturas, audio, shaders), `docs/`.
 - **Salas** como escenas plantilla que se eligen y se pueblan al azar, con una semilla por partida para poder reproducir errores.
 
 ## Co-op local y controles
+
+Esto es para la misma pantalla. Online (2026-12-30) cada uno juega en su compu, con su cámara y su progreso.
 
 - De 1 a 4 jugadores en la misma pantalla. Pantalla de "apretá un botón para unirte", sin repetir personaje.
 - Como máximo **un** jugador con teclado y mouse; el resto, joystick. Hay que leer los eventos por dispositivo (`InputEvent.device`), porque el `InputMap` de Godot no separa joysticks por sí solo.

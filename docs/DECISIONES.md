@@ -756,3 +756,24 @@ Capturas en `docs/capturas/2026-12-30_pedidos/`.
 - **Aura dorada en los cofres** que se pueden abrir: halo en el piso, velo de luz y chispitas. Se apaga al abrirlos o si están con llave. Es igual en el cofre que muerde, para no delatarlo. Números en `data/visual/chest_aura.tres`.
 - **Carreta de "Escoltá la carreta":** modelo propio (`tools/modelos/carreta.py`) con ruedas que giran y tres Talinorteanos sentados. Usan el mismo modelo que los cegados, con sus colores y sin armas. Asumido: saltan en el asiento cuando hablan, festejan al llegar y salen corriendo si rompen la carreta. Vida, velocidad y choque no cambian.
 - **Caída al vacío** (pedido del grupo, cambia el balance): saca 15% de la vida como antes, pero como mucho te deja en 1. Si ya estabas en 1, caés. Se mira el número que muestra la barra, que redondea: con 1,4 la barra dice 1, así que cuenta como 1. A los enemigos los sigue matando.
+
+### Jugar online, cada uno en su compu (2026-12-30)
+
+Pedido del grupo, cambia el GDD. Detalle en `docs/ONLINE.md`, capturas en `docs/capturas/2026-12-30_online/`.
+
+**Decidido por el grupo:** la misma pantalla se mantiene, online cada uno tiene su cámara, y el que se desconecta no vuelve a entrar.
+
+**Asumido (se puede cambiar):**
+- Una persona por compu. No se mezclan dos en un sillón con otros por internet.
+- La pausa online no frena el juego. El que pausa queda quieto y le pueden pegar.
+- Si se va el que creó la partida, se termina para todos, y cada uno cobra la McoinIA de lo jugado.
+- La puerta la elige el primero que la usa.
+- La nave no sale si alguien está comprando o charlando.
+- Si un ataque te pega o no, lo decide tu pantalla. Se siente justo con demora; a cambio, no hay control contra tramposos (es para jugar entre amigos).
+- Online no se ve la intro: se va directo a Birig Bamba.
+- Si caés del todo, tu cámara sigue a un compañero.
+- Sin Steam por ahora: se entra con un código. No se confirmó que GodotSteam funcione con Godot 4.7.
+
+**Probado con bots en una sola compu** (sin gente): 2 y 4 jugadores, 1-1, 1-3, el boss y los 9 desafíos, 150 ms de demora con 2% de paquetes perdidos, caer y revivir, perder y volver a empezar, y desconexiones. Todas las compus armaron las mismas salas.
+
+**Sin probar:** entre dos casas de verdad, con el router abriendo el puerto solo. Tampoco cómo se siente con las manos.

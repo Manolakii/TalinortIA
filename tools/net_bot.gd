@@ -5,7 +5,7 @@ extends SceneTree
 ##   Godot --headless --path . -s tools/net_bot.gd -- join out=b.jsonl
 ## Opciones: port=24850  char=tali  secs=60  seed=15  hp=0.25 (vida de los enemigos)  at=2,2 (escenario
 ## y sala donde arranca)  challenge=13 (qué desafío sale)  mortal=1  quit=20 (se va a los 20 s de jugar)
-## lazy=1 (se queda quieto en las salas)  kill=15 (se cae a los 15 s)  shots=carpeta (una captura cada `every` segundos; sin --headless).
+## screen=1 (entra por la pantalla de online)  lazy=1 (se queda quieto en las salas)  kill=15 (se cae a los 15 s)  shots=carpeta (una captura cada `every` segundos; sin --headless).
 ## Nunca escribe los progresos ni los ajustes guardados.
 
 const A := {"attack": 0, "ability": 1, "dodge": 2, "ultimate": 3, "interact": 6, "confirm": 8}
@@ -66,13 +66,21 @@ func _initialize() -> void:
 	net.notice.connect(func(text: String) -> void: say({"notice": text}))
 	net.joined.connect(func() -> void:
 		say({"joined": net.my_index})
-		change_scene_to_file("res://scenes/ui/join_screen.tscn")
+		if not args.has("screen"):
+			change_scene_to_file("res://scenes/ui/join_screen.tscn")
 		create_timer(0.5).timeout.connect(enter_lobby))
 	physics_frame.connect(tick)
 	if hosting:
 		net.host_game(false, int(args.get("port", "24850")))
 	else:
 		await create_timer(1.5).timeout
+		if args.has("screen"):
+			# Como una persona: por la pantalla de online, escribiendo la dirección.
+			change_scene_to_file("res://scenes/ui/online_screen.tscn")
+			await create_timer(1.5).timeout
+			current_scene._code.text = "127.0.0.1:%s" % args.get("port", "24850")
+			current_scene._join.pressed.emit()
+			return
 		net.join_game(args.get("ip", "127.0.0.1"), int(args.get("port", "24850")))
 
 

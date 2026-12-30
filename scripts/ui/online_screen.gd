@@ -104,7 +104,8 @@ func _set_busy(text: String) -> void:
 
 
 func _go(scene: String) -> void:
-	get_tree().change_scene_to_file(scene)
+	if is_inside_tree():
+		get_tree().change_scene_to_file(scene)
 
 
 ## Partidas abiertas en esta red.
