@@ -10,6 +10,8 @@ extends Control
 ##   E o X (cualquiera): cambiar la dificultad
 
 const GAME_SCENE := "res://scenes/hub/birig_bamba.tscn"
+## Lo que arranca el anfitrión online. Solo lo cambia la prueba del Stage 2, que al empezar lo devuelve.
+static var game_scene: String = GAME_SCENE
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const ONLINE_SCENE := "res://scenes/ui/online_screen.tscn"
 const BACKGROUND := "res://assets/ui/menu/fondo_menu.jpg"
@@ -173,7 +175,7 @@ func _open_way_for_friend(text: String) -> void:
 func _start_game() -> void:
 	_starting = true
 	if Net.is_host:
-		Net.start_game(GAME_SCENE)
+		Net.start_game(game_scene)
 		return
 	PlayerManager.joining_open = false
 	for slot: PlayerSlot in PlayerManager.active_slots():

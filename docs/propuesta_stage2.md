@@ -1,6 +1,33 @@
 # Propuesta: Stage 2, Ciudades Flotantes de Uwey
 
-*2026-12-30. Es una propuesta para charlar en el grupo: no hay nada programado y el GDD no cambió.*
+*2026-12-30. Aprobada por el grupo, con los cambios de abajo. Está programado solo el prototipo de 2 plataformas; el GDD no cambió.*
+
+## Lo que decidió el grupo (2026-12-30)
+
+Donde el resto del documento diga otra cosa, vale esto.
+
+- **Naves.** El puente se prueba en el prototipo.
+- **Toma de la torre:** sí, corta y salteable. Va a ser la primera cinemática del juego.
+- **Valles Antiguos:** el jardín flotante. Así no hace falta otro escenario.
+- **Viaje:** 5 segundos, no de 6 a 8. Se cambia en `data/stage2/prototype.tres`.
+- **Salas:** se arranca con 4 por escenario (12 en total, no 24) y después se suman.
+- **Nombres de los escenarios:** se ven en el camino. Los de acá son provisorios.
+- **Fps del Stage 1:** se arreglan antes de hacer el Stage 2.
+
+## Cómo salió el prototipo (2026-12-30)
+
+Medido con 4 jugadores y 13 enemigos, a 1080p en Alta, con una RTX 4060.
+
+| Qué había que cumplir | Resultado |
+| --- | --- |
+| 1. El viaje no tiene cortes | En vuelo, ningún cuadro pasa de 17 ms. Al llegar hay uno de 25 ms, cuando aparecen todos los enemigos juntos |
+| 2. 60 fps con 4 jugadores | Viaje: 320 de promedio. Peleas: 160 a 173, con peores momentos de 87 a 114 |
+| 3. Online, todos ven lo mismo | Sí, con 2 y con 3 bots en la misma compu: mismas etapas y mismo viento, a menos de 0,1 s |
+| 4. No aburre ni molesta | Lo tiene que decir el grupo jugando |
+
+**Lo que el prototipo no prueba:** sus plataformas son formas simples. Una sala del Stage 1 tarda entre 54 y 405 ms en armarse de una vez, y durante un viaje eso sería un corte bien visible. Las del Stage 2 se tienen que armar de a pedacitos desde el principio, como las de acá.
+
+**Un límite para más adelante:** online, las posiciones llegan hasta 163 m del centro del mundo. El prototipo entra con 3 viajes. Un stage entero va a tener que volver a centrar el mundo cada tanto; el mejor momento es en pleno vuelo.
 
 **Cómo leerla:** lo marcado con **[GDD]** ya estaba decidido o anotado en el GDD. Lo marcado con **[grupo]** es lo que pidieron ahora. Todo lo demás es idea mía y se puede cambiar.
 

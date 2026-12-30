@@ -8,6 +8,7 @@ extends SceneTree
 ## screen=1 (entra por la pantalla de online)  lazy=1 (se queda quieto en las salas)  kill=15 (se cae a los 15 s)  shots=carpeta (una captura cada `every` segundos; sin --headless).
 ## shop=1 (al empezar le compra a Yole).  memory=2 (arranca recordando las salas 2, 3 y 4 de cada escenario;
 ## con seed=0, para ver que todos usan las del anfitrión).
+## scene=res://scenes/visual_tests/stage2_prototype.tscn (arranca ahí en vez de Birig Bamba).
 ## Nunca escribe los progresos ni los ajustes guardados.
 
 const A := {"attack": 0, "ability": 1, "dodge": 2, "ultimate": 3, "interact": 6, "confirm": 8,
@@ -115,7 +116,7 @@ func enter_lobby() -> void:
 	while net.members.size() < int(args.get("players", "2")) or not net.everyone_ready():
 		await process_frame
 	await create_timer(0.5).timeout
-	net.start_game("res://scenes/hub/birig_bamba.tscn", int(args.get("seed", "15")))
+	net.start_game(args.get("scene", "res://scenes/hub/birig_bamba.tscn"), int(args.get("seed", "15")))
 
 
 func tick() -> void:
@@ -238,6 +239,10 @@ func wander(delta: float) -> void:
 
 ## [adónde, a qué distancia, qué hacer]
 func pick_goal(scene: Node, me: Node3D) -> Array:
+	if scene.get("platform") != null:
+		var sky: Array = pick_sky_goal(scene, me)
+		if not sky.is_empty():
+			return sky
 	for player: Node3D in scene.players:
 		if is_instance_valid(player) and player != me and player.is_downed():
 			return [player.global_position, 1.0, "hold"]
@@ -262,6 +267,24 @@ func pick_goal(scene: Node, me: Node3D) -> Array:
 			return not c.get("is_open") and not c.get("is_opened") and not c.get("freed")))
 		if thing != null:
 			return [thing.global_position, 1.4, "hold" if type == "PrisonerCage" else "use"]
+	return []
+
+
+## Prototipo del Stage 2: bajar de la nave o cruzar el puente, y elegir una vez cada salida.
+func pick_sky_goal(scene: Node, me: Node3D) -> Array:
+	var platform: Node3D = scene.platform
+	if scene.stage in [2, 3, 5]:
+		return [me.global_position, 1.0, ""]
+	if scene.stage == 4:
+		return [Vector3(9, 0, me.global_position.z - 3.0) if absf(me.global_position.x - 9.0) < 1.0 else Vector3(9, 0, platform.position.z + platform.north() + 1.5), 0.3, ""]
+	if scene.stage == 0 and me.global_position.z > platform.position.z + platform.south() - 2.0:
+		return [Vector3(me.global_position.x, 0, me.global_position.z - 4.0), 0.3, ""]
+	if scene.stage == 1 and not scene._exits.is_empty():
+		var way: int = scene.index % 2
+		for sign: Node3D in scene._exits:
+			if sign.way == way:
+				return [sign.global_position + Vector3(0, 0, 0.6), 0.8, "use" if args.has("pushy") or (hosting and not args.has("shy")) else ""]
+		return [me.global_position, 1.0, ""]
 	return []
 
 
@@ -303,6 +326,12 @@ func watch(scene: Node, delta: float) -> void:
 			people[str(player.slot.index)] = [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.z, 0.01),
 					snappedf(player.health.current, 0.1), player.is_downed(), player.is_out(),
 					rs.get_gold(player.slot.index), rs.get_items(player.slot.index).size(), rs.get_upgrades(player.slot.index).size()]
+	if scene.get("platform") != null and is_instance_valid(scene.platform):
+		var next: Variant = scene._next
+		say({"sky": [scene.index, scene.stage], "platform": snappedf(scene.platform.position.z, 0.01),
+				"next": snappedf(next.position.z, 0.01) if is_instance_valid(next) else null,
+				"wind": [scene.wind.phase, scene.wind.direction.x] if is_instance_valid(scene.wind) else null, "trip": scene.last_trip,
+				"floors": scene.void_zone.floors.size()})
 	say({"serial": net.room.serial, "scene": scene.name, "type": scene.get("room_type"), "done": scene.get("_done"),
 			"challenge": scene.get("in_challenge"), "failed_run": scene.get("_failed"), "paused": paused,
 			"waiting": net.room.is_waiting, "enemies": foes, "players": people, "ping": roundi(net.worst_ping() * 1000.0),

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkyPrototypeConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sky_prototype_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/room_waves.gd" id="2"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+room_name = "Plataforma A"
+waves = Array[String](["talinorteano_cegado:5, hondero_cegado:2", "talinorteano_cegado:4"])
+spawn_area = Vector2(26, 16)
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2")
+room_name = "Plataforma B"
+waves = Array[String](["talinorteano_cegado:4, soldado_agucci:2, hondero_cegado:1", "talinorteano_cegado:3, soldado_agucci:2"])
+spawn_area = Vector2(20, 16)
+
+[resource]
+script = ExtResource("1")
+trip_seconds = 5.0
+trip_speed = 17.0
+waves = Array[ExtResource("2")]([SubResource("a"), SubResource("b")])
+trips = 3

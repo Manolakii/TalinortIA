@@ -835,3 +835,24 @@ Tabla aprobada por el grupo, en el GDD (Puertas). Capturas en `docs/capturas/202
 - **Prueba rápida:** en `variety_start.tscn`, O abre las puertas sin pelear (cada toque muestra otro par) y P gana la sala para cobrar el premio.
 - **Para mirar jugando:** entra un poco más de oro y salen más objetos raros. Además ahora los élites se pueden evitar o buscar, y cada élite da McoinIA.
 
+## Prototipo del Stage 2 (2026-12-30, rama `stage2-prototipo`)
+
+El grupo aprobó la propuesta con cambios (están al principio de `docs/propuesta_stage2.md`, junto con lo que se midió). Hecho: solo las 2 plataformas, en una escena aparte. Capturas en `docs/capturas/2026-12-30_stage2_prototipo/`.
+
+- **Cómo probarlo:** `scenes/visual_tests/stage2_start.tscn`. K gana la pelea, V tira una ráfaga en la plataforma B, N empieza de nuevo y O (antes de unirse) lo juega online. No guarda nada.
+- **Los números** (viaje, viento, puente, oleadas y colores) están en `data/stage2/prototype.tres`; los que no figuran ahí usan el valor de `scripts/data/sky_prototype_config.gd`.
+- **Cómo está hecho:** en el vuelo la nave y los jugadores no se mueven; se mueven las plataformas y la ciudad. Por eso online no hay nada nuevo que sincronizar: el anfitrión solo avisa la elección, el momento de acercarse y las ráfagas.
+- **Asumido:** en la prueba son 3 viajes, alternando las dos plataformas. Los premios de los carteles son de adorno, no se gana oro y los que caen se levantan solos.
+- **Asumido:** el viento va hacia un costado, empuja un poco más a los enemigos (2,4 m/s contra 2,0) y no toca a los que todavía están esperando.
+- **Asumido:** los refuerzos llegan en dos lanchas, una por lado.
+- **Falta, ya decidido:** la toma de la torre (primera cinemática) no estaba en el pedido del prototipo.
+- **Medir:** `tools/stage2_benchmark.gd`. Online, `tools/net_bot.gd` con `scene=`.
+
+### Por qué bajaban a 58 los fps en Aguante (Stage 1)
+
+Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 jugadores y de 21 a 24 enemigos.
+
+- **No es la placa de video**, que trabaja 2,8 ms por cuadro. Es el procesador, con tareas chicas que repite en cada cuadro: animar unos 27 esqueletos (1,5 ms), copiar los materiales del estilo cómic (1,0 ms) y redibujar todo el HUD (0,8 ms).
+- **Parte del 58 era variación de la medición:** la misma prueba repetida dio 54, 70 y 72.
+- **Propuesta:** copiar los materiales solo cuando algo cambia, redibujar el HUD solo cuando cambia un número y animar a los enemigos 30 veces por segundo, por turnos. Simulado, los peores momentos pasan de 65-74 a 80-86 fps, y el promedio de 123-133 a 170-194.
+- **Queda aparte** un corte único de unos 35 ms con los primeros golpes de cada sesión: la placa prepara 3 dibujos por primera vez. Se arregla dibujándolos durante la carga.
