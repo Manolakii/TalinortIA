@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Cartel de fin de sala: ganaron o perdieron. Cualquiera puede elegir:
 ##   Enter o A: partida nueva (desde Birig Bamba) · E o X: volver a la pantalla de unión.
 
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const JOIN_SCENE := "res://scenes/ui/join_screen.tscn"
 ## "Jugar de nuevo" arranca una partida nueva desde Birig Bamba.
 const HUB_SCENE := "res://scenes/hub/birig_bamba.tscn"
@@ -25,6 +26,7 @@ var _active: bool = false
 var _wait: float = 0.0
 ## Si está, "seguir" llama a esto en vez de empezar una partida nueva (ganaron el stage).
 var _on_continue: Callable
+var _outer: VBoxContainer
 
 
 func _ready() -> void:
@@ -47,6 +49,7 @@ func _ready() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", -14)
 	center.add_child(outer)
+	_outer = outer
 	var scroll := PanelContainer.new()
 	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
 	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -86,6 +89,12 @@ func show_result(won: bool, title: String = "", line: String = "", on_continue: 
 		_hint.text = "Enter o A: volver a Birig Bamba  ·  pasá el mouse por un objeto para ver qué hace"
 	else:
 		_hint.text = "Enter o A: jugar de nuevo  ·  E o X: volver a elegir personajes"
+		if Net.is_client:
+			_hint.text = "Si el anfitrión arranca otra, van todos juntos  ·  E o X: irte al menú"
+		elif Net.is_host:
+			_hint.text = "Enter o A: otra partida con todos  ·  E o X: cortar e irte al menú"
+		elif Net.host_gone:
+			_hint.text = "Enter, A, E o X: volver al menú"
 		# Ganes o pierdas, cobrás McoinIA (GDD).
 		var earned: int = RunState.award_mcoinia(won)
 		if RunState.mcoinia_awarded:
@@ -96,6 +105,7 @@ func show_result(won: bool, title: String = "", line: String = "", on_continue: 
 		child.queue_free()
 	_stats_holder.add_child(RunStatsPanel.new())
 	_panel.visible = true
+	UiMotion.pop_in(_outer, 0.3)
 
 
 func _physics_process(delta: float) -> void:
@@ -104,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0:
 		return
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		if _on_continue.is_valid():
 			if slot.input.just_pressed(PlayerInput.Action.CONFIRM):
 				_active = false
@@ -112,17 +122,33 @@ func _physics_process(delta: float) -> void:
 				_on_continue.call()
 				return
 			continue
-		if slot.input.just_pressed(PlayerInput.Action.CONFIRM):
+		if slot.input.just_pressed(PlayerInput.Action.CONFIRM) and not Net.is_client:
 			_active = false
+			if Net.host_gone:
+				_leave_online()
+				return
+			if Net.is_host:
+				Net.start_game(HUB_SCENE)
+				return
 			RunState.start_run()
 			get_tree().change_scene_to_file(HUB_SCENE)
 			return
 		if slot.input.just_pressed(PlayerInput.Action.INTERACT):
 			_active = false
+			if Net.online or Net.host_gone:
+				_leave_online()
+				return
 			RunState.end_run()
 			PlayerManager.reset()
 			get_tree().change_scene_to_file(JOIN_SCENE)
 			return
+
+
+func _leave_online() -> void:
+	RunState.end_run()
+	Net.stop()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)
 
 
 func _make_label(font_size: int) -> Label:

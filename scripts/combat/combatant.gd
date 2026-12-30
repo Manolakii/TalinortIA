@@ -90,8 +90,15 @@ func is_targetable() -> bool:
 
 
 func receive_hit(info: DamageInfo) -> bool:
+	if Net.online and not info.from_net:
+		var judge: NetEnemies.Judge = Net.enemies.judge(self, info)
+		if judge != NetEnemies.Judge.HERE:
+			return judge == NetEnemies.Judge.GHOST and not health.is_dead
 	if health.is_dead:
 		return false
+	if info.from_net:
+		_take(info)
+		return true
 	if health.is_invulnerable():
 		_on_blocked_by_invulnerability(info)
 		hit_avoided.emit(info)
@@ -105,22 +112,39 @@ func receive_hit(info: DamageInfo) -> bool:
 	if is_instance_valid(info.attacker) and info.attacker.has_method("outgoing_damage_multiplier"):
 		info.amount *= info.attacker.outgoing_damage_multiplier(info)
 	_modify_incoming(info)
+	_take(info)
+	return true
+
+
+## El golpe conectó: descuenta la vida, empuja, aturde y avisa.
+func _take(info: DamageInfo) -> void:
+	var amount: float = info.amount
 	health.apply_damage(info)
+	if Net.online:
+		_share_hit(info, amount)
 	if info.knockback > 0.0:
 		knockback_velocity = info.push_direction(global_position) * info.knockback
 	if info.stun > 0.0:
-		status.apply(StatusEffects.STUN, info.stun)
+		_get_stunned(info.stun)
 	# La micro pausa y la sacudida de los golpes de los jugadores son solo de los fuertes (2026-12-29).
 	var weighty: bool = info.attacker_team == DamageInfo.Team.ENEMIES or info.is_strong()
 	if weighty:
 		freeze(info.hitstop)
 	flash()
-	if weighty and info.shake > 0.0:
+	if weighty and info.shake > 0.0 and not info.from_net:
 		Events.camera_shake_requested.emit(info.shake)
 	_after_hit(info)
 	hit_taken.emit(info)
 	Events.hit_landed.emit(info, self)
-	return true
+
+
+func _get_stunned(seconds: float) -> void:
+	status.apply(StatusEffects.STUN, seconds)
+
+
+## Online: contarles a las otras compus que este golpe conectó.
+func _share_hit(_info: DamageInfo, _amount: float) -> void:
+	pass
 
 
 # --- Escudo visible ---

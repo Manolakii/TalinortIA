@@ -10,6 +10,10 @@ signal resolved(won: bool)
 const SPOTS: Array[Vector3] = [Vector3(-11, 0, -1.5), Vector3(11, 0, -1.5), Vector3(-6.5, 0, 5.5), Vector3(6.5, 0, 5.5)]
 const FLAME := Color(0.6, 0.3, 0.95)
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"hit_brazier"]
+const NET_REACH := 50.0
+
 var _config: StageRoomsConfig
 var _order: Array[int] = []
 var _step: int = 0
@@ -54,7 +58,7 @@ func _build_brazier(index: int, at: Vector3) -> void:
 	target.height = 2.0
 	target.position = at
 	add_child(target)
-	target.hit.connect(_on_hit.bind(index))
+	target.hit.connect(func(_by: Node3D) -> void: Net.room.do(self, &"hit_brazier", [index]))
 	_targets.append(target)
 	Deco.cylinder(target, 0.45, 0.6, 1.0, Vector3(0, 0.5, 0), stone)
 	Deco.cylinder(target, 0.75, 0.4, 0.35, Vector3(0, 1.15, 0), iron, Vector3.ZERO, 16)
@@ -84,9 +88,9 @@ func _update_label() -> void:
 	_label.text = "Braseros apagados: %d/4 · Errores: %d/%d" % [_step, _mistakes, _config.brazier_mistakes]
 
 
-func _on_hit(_by: Node3D, index: int) -> void:
+func hit_brazier(index: int) -> bool:
 	if _done or not _flames[index].visible:
-		return
+		return false
 	if _symbols[index] == _order[_step]:
 		_flames[index].visible = false
 		_targets[index].active = false
@@ -96,7 +100,7 @@ func _on_hit(_by: Node3D, index: int) -> void:
 		_update_label()
 		if _step >= _order.size():
 			_win()
-		return
+		return true
 	# Error: se prenden todos y salen cegados de las sombras.
 	_mistakes += 1
 	_step = 0
@@ -107,7 +111,7 @@ func _on_hit(_by: Node3D, index: int) -> void:
 	for i: int in _flames.size():
 		_flames[i].visible = true
 		_targets[i].active = true
-	for i: int in _config.brazier_punish:
+	for i: int in _config.brazier_punish if not Net.is_client else 0:
 		var at: Vector3 = _targets[index].global_position + Vector3(randf_range(-2, 2), 0, randf_range(1.5, 3))
 		FakerEvent.spawn_enemy(self, &"talinorteano_cegado", at)
 	_update_label()
@@ -115,6 +119,7 @@ func _on_hit(_by: Node3D, index: int) -> void:
 		_done = true
 		_label.text = "Las sombras ganaron esta vez..."
 		resolved.emit(false)
+	return true
 
 
 func _win() -> void:

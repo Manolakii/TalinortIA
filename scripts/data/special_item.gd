@@ -25,3 +25,17 @@ const RARITY_COLORS: Array[Color] = [Color(0.8, 0.8, 0.82), Color(0.45, 0.8, 1.0
 @export var amount: float = 0.0
 @export var stat2: StringName = &""
 @export var amount2: float = 0.0
+
+
+## La descripción para un personaje: si detalla qué le hace a cada uno ("Tali: ... Agucci: ..."), deja solo
+## la suya.
+func describe_for(character_name: String) -> String:
+	var parts := RegEx.create_from_string("(\\p{Lu}\\p{Ll}+): ([^:]+?)(?=\\. \\p{Lu}\\p{Ll}+: |$)").search_all(description)
+	if parts.size() < 2:
+		return description
+	var intro: String = description.substr(0, parts[0].get_start()).strip_edges()
+	for part: RegExMatch in parts:
+		if character_name.contains(part.get_string(1)):
+			var text: String = part.get_string(2)
+			return "%s %s" % [intro, text.left(1).to_upper() + text.substr(1)]
+	return description

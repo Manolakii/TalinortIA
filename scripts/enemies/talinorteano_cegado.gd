@@ -44,7 +44,7 @@ func _think(delta: float) -> void:
 		Mode.WINDUP:
 			stop(delta)
 			if _mode_time >= _current_windup():
-				_strike()
+				act(&"_strike")
 		Mode.RECOVER:
 			stop(delta)
 			if _mode_time >= recovery_time() * (0.35 if _chain else 1.0):
@@ -55,11 +55,23 @@ func _think(delta: float) -> void:
 					var target: Node3D = nearest_target()
 					if target != null:
 						facing = flat_direction_to(target.global_position)
-					_start_windup()
+					act(&"_start_windup")
 				else:
 					_follow_up = false
 					choose_reposition()
 					_set_mode(Mode.CHASE)
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_start_windup", &"_strike"]
+
+
+func _net_extra() -> Array:
+	return [_follow_up]
+
+
+func _set_net_extra(extra: Array) -> void:
+	_follow_up = extra[0]
 
 
 func _chase(delta: float) -> void:
@@ -77,7 +89,7 @@ func _chase(delta: float) -> void:
 			return
 		turn_towards(direction, delta)
 		if facing.angle_to(direction) < deg_to_rad(35.0):
-			_start_windup()
+			act(&"_start_windup")
 		else:
 			stop(delta)
 		return

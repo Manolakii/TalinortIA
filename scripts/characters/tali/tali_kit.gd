@@ -69,7 +69,7 @@ func _tick(delta: float) -> void:
 	_lockout = maxf(_lockout - delta, 0.0)
 	if in_fury:
 		_fury_time -= delta
-		if _fury_time <= 0.0:
+		if _fury_time <= 0.0 and is_real():
 			_exit_fury()
 	if not player.is_in_action():
 		_combo_idle += delta
@@ -91,18 +91,39 @@ func _handle_input() -> void:
 		if player.has_buffered(PlayerInput.Action.ABILITY) and slam_cooldown.is_ready() \
 				and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_skill()
-			_slam()
+			act(&"skill", [&"_slam"])
 		elif input.is_held(PlayerInput.Action.ATTACK) and player.can_act():
-			_claw()
+			act(&"_claw", [_combo_index])
 	else:
 		if player.has_buffered(PlayerInput.Action.ABILITY) and call_cooldown.is_ready() \
 				and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_skill()
-			_wild_call()
+			act(&"skill", [&"_wild_call"])
 		elif input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-			_throw_rock()
+			act(&"_throw_rock")
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_slam", &"_claw", &"_wild_call", &"_throw_rock", &"_launch_toss"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	return [fury, 1.0 if in_fury else 0.0, _fury_time, _fury_total, _lockout]
+
+
+## La Furia se copia del original: empieza y termina cuando él dice.
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if values.size() < 5:
+		return
+	if _must_follow(in_fury, values[1] > 0.5):
+		if in_fury:
+			_exit_fury()
+		else:
+			_enter_fury()
+	fury = values[0]
+	_fury_time = values[2]
+	_fury_total = values[3]
+	_lockout = values[4]
 
 
 ## Corta la recuperación del golpe común para arrancar una habilidad.
@@ -142,8 +163,8 @@ func on_blocked_by_invulnerability(info: DamageInfo) -> void:
 	_lucky_this_dodge = true
 	add_fury(upgrade_value(&"tali_tropezon_furia", kd.lucky_dodge_fury))
 	var attacker: Combatant = info.attacker as Combatant if is_instance_valid(info.attacker) else null
-	if attacker != null and attacker.is_targetable():
-		attacker.status.apply(StatusEffects.STUN, kd.lucky_dodge_unbalance)
+	if attacker is Enemy and attacker.is_targetable():
+		(attacker as Enemy).impose(StatusEffects.STUN, kd.lucky_dodge_unbalance, player)
 	_say("¡De casualidad!", Color(0.75, 0.9, 1.0))
 
 
@@ -196,7 +217,7 @@ func _on_damage_dealt(info: DamageInfo, _target: Node3D) -> void:
 
 
 func add_fury(points: float) -> void:
-	if in_fury or _lockout > 0.0 or points <= 0.0:
+	if in_fury or _lockout > 0.0 or points <= 0.0 or not is_real():
 		return
 	fury = minf(fury + points, 100.0)
 	if fury >= 100.0:
@@ -234,7 +255,7 @@ func _enter_fury(bonus: float = 0.0) -> void:
 	player.play_model_action(&"Roar", 0.5)
 	_say("¡FURIA!", FURY_COLOR.lightened(0.3), 1.6)
 	burst_fx(player.global_position, 4.0, FURY_COLOR, true)
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.7)
+	shake_camera(Balance.combat.shake_heavy * 0.7)
 
 
 func _exit_fury() -> void:
@@ -404,9 +425,9 @@ func _spawn_call(kind: int, direction: Vector3) -> void:
 
 # --- Furia: Zarpazos ---
 
-func _claw() -> void:
+func _claw(step: int = -1) -> void:
 	Sound.play("swing_heavy", -7.0)
-	var index: int = _combo_index
+	var index: int = step if step >= 0 else _combo_index
 	player.face_aim_now()
 	player.start_action(kd.claw_combo_time / 3.0 / attack_speed(), kd.claw_move_multiplier)
 	player.play_model_action(StringName("Claw%d" % (index + 1)), kd.claw_combo_time / 3.0 / attack_speed())
@@ -498,7 +519,7 @@ func _slam_land() -> void:
 	if land_hit(info, targets) > 0:
 		if has_upgrade(&"tali_suerte_encadenada"):
 			lucky_charges = int(upgrade_value(&"tali_suerte_encadenada"))
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
+	shake_camera(Balance.combat.shake_heavy)
 	burst_fx(center, _slam_radius(), player.slot.color, true)
 
 
@@ -527,13 +548,24 @@ func ult_active() -> bool:
 
 ## El Revoleo gratis (después de transformarse con la definitiva) no pide la barra llena.
 func _handle_ultimate() -> void:
-	if in_fury and free_toss and player.has_buffered(PlayerInput.Action.ULTIMATE) and can_start_skill():
+	if in_fury and (free_toss or ult_charge >= 100.0) and player.has_buffered(PlayerInput.Action.ULTIMATE) \
+			and can_start_skill():
 		player.consume_buffered(PlayerInput.Action.ULTIMATE)
-		player.end_action()
-		if _toss():
-			free_toss = false
+		act(&"_launch_toss", [_biggest_enemy_near(), free_toss])
 		return
 	super._handle_ultimate()
+
+
+func _launch_toss(victim: Enemy, free: bool) -> bool:
+	player.end_action()
+	if not _toss(victim):
+		return false
+	if free:
+		free_toss = false
+	else:
+		ult_charge = 0.0
+		Events.ultimate_used.emit(player)
+	return true
 
 
 ## En Normal: rugido que empuja y asusta a los cercanos durante 2 s.
@@ -545,9 +577,8 @@ func _roar() -> void:
 		if enemy == null:
 			continue
 		var away := Vector3(enemy.global_position.x - center.x, 0.0, enemy.global_position.z - center.z)
-		enemy.knockback_velocity = away.normalized() * kd.roar_knockback
-		enemy.fear_origin = center
-		enemy.status.apply(StatusEffects.FEAR, kd.roar_fear)
+		enemy.shove(away.normalized() * kd.roar_knockback, player)
+		enemy.frighten(center, kd.roar_fear, player)
 	burst_fx(center, kd.roar_radius, FURY_COLOR)
 	# Rugido blindado (mejora): escudo que se va gastando en 15 s.
 	if has_upgrade(&"tali_revoleo_escudo"):
@@ -555,12 +586,13 @@ func _roar() -> void:
 
 
 ## En Furia: Revoleo. Agarra al enemigo más grande, lo tira contra los demás y alarga la Furia.
-func _toss() -> bool:
-	var victim: Enemy = _biggest_enemy_near()
+func _toss(victim: Enemy = null) -> bool:
+	if victim == null:
+		victim = _biggest_enemy_near()
 	if victim == null:
 		_say("¡No hay a quién revolear!", Color(0.8, 0.8, 0.85))
 		return false
-	victim.set_controlled(true)
+	victim.set_controlled(true, player)
 	cancel_scheduled()
 	player.start_action(0.6, 0.0)
 	player.play_model_action(&"Toss", 0.6)
@@ -579,13 +611,19 @@ func _toss() -> bool:
 	var above_head: Vector3 = player.global_position + Vector3.UP * 2.3
 	var landing: Vector3 = _toss_landing()
 	var tween: Tween = player.create_tween()
-	tween.tween_property(victim, "global_position", above_head, 0.18)
-	tween.tween_property(victim, "global_position", landing, 0.38) \
+	tween.tween_method(_carry.bind(victim), victim.global_position, above_head, 0.18)
+	tween.tween_method(_carry.bind(victim), above_head, landing, 0.38) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(victim):
 			_toss_land(victim, landing, int(upgrade_value(&"tali_rugido_profundo"))))
 	return true
+
+
+## Mueve por el aire al que tiene agarrado.
+func _carry(point: Vector3, victim: Enemy) -> void:
+	if is_instance_valid(victim):
+		victim.carry_to(point, player)
 
 
 func _biggest_enemy_near() -> Enemy:
@@ -616,7 +654,7 @@ func _start_spin(victim: Enemy) -> void:
 	_spin_tick = 0.0
 	player.start_action(SPIN_MAX_TIME + 0.2, 0.0)
 	var lift: Tween = player.create_tween()
-	lift.tween_property(victim, "global_position", player.global_position + Vector3.UP * 2.3, 0.18)
+	lift.tween_method(_carry.bind(victim), victim.global_position, player.global_position + Vector3.UP * 2.3, 0.18)
 	if _spin_marker == null:
 		_spin_marker = MeshInstance3D.new()
 		var torus := TorusMesh.new()
@@ -636,7 +674,7 @@ func _update_spin(delta: float) -> void:
 	player.visual.rotation.y += delta * 18.0
 	var victim: Enemy = _spin_victim
 	var orbit: float = _spin_time * 18.0
-	victim.global_position = player.global_position + Vector3(cos(orbit) * 1.3, 1.6, sin(orbit) * 1.3)
+	_carry(player.global_position + Vector3(cos(orbit) * 1.3, 1.6, sin(orbit) * 1.3), victim)
 	var landing: Vector3 = _spin_landing()
 	_spin_marker.global_position = landing + Vector3.UP * 0.06
 	# Pega a los de alrededor mientras gira.
@@ -657,13 +695,13 @@ func _update_spin(delta: float) -> void:
 	if _spin_time >= SPIN_MAX_TIME:
 		# Se pasó: no lo revolea, lo suelta mareado al lado.
 		_end_spin()
-		victim.global_position = Vector3(player.global_position.x + 1.0, 0.0, player.global_position.z)
-		victim.set_controlled(false)
+		_carry(Vector3(player.global_position.x + 1.0, 0.0, player.global_position.z), victim)
+		victim.set_controlled(false, player)
 		_say("¡Uy, se me resbaló!", Color(0.85, 0.85, 0.9))
 	elif released and _spin_time > 0.2:
 		_end_spin()
 		var throw: Tween = player.create_tween()
-		throw.tween_property(victim, "global_position", landing, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		throw.tween_method(_carry.bind(victim), victim.global_position, landing, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		throw.tween_callback(func() -> void:
 			if is_instance_valid(victim):
 				_toss_land(victim, landing, int(upgrade_value(&"tali_rugido_profundo"))))
@@ -708,8 +746,8 @@ func _toss_landing() -> Vector3:
 func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 	var combat: CombatConfig = Balance.combat
 	if is_instance_valid(victim):
-		victim.global_position = landing
-		victim.set_controlled(false)
+		_carry(landing, victim)
+		victim.set_controlled(false, player)
 		var thrown: DamageInfo = make_hit(kd.toss_thrown_damage)
 		thrown.stun = kd.toss_knockdown
 		thrown.hitstop = combat.hitstop_heavy
@@ -728,16 +766,17 @@ func _toss_land(victim: Enemy, landing: Vector3, bounces: int = 0) -> void:
 		if hurtbox.receiver != victim:
 			targets.append(hurtbox)
 	Combat.deliver(splash, targets)
-	Events.camera_shake_requested.emit(combat.shake_heavy)
+	shake_camera(combat.shake_heavy)
 	burst_fx(landing, kd.toss_splash_radius, player.slot.color, true)
 	if bounces > 0 and is_instance_valid(victim) and victim.is_targetable():
 		var forward := Vector3(landing.x - player.global_position.x, 0.0, landing.z - player.global_position.z)
 		forward = forward.normalized() if forward.length_squared() > 0.01 else player.aim_direction
 		var next: Vector3 = landing + forward * TOSS_BOUNCE_DISTANCE
-		victim.set_controlled(true)
+		victim.set_controlled(true, player)
 		var hop: Tween = player.create_tween()
-		hop.tween_property(victim, "global_position", (landing + next) * 0.5 + Vector3.UP * 1.2, 0.15)
-		hop.tween_property(victim, "global_position", next, 0.15).set_ease(Tween.EASE_IN)
+		var top: Vector3 = (landing + next) * 0.5 + Vector3.UP * 1.2
+		hop.tween_method(_carry.bind(victim), landing, top, 0.15)
+		hop.tween_method(_carry.bind(victim), top, next, 0.15).set_ease(Tween.EASE_IN)
 		hop.tween_callback(func() -> void:
 			if is_instance_valid(victim):
 				_toss_land(victim, next, bounces - 1))
@@ -887,7 +926,8 @@ func ability_cooldowns() -> Array[AbilityCooldown]:
 
 ## Sinergia con Champaka: el Abrazo de Oso le corta la Furia sin Resaca (Kits).
 func calm_fury() -> void:
-	if not in_fury:
+	# Online lo decide su compu.
+	if not in_fury or not is_real():
 		return
 	in_fury = false
 	fury = 0.0

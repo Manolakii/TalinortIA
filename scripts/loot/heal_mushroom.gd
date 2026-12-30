@@ -22,6 +22,10 @@ var _age: float = 0.0
 var _taken: bool = false
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"vanish"]
+
+
 func _ready() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
@@ -69,7 +73,7 @@ func _physics_process(delta: float) -> void:
 		return
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead or player.health.current >= player.health.max_health 				or player == excluded:
+		if player == null or player.is_remote() or player.health.is_dead or player.health.current >= player.health.max_health 				or player == excluded:
 			continue
 		var offset: Vector3 = player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= PICK_RADIUS:
@@ -78,7 +82,6 @@ func _physics_process(delta: float) -> void:
 
 
 func take(player: PlayerCharacter) -> void:
-	_taken = true
 	player.health.heal(heal_amount)
 	if boost != &"":
 		RunState.add_bonus(player.slot.index, StringName("adn_%s" % boost), 1)
@@ -91,6 +94,15 @@ func take(player: PlayerCharacter) -> void:
 	Sound.play("heal", -4.0, 0.0)
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.2,
 			"+%d" % roundi(heal_amount), CAP_COLOR)
+	Net.room.share(self, &"vanish", [player])
+	vanish(player)
+
+
+## Ya lo agarró `player` (en esta compu o en otra).
+func vanish(player: PlayerCharacter) -> void:
+	if _taken:
+		return
+	_taken = true
 	Fx.ring_burst(get_parent(), global_position, 0.9, CAP_COLOR, 0.25)
 	# Hongo para compartir (reliquia): brota otro que cura la mitad para un compañero.
 	# El que brota no hace otro (si no, dos con la reliquia harían hongos infinitos).

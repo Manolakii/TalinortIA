@@ -4,13 +4,13 @@ Documento de diseño del juego (exportado de la biblia). Todos los números son 
 
 ## Resumen y alcance
 
-TalinortIA es un roguelike de acción en 3D para 1 a 4 jugadores en cooperativo local, hecho en Godot 4. La cámara es frontal, desde arriba en 3/4. Cada partida recorre 3 stages de 4 escenarios, con paradas en Birig Bamba entre stage y stage.
+TalinortIA es un roguelike de acción en 3D para 1 a 4 jugadores en cooperativo, en la misma pantalla u online (*2026-12-30, pedido del grupo*), hecho en Godot 4. La cámara es frontal, desde arriba en 3/4. Cada partida recorre 3 stages de 4 escenarios, con paradas en Birig Bamba entre stage y stage.
 
 **Primera versión (decidido):**
 
 - **Personajes:** Tali, Mercenario Croco, Agucci, y el Maestro Uwey con Stewie.
 - **Lugares:** Birig Bamba (hub) y el Stage 1 completo en Talinorthland, del 1-1 al 1-4 con el Gronk Gigante.
-- **Queda para después:** los Stages 2 y 3, y el online. (General Pipo y Capitán Champaka se sumaron al MVP por pedido del grupo, 2026-11-14.)
+- **Queda para después:** los Stages 2 y 3. (El online se sumó el 2026-12-30. General Pipo y Capitán Champaka se sumaron al MVP por pedido del grupo, 2026-11-14.)
 
 ## Controles
 
@@ -28,6 +28,7 @@ Se juega con teclado y mouse o con joystick, y se apunta con el mouse. La esquiv
 | Definitiva (en Maestro y Stewie, el Relevo Total) | Q | RB / R1 |
 | Cambio (solo Maestro y Stewie) | R | Y / Triángulo |
 | Ver objetos, reliquias y mejoras de la partida | Tab | Back / Select |
+| Guía de tu personaje (botón del joystick, de prueba) | F1 | LB / L1 |
 | Interactuar y revivir (mantener) | E | X / Cuadrado |
 | Pausa | Esc | Start |
 
@@ -35,7 +36,7 @@ Se juega con teclado y mouse o con joystick, y se apunta con el mouse. La esquiv
 
 - **Invulnerabilidad de la esquiva:** 0,25 s al inicio del movimiento. Champaka es la excepción (ver Choques).
 - **Ayuda de apuntado con joystick:** un leve imán hacia el enemigo más cercano en la dirección del stick, para que no juegue en desventaja contra el mouse.
-- **Pausa:** al ser local, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick.
+- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue.
 
 ## Estadísticas base
 
@@ -416,11 +417,14 @@ Aprobado por el grupo. Durante la Posesión, la habilidad fuerte y la esquiva se
 
 ### Reglas de grupo (decidido)
 
-- De 1 a 4 jugadores en la misma pantalla. Para jugar desde casas distintas, Remote Play Together.
+- De 1 a 4 jugadores en la misma pantalla, u online con cada uno en su compu (*decidido, 2026-12-30*; ver `docs/ONLINE.md`).
+- Online, cada uno tiene su propia cámara y su propio progreso (McoinIA, mejoras y logros). Si alguien se desconecta, no puede volver a entrar y los demás siguen.
 - No se puede repetir personaje, no hay fuego amigo, y nadie puede sumarse ni irse a mitad de partida.
 - El oro y las mejoras son individuales: cada uno elige y compra en su propio panel.
 
 ### Cámara compartida
+
+Online cada uno tiene la suya y no hay límite para separarse; una flecha en el borde muestra dónde está cada amigo. Lo que sigue es para la misma pantalla.
 
 La cámara encuadra a todos los jugadores y se aleja un poco cuando se separan. Si alguien llega al borde del cuadro, el borde lo frena: no puede seguir alejándose. **Propuesta de límite:** la cámara se aleja como máximo un 12%, para que un personaje nunca mida menos de unos 64 píxeles en pantalla.
 

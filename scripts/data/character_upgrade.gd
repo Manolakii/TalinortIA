@@ -56,4 +56,7 @@ func describe(level: int) -> String:
 	if levels.is_empty():
 		return description
 	var value: float = value_at(level)
-	return description.replace("{v}", GenericItem._pct(value) if value_format == "pct" else GenericItem._num(value))
+	var shown: String = GenericItem._pct(value) if value_format == "pct" else GenericItem._num(value)
+	# "1 vez", "2 veces".
+	return description.replace("{v}", shown).replace("vez/veces", "vez" if shown == "1" else "veces") \
+			.replace(" 1 veces", " 1 vez")

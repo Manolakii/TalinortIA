@@ -757,6 +757,46 @@ Capturas en `docs/capturas/2026-12-30_pedidos/`.
 - **Carreta de "Escoltá la carreta":** modelo propio (`tools/modelos/carreta.py`) con ruedas que giran y tres Talinorteanos sentados. Usan el mismo modelo que los cegados, con sus colores y sin armas. Asumido: saltan en el asiento cuando hablan, festejan al llegar y salen corriendo si rompen la carreta. Vida, velocidad y choque no cambian.
 - **Caída al vacío** (pedido del grupo, cambia el balance): saca 15% de la vida como antes, pero como mucho te deja en 1. Si ya estabas en 1, caés. Se mira el número que muestra la barra, que redondea: con 1,4 la barra dice 1, así que cuenta como 1. A los enemigos los sigue matando.
 
+### Jugar online, cada uno en su compu (2026-12-30)
+
+Pedido del grupo, cambia el GDD. Detalle en `docs/ONLINE.md`, capturas en `docs/capturas/2026-12-30_online/`.
+
+**Decidido por el grupo:** la misma pantalla se mantiene, online cada uno tiene su cámara, y el que se desconecta no vuelve a entrar.
+
+**Asumido (se puede cambiar):**
+- Una persona por compu. No se mezclan dos en un sillón con otros por internet.
+- La pausa online no frena el juego. El que pausa queda quieto y le pueden pegar.
+- Si se va el que creó la partida, se termina para todos, y cada uno cobra la McoinIA de lo jugado.
+- La puerta la elige el primero que la usa.
+- La nave no sale si alguien está comprando o charlando.
+- Si un ataque te pega o no, lo decide tu pantalla. Se siente justo con demora; a cambio, no hay control contra tramposos (es para jugar entre amigos).
+- Online no se ve la intro: se va directo a Birig Bamba.
+- Si caés del todo, tu cámara sigue a un compañero.
+- Sin Steam por ahora: se entra con un código. No se confirmó que GodotSteam funcione con Godot 4.7.
+
+**Probado con bots en una sola compu** (sin gente): 2 y 4 jugadores, 1-1, 1-3, el boss y los 9 desafíos, 150 ms de demora con 2% de paquetes perdidos, caer y revivir, perder y volver a empezar, y desconexiones. Todas las compus armaron las mismas salas.
+
+**Sin probar:** entre dos casas de verdad, con el router abriendo el puerto solo. Tampoco cómo se siente con las manos.
+
+## 2026-12-30 — Menús grandes y guía del personaje (confirmado por el grupo)
+Pedido del grupo: jugando solo u online, cada uno ve sus propios menús en pantalla completa. Capturas en `docs/capturas/2026-12-30_menus_en_el_juego/`.
+
+- **Cuándo:** con un solo jugador en esa compu. Con amigos en la misma pantalla quedan los paneles chicos de siempre.
+- **Dibujos:** el grupo pidió que se vean nítidos o que no estén. Ningún dibujo se muestra más grande que su tamaño real, y los personajes de estos menús son el modelo 3D en vivo. Lo que no tiene arte (objetos, reliquias generales, habilidades del Maestro y el Croco) lleva un rombo con letras.
+- **Yole:** habla de cerca y después abre el chaleco: la mercadería está cosida en el forro. "Campera" se tomó como el chaleco que ya tiene; su diseño no cambió.
+- **Guía:** F1, o LB en joystick (de prueba). Jugando solo frena la partida; online no. El Croco sale como cápsula porque todavía no tiene diseño.
+- **Atajo de prueba:** calidad baja pasó de F1 a F6.
+- **Diálogos y demás paneles:** el texto se escribe de a poco (el primer botón lo completa) y los paneles entran con una animación corta. El puesto de McoinIA se puede usar con el mouse.
+- **Textos (sin cambiar números):** el ADN fúngico decía "0,3 de chance" y ahora dice "30%". El Acelerador Espiritual muestra en la tienda solo lo que le hace a tu personaje.
+- **Prueba rápida:** `scenes/visual_tests/big_menus_prototype.tscn` abre estos menús sin tener que jugar hasta encontrarlos. No guarda nada.
+
+## 2026-12-30 — Ejecutable de prueba para Windows
+Para probar el online entre dos casas sin que los demás instalen Godot. El definitivo queda para casi el final.
+
+- **Cómo se arma:** `bash tools/exportar.sh "ruta de Godot"`. Sale en `export/TalinortIA_prueba.zip`, que no se sube al repo. Adentro va `LEEME.txt` con las instrucciones.
+- **Dificultades:** el de prueba las trae todas abiertas. Sin eso solo quedaba Fácil, porque las otras se desbloqueaban solo desde Godot. Falta programar el desbloqueo del GDD (Normal al vencer al Gronk Gigante, Difícil al ganar en Normal) antes del definitivo.
+- **Misma versión:** la sala de espera avisa si alguien tiene otro .zip, o si uno juega con el ejecutable y otro desde Godot.
+
 ## 2026-12-30 — Variedad entre partidas (rama `variedad`)
 
 ### 1. Salas sin repetir
@@ -766,5 +806,5 @@ Capturas en `docs/capturas/2026-12-30_pedidos/`.
 - **Asumido:** no se prohíben del todo, porque con 8 salas por escenario las partidas se volverían predecibles (una partida sí, una no).
 - **Se recuerda** en la compu (`user://salas.cfg`), así sirve al cerrar y volver a abrir el juego. También cuentan las partidas abandonadas.
 - **Con una semilla elegida** no se usa ni se toca lo recordado: la misma semilla da siempre las mismas salas. En las demás, el registro de la partida guarda `salas_recientes`, para poder reproducir un error.
-- **Al pasar esto a la rama `online`:** el que crea la partida tiene que mandarles `recent_rooms` a los demás. Si cada compu usara lo suyo, armarían salas distintas.
+- **Online:** el que crea la partida manda sus salas recientes, y todas las compus sortean con esas. Cada una anota igual lo que vio.
 - **Prueba rápida:** `scenes/visual_tests/variety_start.tscn`. N pasa a la sala siguiente y K baja a los enemigos. No guarda nada.

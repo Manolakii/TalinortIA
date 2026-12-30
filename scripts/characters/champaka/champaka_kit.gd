@@ -57,7 +57,20 @@ func _handle_input() -> void:
 		if _hug():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
 	elif input.is_held(PlayerInput.Action.ATTACK) and _attack_timer <= 0.0 and player.can_act():
-		_basic_attack()
+		act(&"_basic_attack")
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_basic_attack", &"_hug_ally", &"_hug_enemy", &"_grow_mushroom"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	return [spores]
+
+
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if not values.is_empty():
+		spores = values[0]
 
 
 # --- Golpe común y Aplauso ---
@@ -109,12 +122,12 @@ func _clap() -> Array[Hurtbox]:
 	var targets: Array[Hurtbox] = CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, center, radius)
 	var landed: Array[Hurtbox] = _deliver(info, targets)
 	for hurtbox: Hurtbox in landed:
-		var enemy := hurtbox.receiver as Combatant
+		var enemy := hurtbox.receiver as Enemy
 		if enemy == null:
 			continue
 		var away := Vector3(enemy.global_position.x - center.x, 0.0, enemy.global_position.z - center.z)
-		enemy.knockback_velocity = (away.normalized() if away.length_squared() > 0.01 else player.aim_direction) \
-				* kd.clap_knockback
+		enemy.shove((away.normalized() if away.length_squared() > 0.01 else player.aim_direction) \
+				* kd.clap_knockback, player)
 	if not landed.is_empty():
 		player.freeze(info.hitstop)
 		# Manos blindadas: escudo por cada enemigo que toca el Aplauso.
@@ -202,10 +215,17 @@ func spores_per_mushroom() -> float:
 
 ## Un hongo de Champaka. `heal` < 0 = el de las esporas. Con ADN fúngico puede salir potenciado.
 func spawn_mushroom(at: Vector3, heal: float = -1.0) -> HealMushroom:
-	var mushroom := HealMushroom.new()
-	mushroom.heal_amount = mushroom_heal() if heal < 0.0 else heal * _mushroom_boost()
+	var boost: StringName = &""
 	if has_upgrade(&"champaka_escudo") and Combat.roll(upgrade_value(&"champaka_escudo")):
-		mushroom.boost = [&"damage", &"max_health", &"attack_speed"][randi() % 3]
+		boost = [&"damage", &"max_health", &"attack_speed"][randi() % 3]
+	return announce(&"_grow_mushroom", [at, mushroom_heal() if heal < 0.0 else heal * _mushroom_boost(), boost]) \
+			as HealMushroom
+
+
+func _grow_mushroom(at: Vector3, heal: float, boost: StringName) -> HealMushroom:
+	var mushroom := HealMushroom.new()
+	mushroom.heal_amount = heal
+	mushroom.boost = boost
 	_world().add_child(mushroom)
 	mushroom.global_position = Vector3(at.x, 0.0, at.z)
 	return mushroom
@@ -251,6 +271,8 @@ func _on_enemy_died(enemy: Node3D) -> void:
 	if not has_upgrade(&"champaka_onda_fuerte") or not is_instance_valid(player):
 		return
 	var victim := enemy as Enemy
+	if not is_real():
+		return
 	if victim == null or not (victim.is_elite or victim.is_in_group(&"boss")) or victim.last_hitter != player:
 		return
 	var angle: float = randf() * TAU
@@ -263,23 +285,32 @@ func _on_enemy_died(enemy: Node3D) -> void:
 func _hug() -> bool:
 	var ally: PlayerCharacter = _raging_ally_near()
 	if ally != null:
-		hug_cooldown.use()
-		player.end_action()
-		player.start_action(0.4, 0.0)
-		player.play_model_action(&"Hug", 0.4)
-		if ally.kit is TaliKit:
-			(ally.kit as TaliKit).calm_fury()
-		elif ally.kit is AgucciKit:
-			(ally.kit as AgucciKit).calm_possession()
-		ally.health.heal(kd.hug_ally_heal)
-		Fx.ring_burst(_world(), ally.global_position, 1.6, SPORE_COLOR, 0.4)
-		say("Ya está, ya pasó...", SPORE_COLOR, 1.1)
+		act(&"_hug_ally", [ally])
 		return true
 	var hurtbox: Hurtbox = CombatQuery.nearest(player.get_tree(), DamageInfo.Team.ENEMIES,
 			player.global_position, kd.hug_range)
 	var enemy: Enemy = hurtbox.receiver as Enemy if hurtbox != null else null
 	if enemy == null:
 		return false
+	act(&"_hug_enemy", [enemy])
+	return true
+
+
+func _hug_ally(ally: PlayerCharacter) -> void:
+	hug_cooldown.use()
+	player.end_action()
+	player.start_action(0.4, 0.0)
+	player.play_model_action(&"Hug", 0.4)
+	if ally.kit is TaliKit:
+		(ally.kit as TaliKit).calm_fury()
+	elif ally.kit is AgucciKit:
+		(ally.kit as AgucciKit).calm_possession()
+	ally.health.heal(kd.hug_ally_heal)
+	Fx.ring_burst(_world(), ally.global_position, 1.6, SPORE_COLOR, 0.4)
+	say("Ya está, ya pasó...", SPORE_COLOR, 1.1)
+
+
+func _hug_enemy(enemy: Enemy) -> void:
 	hug_cooldown.use()
 	player.end_action()
 	cancel_scheduled()
@@ -294,23 +325,25 @@ func _hug() -> bool:
 		player.start_action(0.4, 0.0)
 		player.play_model_action(&"HugSlam", 0.4)
 		_crush(enemy)
-		return true
+		return
 	var hold: float = (kd.hug_hold_elite if enemy.is_elite else kd.hug_hold) + 0.5 * hero(&"champaka_abrazo")
 	player.start_action(hold + 0.2, 0.0)
 	# Abre, envuelve y lo levanta; la pose de levantarlo queda mientras lo tiene.
 	player.play_model_action(&"Hug", hold + 0.2)
-	enemy.set_controlled(true)
+	enemy.set_controlled(true, player)
 	var held_at: Vector3 = player.global_position + player.aim_direction * 1.1 + Vector3.UP * 0.6
 	var tween: Tween = player.create_tween()
-	tween.tween_property(enemy, "global_position", held_at, 0.15)
+	var carry: Callable = func(point: Vector3) -> void:
+		if is_instance_valid(enemy):
+			enemy.carry_to(point, player)
+	tween.tween_method(carry, enemy.global_position, held_at, 0.15)
 	tween.tween_interval(hold)
-	tween.tween_property(enemy, "global_position:y", 0.0, 0.12).set_ease(Tween.EASE_IN)
+	tween.tween_method(carry, held_at, Vector3(held_at.x, 0.0, held_at.z), 0.12).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(enemy):
-			enemy.set_controlled(false)
+			enemy.set_controlled(false, player)
 			player.play_model_action(&"HugSlam", 0.35)
 			_crush(enemy))
-	return true
 
 
 func _crush(enemy: Enemy) -> void:
@@ -423,7 +456,7 @@ func _use_ultimate() -> bool:
 	zone.setup(self, bloom_duration())
 	say("¡Floración!", SPORE_COLOR, 1.4)
 	player.play_model_action(&"Bloom", 0.9)
-	Events.camera_shake_requested.emit(Balance.combat.shake_light)
+	shake_camera(Balance.combat.shake_light)
 	return true
 
 

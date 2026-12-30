@@ -29,6 +29,10 @@ const DOOR_DISTANCE := 3.2
 ## Empieza a hablar cuando alguien se acerca a esta distancia.
 const TALK_DISTANCE := 8.0
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"_talk", &"open_secret_door"]
+const NET_REACH := 50.0
+
 var _speech: Label3D
 var _pipo: Node3D
 var _talking: bool = false
@@ -138,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as Node3D
 		if player != null and player.global_position.distance_to(_pipo.global_position) <= TALK_DISTANCE:
-			_talk()
+			Net.room.order(self, &"_talk")
 			return
 
 
@@ -170,7 +174,7 @@ func _easter_egg_tick() -> void:
 		return
 	var door_at: Vector3 = _door.global_position
 	if Vector2(_pipo_player.global_position.x - door_at.x, _pipo_player.global_position.z - door_at.z).length() <= DOOR_DISTANCE:
-		open_secret_door()
+		Net.room.order(self, &"open_secret_door")
 		return
 	# Los demás se acercan y la puerta no se abre: la llave la tiene el General.
 	if _hinted:

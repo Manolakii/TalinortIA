@@ -55,6 +55,10 @@ func _ready() -> void:
 	add_to_group(&"breakables")
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"break_open"]
+
+
 func is_targetable() -> bool:
 	return not _broken
 
@@ -62,7 +66,8 @@ func is_targetable() -> bool:
 func receive_hit(info: DamageInfo) -> bool:
 	if _broken or info.attacker_team != DamageInfo.Team.PLAYERS:
 		return false
-	smash(_breaker_of(info.attacker))
+	if Net.decides(info.attacker):
+		smash(_breaker_of(info.attacker))
 	return true
 
 
@@ -70,12 +75,40 @@ func receive_hit(info: DamageInfo) -> bool:
 func smash(breaker: PlayerCharacter = null) -> void:
 	if _broken:
 		return
+	if breaker == null:
+		breaker = _nearest_player()
+	var mushroom_chance: float = Balance.economy.vase_mushroom_chance
+	if breaker != null and RunState.has_special(breaker.slot.index, &"hongos_suerte"):
+		mushroom_chance += 0.15  # Hongos de la suerte (reliquia)
+	var mushroom: bool = RunState.rng.randf() < mushroom_chance
+	Net.room.share(self, &"break_open", [breaker.slot.index if breaker != null else -1, mushroom])
+	break_open(breaker.slot.index if breaker != null else -1, mushroom)
+
+
+## Se rompe, con o sin honguito. `breaker_index`: de quién es el oro (-1 = nadie).
+func break_open(breaker_index: int, with_mushroom: bool) -> void:
+	if _broken:
+		return
 	_broken = true
 	Sound.play("vase", -3.0)
 	collision_layer = 0
 	_hurtbox.queue_free()
-	if breaker == null:
-		breaker = _nearest_player()
+	if breaker_index >= 0 and Net.is_mine(breaker_index):
+		_give_gold(breaker_index)
+	if with_mushroom:
+		var mushroom := HealMushroom.new()
+		mushroom.heal_amount = Balance.economy.mushroom_heal
+		mushroom.position = position + Vector3(0.6, 0.0, 0.5)
+		get_parent().add_child(mushroom)
+	_burst()
+
+
+func _give_gold(index: int) -> void:
+	var breaker: PlayerCharacter = null
+	for node: Node in get_tree().get_nodes_in_group(&"players"):
+		var player := node as PlayerCharacter
+		if player != null and player.slot != null and player.slot.index == index:
+			breaker = player
 	var economy: EconomyConfig = Balance.economy
 	if breaker != null and (rich or RunState.rng.randf() < economy.vase_drop_chance):
 		var amount: int = Loot.amount_for(economy.vase_gold, RunState.stage)
@@ -86,14 +119,9 @@ func smash(breaker: PlayerCharacter = null) -> void:
 	if breaker != null and RunState.has_special(breaker.slot.index, &"totem_ceramico") \
 			and RunState.get_bonus(breaker.slot.index, &"totem_vasijas") < SpecialItemEffects.TOTEM_MAX:
 		RunState.add_bonus(breaker.slot.index, &"totem_vasijas", 1)
-	var mushroom_chance: float = economy.vase_mushroom_chance
-	if breaker != null and RunState.has_special(breaker.slot.index, &"hongos_suerte"):
-		mushroom_chance += 0.15  # Hongos de la suerte (reliquia)
-	if RunState.rng.randf() < mushroom_chance:
-		var mushroom := HealMushroom.new()
-		mushroom.heal_amount = economy.mushroom_heal
-		mushroom.position = position + Vector3(0.6, 0.0, 0.5)
-		get_parent().add_child(mushroom)
+
+
+func _burst() -> void:
 	Fx.ring_burst(get_parent(), global_position, 0.9, CLAY.lightened(0.2), 0.2)
 	# Pedazos que saltan.
 	for i: int in 5:

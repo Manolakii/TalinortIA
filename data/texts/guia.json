@@ -1,0 +1,110 @@
+{
+	"tali": {
+		"passive": {"name": "Suerte Absurda", "anim": [], "facts": "{luck_miss_chance%} de suerte · Furia: {fury_duration} s",
+			"text": "En Normal, {luck_miss_chance%} de los ataques enemigos te fallan solos. La barra de Furia se llena cuando te pegan y cuando pegás. Llena, te transformás y recibís menos daño. Después viene la Resaca: {exhausted_duration} s lento y sin esquiva."},
+		"forms": [
+			{"name": "Normal", "art": "tali", "variant": "", "abilities": [
+				{"name": "Piedrazo", "anim": ["Throw"], "words": ["Piedrazo"], "facts": "{rock_damage} de daño · Cada {rock_interval} s",
+					"text": "Revoleás una piedra, medio para cualquier lado. Tiene {lucky_shot_chance%} de chance de Tiro de Suerte: un crítico que aturde {lucky_shot_stun} s."},
+				{"name": "Llamado Salvaje", "anim": ["Call"], "words": ["Llamado"], "facts": "Recarga: {call_cooldown} s",
+					"text": "Pedís ayuda a los animales y entienden cualquiera. Pájaros: {birds_damage} de daño y ciegan. Bichos: {bugs_damage} y empujan. Con mucha suerte, un Gronk: {gronk_damage} a todo lo que cruza."},
+				{"name": "Tropezón", "anim": ["Dodge"], "words": ["Tropezón"], "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una",
+					"text": "Rodás torpemente. Si esquivás un golpe de casualidad, ganás {lucky_dodge_fury} de Furia y el que te atacó queda desequilibrado."},
+				{"name": "La Bestia", "anim": ["Call"], "words": ["La Bestia"], "facts": "Con la barra llena",
+					"text": "Te transformás ya mismo. El rugido empuja y asusta {roar_fear} s a los de cerca, y la Furia dura {ult_fury_bonus} s más que cuando llega sola."}]},
+			{"name": "Furia", "art": "tali_furia", "variant": "furia", "abilities": [
+				{"name": "Zarpazos", "anim": ["Claw1", "Claw2", "Claw3"], "words": ["Zarpazo"], "facts": "{claw_damage} de daño",
+					"text": "Combo de tres golpes de cerca. El tercero pega más fuerte y levanta a los enemigos."},
+				{"name": "Aplastón", "anim": ["Slam"], "words": ["Aplastón"], "facts": "{slam_damage} de daño · Recarga: {slam_cooldown} s",
+					"text": "Saltás y caés sobre una zona. A los que agarra abajo los aturde {slam_stun} s."},
+				{"name": "Embestida", "anim": ["Dodge"], "words": ["Embestida"], "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una",
+					"text": "Carga corta que atraviesa a los enemigos y los tira al piso."},
+				{"name": "Revoleo", "anim": ["Toss"], "words": ["Revole", "revole"], "facts": "{toss_thrown_damage} de daño · Con la barra llena",
+					"text": "Agarrás al enemigo más grande que tengas cerca y se lo tirás a los demás. La Furia dura {toss_fury_extension} s más. Si te transformaste con La Bestia, el primero es gratis."}]}
+		]
+	},
+	"croco": {
+		"passive": {"name": "Arma Adaptativa", "anim": [], "facts": "Primer tiro tras cambiar: +{mode_switch_bonus%}",
+			"text": "El arma cambia sola según la distancia: de cerca escopeta, a media distancia pistola y de lejos rifle. Los aros del piso marcan dónde cambia. Además, en cada sala hay un élite con precio: si lo matás vos, te da oro extra."},
+		"forms": [
+			{"name": "", "art": "", "variant": "", "abilities": [
+				{"name": "Tres armas en una", "anim": [], "words": ["escopeta", "pistola", "rifle"], "facts": "Escopeta: {shotgun_pellets} x {shotgun_damage} · Pistola: {pistol_damage} · Rifle: {rifle_burst} x {rifle_damage}",
+					"text": "La escopeta tira en cono y empuja. La pistola va tiro a tiro. El rifle dispara ráfagas de lejos. Moverte bien es elegir bien el arma."},
+				{"name": "Tiro por Contrato", "anim": [], "words": ["Contrato"], "facts": "{contract_min_damage} a {contract_max_damage} de daño · Recarga: {contract_cooldown} s",
+					"text": "Te plantás y cargás un tiro que atraviesa todo en línea. Carga completa: {contract_full_charge} s. Si mata, recuperás {contract_kill_refund%} de la recarga y pega un poquito más por el resto de la partida."},
+				{"name": "Ruta de Escape", "anim": [], "words": ["Ruta de Escape", "señuelo"], "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una",
+					"text": "Voltereta que deja un señuelo: los enemigos le pegan a él durante {decoy_duration} s. También deja un rastro que acelera a tus amigos."},
+				{"name": "El Modo que Ni Fadied Conocía", "anim": [], "words": ["Riel"], "facts": "{rail_dps} de daño por segundo · {rail_duration} s",
+					"text": "Un rayo continuo que gira lento y atraviesa todo. Después el arma se recalienta y quedás {overheat_duration} s solo con la pistola."}]}
+		]
+	},
+	"agucci": {
+		"passive": {"name": "La Sombra que Habla", "anim": ["IdleHunched"], "facts": "Posesión: {possession_duration} s",
+			"text": "Las habilidades de sombra llenan el Hambre y los golpes comunes la bajan. Hasta {lucidity_max}, los golpes por la espalda son críticos seguros. Más arriba, cada punto suma {hunger_damage_per_point%} de daño. Al llegar a 100, la sombra toma el control."},
+		"forms": [
+			{"name": "Normal", "art": "agucci", "variant": "", "abilities": [
+				{"name": "Katana y Plomo", "anim": ["Cut1", "Cut2", "Cut3", "Kick", "Shoot"], "words": ["katana", "patada", "UZI", "espalda"], "facts": "Cortes: {cut_damage} · Patada: {kick_damage} · UZI: {uzi_bullets} x {uzi_damage}",
+					"text": "Tres cortes que van subiendo, una patada que empuja y la UZI en abanico. Lo fuerte está al final: conviene terminar el combo."},
+				{"name": "Paso de Sombra", "anim": ["Throw", "Dash"], "words": ["Paso de Sombra", "kunai"], "facts": "Recarga: {step_cooldown} s · +{step_hunger} de Hambre",
+					"text": "Tirás un kunai ({kunai_damage} de daño). Apretá de nuevo y viajás hasta él cortando todo en el camino: hasta {dash_damage_max} por enemigo. Al llegar corrés {dash_speed_bonus%} más rápido."},
+				{"name": "Disolverse", "anim": ["Dodge"], "words": ["Disolverse"], "facts": "{dissolve_charges} cargas · {dissolve_recharge} s cada una · +{dissolve_hunger} de Hambre",
+					"text": "Te hundís en tu sombra y aparecés unos metros más adelante. En el camino no te toca nada."},
+				{"name": "Noche del Valle sin Luz", "anim": ["Call"], "words": ["Noche"], "facts": "{night_duration} s · +{night_hunger} de Hambre",
+					"text": "La sombra se separa y repite cada ataque tuyo: todo pega doble. Si dejás de atacar, los enemigos te pierden de vista. Ojo, que casi siempre termina en Posesión."}]},
+			{"name": "Posesión", "art": "agucci", "variant": "posesion", "abilities": [
+				{"name": "La sombra ataca sola", "anim": ["Cut1", "Cut2"], "words": ["Posesión"], "facts": "{possession_auto_damage} de daño cada {possession_auto_interval} s",
+					"text": "Va sola al enemigo más cercano y te roba vida para vos. Si no encuentra a quién pegarle, te va gastando de a poco."},
+				{"name": "Mordida de Sombra", "anim": ["Bite"], "words": ["Mordida"], "facts": "{bite_hits} x {bite_damage} de daño · Recarga: {bite_cooldown} s",
+					"text": "Atravesás al enemigo y lo cortás dos veces. Si lo matás, la podés usar de nuevo enseguida."},
+				{"name": "Abrazo del Valle sin Luz", "anim": ["Embrace"], "words": ["Abrazo"], "facts": "{embrace_damage} de daño · Recarga: {embrace_cooldown} s",
+					"text": "La sombra se expande, trae a los enemigos cercanos y les saca vida durante {embrace_duration} s."},
+				{"name": "Noche del Valle sin Luz", "anim": ["Possess"], "words": [], "facts": "La misma de siempre",
+					"text": "La definitiva no cambia. Lo que sí: acá, usar habilidades cuesta {possession_skill_cost%} de tu vida, y si aciertan te curan."}]}
+		]
+	},
+	"maestro": {
+		"passive": {"name": "Vasija de Espíritus", "anim": ["Channel"], "facts": "Común: {souls_common} alma · Élite: {souls_elite} · Boss: {souls_boss}",
+			"text": "Cada enemigo que rematás te da almas para toda la partida. Con {milestone_spin}, un golpe más en el combo. Con {milestone_dodge}, otro Salto. Con {milestone_black}, el Kanji Negro. Con {milestone_bonus}, +{bonus_low%} a casi todo, y con {milestone_bonus_max}, +{bonus_high%}."},
+		"forms": [
+			{"name": "", "art": "", "variant": "", "abilities": [
+				{"name": "Maestro del Bastón", "anim": ["Attack1", "Attack2", "Attack3", "Fan", "Spin"], "words": ["bastón"], "facts": "{staff_damage} de daño",
+					"text": "Tres golpes y un abanico que levanta a los enemigos. Con {milestone_spin} almas se suma un giro de {spin_damage}."},
+				{"name": "Kanji Místico", "anim": ["Kanji", "Dash", "Spin"], "words": ["Kanji", "kanji"], "facts": "Recarga: {kanji_cooldown} s",
+					"text": "Los kanjis giran sobre tu cabeza: apretá de nuevo para elegir. Rojo: embestida y giro. Negro ({milestone_black} almas): dos cortes de {black_damage}. Con mejoras: Verde devuelve golpes y Azul arma un remolino."},
+				{"name": "Salto de Bastón", "anim": ["Pole"], "words": ["Salto de Bastón"], "facts": "{pole_charges} cargas · {pole_recharge} s cada una",
+					"text": "Saltás por encima de los enemigos. Si caés al lado de un amigo, rebotás y volvés a saltar, hasta {pole_max_bounces} veces."},
+				{"name": "Alma de la Tortuga", "anim": ["Summon"], "words": ["tortuga"], "facts": "{turtle_duration} s · {turtle_health} de vida",
+					"text": "Aparece una tortuga enorme que pelea sola. Provoca a los enemigos, tira un chorro de agua y les da escudo a los que están cerca."}]}
+		]
+	},
+	"pipo": {
+		"passive": {"name": "Racha de Cuartel", "anim": ["Order"], "facts": "+{streak_per_hit%} por acierto · Tope: +{streak_cap%}",
+			"text": "Cada tiro que acierta hace más fuerte al siguiente. Si errás uno, volvés a cero. En el centro de tu mira tenés {cone_crit_chance%} de crítico. Cuidado con tu izquierda: por ahí te pegan {blind_spot_damage%} más."},
+		"forms": [
+			{"name": "", "art": "pipo", "variant": "", "abilities": [
+				{"name": "Bláster Reglamentario", "anim": ["Shoot"], "words": ["Bláster", "Racha", "cono", "tiro"], "facts": "{blaster_damage} de daño · Cada {blaster_interval} s",
+					"text": "Tiro preciso y de lejos. Solo no asusta a nadie, pero con la Racha llena es otra cosa."},
+				{"name": "Despliegue de Chatarra", "anim": ["Deploy"], "words": ["torreta"], "facts": "Hasta {turret_max} torretas · Recarga: {turret_cooldown} s",
+					"text": "Armás una torreta que dispara {turret_shots_per_second} veces por segundo ({turret_damage} de daño). Le tira primero al que le venís pegando vos. Dura {turret_duration} s o hasta que la rompan."},
+				{"name": "Repliegue Ordenado", "anim": ["Dodge"], "words": ["Repliegue", "mina"], "facts": "Recarga: {retreat_cooldown} s · Mina: {mine_damage} de daño",
+					"text": "Saltás para atrás y dejás una mina donde estabas. No es huir, es reposicionarse."},
+				{"name": "Fuego de la Nave Insignia", "anim": ["Order"], "words": ["Nave", "bombardeo"], "facts": "{bomb_impacts} impactos de {bomb_damage}",
+					"text": "Marcás una zona grande y, a los {bomb_delay} s, la nave la bombardea. Sigue medio rota: uno de los tiros cae en cualquier lado."}]}
+		]
+	},
+	"champaka": {
+		"passive": {"name": "Esporas Protectoras", "anim": [], "facts": "Recibís {damage_reduction%} menos de daño",
+			"text": "Cada {spores_per_mushroom} de daño que recibís, brota un hongo que cura {mushroom_heal} al que lo pise. Y como sos el papá del grupo, los amigos que tenés al lado reciben {dad_reduction%} menos de daño."},
+		"forms": [
+			{"name": "", "art": "champaka", "variant": "", "abilities": [
+				{"name": "Manotazo y Aplauso", "anim": ["BellyHit", "Clap"], "words": ["Aplauso", "golpe común"], "facts": "{swipe_damage} de daño · Aplauso: {clap_damage}",
+					"text": "Un golpe ancho adelante. {clap_chance%} de las veces sale un Aplauso, que pega alrededor y aleja a todos."},
+				{"name": "Abrazo de Oso", "anim": ["Hug", "HugSlam"], "words": ["Abrazo"], "facts": "{hug_damage} de daño · Recarga: {hug_cooldown} s",
+					"text": "Agarrás a un enemigo y lo aplastás contra el piso. Si abrazás a Tali en Furia o a Agucci en Posesión, se calma y se cura {hug_ally_heal}."},
+				{"name": "Panzazo", "anim": ["Dodge"], "words": ["Panzazo"], "facts": "1 carga · {belly_recharge} s",
+					"text": "Te tirás de panza, empujás todo y aturdís {belly_stun} s. No te hace invulnerable: recibís {belly_damage_reduction%} menos mientras dura."},
+				{"name": "Floración del Hongo", "anim": ["Bloom"], "words": ["Floración", "hongo"], "facts": "{bloom_duration} s · Cura {bloom_heal_allies} a tus amigos y {bloom_heal_self} a vos",
+					"text": "Brota un hongo gigante. Los de adentro se curan, y los enemigos van {root_slow%} más lentos y pegan menos."}]}
+		]
+	}
+}

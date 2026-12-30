@@ -24,7 +24,7 @@ func _process(_delta: float) -> void:
 		return
 	var lines: Array[String] = [
 		"%d fps" % Engine.get_frames_per_second(),
-		"Calidad: %s  (F1 bajo, F2 medio, F3 alto)" % GameSettings.current_preset.display_name,
+		"Calidad: %s  (F6 bajo, F2 medio, F3 alto)" % GameSettings.current_preset.display_name,
 		"Semilla: %d" % RunState.seed_value,
 		"Jugadores: %d" % PlayerManager.player_count(),
 	]

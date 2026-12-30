@@ -10,6 +10,8 @@ extends "res://scripts/rooms/test_room.gd"
 ## Los jugadores, la cámara y el HUD quedan; lo de la sala vive en `_room_root` y se cambia
 ## entero al cruzar una puerta.
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"finish_room", &"go_through_at", &"_lose_run", &"_announce_thief"]
 const HUB_SCENE := "res://scenes/hub/birig_bamba.tscn"
 const THIEF_SCENE: PackedScene = preload("res://scenes/enemies/cobrador_agucci.tscn")
 const SHADE_SCENE: PackedScene = preload("res://scenes/enemies/agucci_tenebroso.tscn")
@@ -73,6 +75,7 @@ func _ready() -> void:
 	Events.quality_changed.connect(_on_quality_changed)
 	Events.room_tint_requested.connect(_on_room_tint)
 	Events.player_out.connect(_on_player_out)
+	Net.player_gone.connect(_on_player_gone)
 	if PlayerManager.player_count() == 0:
 		_auto_join_for_testing()
 	GameSettings.auto_revive_players = false
@@ -114,9 +117,23 @@ func _physics_process(delta: float) -> void:
 		_banner.text = "¡Aguanten! Quedan %d s" % ceili(director.time_left)
 		_banner.modulate.a = 1.0
 	if not _failed and not _transitioning and _all_players_down():
-		_failed = true
-		RunState.run_log.finish("perdieron")
-		_result_screen.show_result(false)
+		Net.room.order(self, &"_lose_run")
+
+
+func _lose_run() -> void:
+	if _failed:
+		return
+	_failed = true
+	RunState.run_log.finish("perdieron")
+	_result_screen.show_result(false)
+
+
+## Online: se cayó el anfitrión. Se cobra lo que se había ganado hasta acá.
+func show_host_lost() -> void:
+	_failed = true
+	RunState.run_log.finish("se cortó")
+	_result_screen.show_result(false, "Se cortó la conexión",
+			"Se fue el que había creado la partida. Lo que ganaron hasta acá es suyo igual.")
 
 
 ## Título para el HUD: "1-2 · Ruinas de Ciudad Derrumbe · Sala 2 de 3 · Élite".
@@ -142,6 +159,7 @@ func room_title() -> String:
 # --- Armar la sala ---
 
 func build_room(type: int) -> void:
+	Net.room.enter()
 	room_type = type
 	RunState.run_log.room_started(room_title())
 	Hints.show("tabla")
@@ -311,6 +329,7 @@ func build_room(type: int) -> void:
 		show_banner(RoomVariants.hint(variants), 5.0)
 	else:
 		show_banner("", 0.0)
+	Net.room.ready_now()
 
 
 func _enter_comic_look() -> void:
@@ -456,7 +475,8 @@ func _start_director(waves: RoomWaves) -> void:
 	director.count_multiplier = 1.0 + config.count_bonus_per_scenario * RunState.scenario
 	_room_root.add_child(director)
 	director.room_cleared.connect(_on_combat_cleared)
-	if _thief_here():
+	# Online, el Cobrador lo suelta el anfitrión.
+	if _thief_here() and not Net.is_client:
 		_schedule_thief()
 
 
@@ -486,7 +506,6 @@ func _schedule_thief() -> void:
 
 
 func spawn_thief() -> CobradorAgucci:
-	Hints.show("cobrador")
 	var thief: CobradorAgucci = THIEF_SCENE.instantiate()
 	thief.time_left = config.thief_time
 	thief.bag_gold = config.thief_gold
@@ -500,22 +519,25 @@ func spawn_thief() -> CobradorAgucci:
 	thief.position = best
 	_room_root.add_child(thief)
 	Fx.ring_burst(_room_root, best, 1.6, Color(1.0, 0.82, 0.3), 0.4)
-	show_banner("¡Un Cobrador Agucci se lleva una bolsa de oro! Bájenlo en %d s" % roundi(config.thief_time), 4.0)
+	Net.room.order(self, &"_announce_thief")
 	return thief
+
+
+func _announce_thief() -> void:
+	Hints.show("cobrador")
+	show_banner("¡Un Cobrador Agucci se lleva una bolsa de oro! Bájenlo en %d s" % roundi(config.thief_time), 4.0)
 
 
 func _on_combat_cleared() -> void:
 	match room_type:
 		RoomKind.Type.TREASURE:
 			if _chest != null:
-				_chest.locked = false
+				Net.room.order(_chest, &"unlock")
 		RoomKind.Type.PRISONERS:
-			(_event as PrisonerEvent).finish_combat()
+			Net.room.order(_event, &"finish_combat")
 		_:
 			# Salas hechas a mano con premio extra (refugiados a salvo).
 			var bonus: bool = template != null and template.bonus_earned()
-			if bonus:
-				show_banner("¡Salvaron a todos los refugiados! Objeto extra.", 4.0)
 			_room_done(false, bonus)
 
 
@@ -537,7 +559,16 @@ func _on_event_resolved(won: bool, bonus_item: bool = false) -> void:
 func _room_done(event_perfect: bool = false, bonus_item: bool = false, event_lost: bool = false) -> void:
 	if _done or _failed:
 		return
+	# Online lo decide el anfitrión, y cada compu hace su final de sala.
+	Net.room.order(self, &"finish_room", [event_perfect, bonus_item, event_lost])
+
+
+func finish_room(event_perfect: bool, bonus_item: bool, event_lost: bool) -> void:
+	if _done or _failed:
+		return
 	_done = true
+	if bonus_item and not in_challenge and room_type in [RoomKind.Type.COMBAT, RoomKind.Type.ELITE, RoomKind.Type.SURVIVAL]:
+		show_banner("¡Salvaron a todos los refugiados! Objeto extra.", 4.0)
 	RunState.run_log.room_finished("evento perdido" if event_lost else "ganada")
 	Events.room_cleared.emit()
 	if not event_lost:
@@ -687,6 +718,7 @@ func _finish_stage() -> void:
 			func() -> void: go_on[0] = true)
 	while not go_on[0]:
 		await get_tree().process_frame
+	await Net.room.meet()
 	_transitioning = true
 	var tween: Tween = create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.5)
@@ -694,6 +726,7 @@ func _finish_stage() -> void:
 	_collect_leftover_coins()
 	RunState.save_party(players)
 	RunState.return_to_hub()
+	Net.room.leave()
 	get_tree().change_scene_to_file(HUB_SCENE)
 
 
@@ -702,15 +735,18 @@ func _pick(kind: RewardPicker.Kind, heading: String = "", option_count: int = -1
 		option_count = config.upgrade_options
 	var eligible: Array[PlayerCharacter] = []
 	for player: PlayerCharacter in players:
-		if is_instance_valid(player) and not player.is_out():
+		# Online cada uno elige en su pantalla.
+		if is_instance_valid(player) and not player.is_out() and not player.is_remote():
 			eligible.append(player)
 	if eligible.is_empty():
+		await Net.room.meet()
 		return
 	var picker := RewardPicker.new()
 	add_child(picker)
 	picker.start(kind, eligible, heading, option_count)
 	await picker.finished
 	picker.queue_free()
+	await Net.room.meet()
 
 
 func _spawn_riddle() -> void:
@@ -808,9 +844,45 @@ func _add_reward_door(reward: int, at: Vector3, extra: String = "", closed: bool
 	door.position = at
 	_room_root.add_child(door)
 	door.setup_reward(reward, extra, closed)
-	door.chosen.connect(go_through)
+	door.chosen.connect(_on_door_chosen)
 	comic_look.add_door(door)
 	return door
+
+
+func _on_door_chosen(door: RoomDoor) -> void:
+	Net.room.do(self, &"go_through_at", [door.position])
+
+
+## Cruza la puerta que está en `at`. Online, la primera que eligió alguien es la que vale.
+func go_through_at(at: Vector3) -> bool:
+	if Net.is_client:
+		_follow_through(at)
+		return true
+	var door: RoomDoor = _door_at(at)
+	if door == null or _transitioning:
+		return false
+	go_through(door)
+	return true
+
+
+## La compu que viene un poquito atrás termina primero lo que estaba haciendo.
+func _follow_through(at: Vector3) -> void:
+	var limit: float = Net.now() + 15.0
+	while (_transitioning or not _doors_shown or _door_at(at) == null) and Net.now() < limit:
+		await get_tree().process_frame
+	var door: RoomDoor = _door_at(at)
+	if door != null:
+		go_through(door)
+
+
+func _door_at(at: Vector3) -> RoomDoor:
+	if _room_root == null:
+		return null
+	for node: Node in _room_root.get_children():
+		var door := node as RoomDoor
+		if door != null and door.position.distance_to(at) < 1.0 and door.is_open and not door.is_queued_for_deletion():
+			return door
+	return null
 
 
 func _add_room_door(type: int, at: Vector3, closed: bool = false) -> RoomDoor:
@@ -818,7 +890,7 @@ func _add_room_door(type: int, at: Vector3, closed: bool = false) -> RoomDoor:
 	door.position = at
 	_room_root.add_child(door)
 	door.setup(type, "", closed)
-	door.chosen.connect(go_through)
+	door.chosen.connect(_on_door_chosen)
 	comic_look.add_door(door)
 	return door
 
@@ -841,6 +913,7 @@ func go_to(type: int, reward: int = RoomKind.Reward.NONE) -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.35)
 	await tween.finished
+	Net.room.leave()
 	_collect_leftover_coins()
 	RunState.advance_to(type, config.rooms_per_scenario, reward)
 	build_room(type)
@@ -885,6 +958,7 @@ func enter_challenge(door: RoomDoor) -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.35)
 	await tween.finished
+	Net.room.leave()
 	_collect_leftover_coins()
 	var type: int = roll_challenge_type(RunState.room_rng(&"challenge_type"))
 	RunState.last_challenge = type
@@ -930,6 +1004,7 @@ func return_from_challenge() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.35)
 	await tween.finished
+	Net.room.leave()
 	_collect_leftover_coins()
 	remove_child(_room_root)
 	_room_root.queue_free()
@@ -947,6 +1022,11 @@ func return_from_challenge() -> void:
 	director = null
 	in_challenge = false
 	RunState.no_gold = false
+	Net.room.enter()
+	if Net.online:
+		for node: Node in _room_root.find_children("*", "Enemy", true, false):
+			if not (node as Enemy).health.is_dead:
+				Net.enemies.register_again(node as Enemy)
 	_clear_leftovers()
 	var back_at: Vector3 = _main["back"]
 	_main = {}
@@ -962,6 +1042,7 @@ func return_from_challenge() -> void:
 	_enter_comic_look()
 	Sound.music(Sound.scenario_track(RunState.scenario))
 	show_banner("¡Volvieron! Elijan una puerta con E / X.", -1.0)
+	Net.room.ready_now()
 	var back: Tween = create_tween()
 	back.tween_property(_fade, "color:a", 0.0, 0.35)
 	await back.finished

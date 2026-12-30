@@ -11,6 +11,7 @@ extends Control
 
 const GAME_SCENE := "res://scenes/hub/birig_bamba.tscn"
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const ONLINE_SCENE := "res://scenes/ui/online_screen.tscn"
 const BACKGROUND := "res://assets/ui/menu/fondo_menu.jpg"
 ## Máscara redonda para los retratos.
 const CIRCLE_SHADER: Shader = preload("res://assets/shaders/circle_mask.gdshader")
@@ -38,14 +39,25 @@ var _columns: Array[SlotColumn] = []
 var _footer: Label
 var _difficulty_label: Label
 var _starting: bool = false
+## Online: el código de la partida y lo que haya que avisar.
+var _online_label: Label
+var _note: String = ""
 
 
 func _ready() -> void:
 	Sound.music("birig_bamba")
-	PlayerManager.reset()
+	if not Net.online:
+		PlayerManager.reset()
 	if not is_difficulty_unlocked(RunState.difficulty):
 		RunState.difficulty = DifficultyConfig.Level.EASY
 	_build_ui()
+	if Net.online:
+		Net.lobby_changed.connect(_refresh)
+		Net.link.changed.connect(_refresh)
+		Net.notice.connect(func(text: String) -> void:
+			_note = text
+			_refresh())
+		Net.failed.connect(func(_text: String) -> void: get_tree().change_scene_to_file(ONLINE_SCENE))
 	_refresh()
 
 
@@ -53,8 +65,12 @@ func _input(event: InputEvent) -> void:
 	if _starting:
 		return
 	var joy := event as InputEventJoypadButton
-	if PlayerManager.player_count() == 0 and _is_back(event):
+	if PlayerManager.local_slots().is_empty() and _is_back(event):
 		_starting = true
+		if Net.online:
+			Net.stop()
+			get_tree().change_scene_to_file(ONLINE_SCENE)
+			return
 		get_tree().change_scene_to_file(MENU_SCENE)
 		return
 	if joy != null and joy.pressed and joy.button_index == JOY_BUTTON_A:
@@ -62,6 +78,13 @@ func _input(event: InputEvent) -> void:
 			_join(false, joy.device)
 		return
 	var key := event as InputEventKey
+	if Net.is_host and key != null and key.pressed and not key.echo:
+		if key.physical_keycode == KEY_C and Net.link.code != "":
+			DisplayServer.clipboard_set(Net.link.code)
+			_note = "Código copiado: pasáselo a tus amigos."
+			_refresh()
+		elif key.physical_keycode == KEY_V:
+			_open_way_for_friend(DisplayServer.clipboard_get())
 	if key != null and key.pressed and not key.echo \
 			and (key.physical_keycode == KEY_ENTER or key.physical_keycode == KEY_KP_ENTER):
 		if not PlayerManager.has_keyboard_player():
@@ -72,9 +95,9 @@ func _physics_process(_delta: float) -> void:
 	if _starting:
 		return
 	var changed: bool = false
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		var input: PlayerInput = slot.input
-		if input.just_pressed(PlayerInput.Action.INTERACT):
+		if input.just_pressed(PlayerInput.Action.INTERACT) and not Net.is_client:
 			_cycle_difficulty()
 			changed = true
 		if input.just_pressed(PlayerInput.Action.LEFT):
@@ -88,11 +111,11 @@ func _physics_process(_delta: float) -> void:
 			if not slot.is_ready:
 				PlayerManager.set_ready(slot, true)
 				changed = true
-			elif slot.is_keyboard and PlayerManager.all_ready():
+			elif slot.is_keyboard and _can_start():
 				_start_game()
 				return
 		if not slot.is_keyboard and input.just_pressed(PlayerInput.Action.PAUSE) \
-				and PlayerManager.all_ready():
+				and _can_start():
 			_start_game()
 			return
 
@@ -114,6 +137,7 @@ func _cycle_difficulty() -> void:
 		var candidate: int = (RunState.difficulty + step) % count
 		if is_difficulty_unlocked(candidate):
 			RunState.difficulty = candidate
+			Net.share_difficulty()
 			return
 
 
@@ -130,8 +154,27 @@ func _join(keyboard: bool, device: int) -> void:
 	_refresh()
 
 
+## Online arranca el anfitrión, cuando están todos listos.
+func _can_start() -> bool:
+	return Net.is_host and Net.everyone_ready() if Net.online else PlayerManager.all_ready()
+
+
+## Un amigo no pudo entrar y mandó SU código: con esto el router de acá lo deja pasar.
+func _open_way_for_friend(text: String) -> void:
+	var target: Dictionary = JoinCode.parse(text, Net.PORT)
+	if target.is_empty():
+		_note = "Lo que copiaste no es un código. Copiá el que te pasó tu amigo y apretá V."
+	else:
+		Net.link.punch(target["ip"], target["port"])
+		_note = "Listo, abriendo el camino. Tu amigo tendría que entrar en unos segundos."
+	_refresh()
+
+
 func _start_game() -> void:
 	_starting = true
+	if Net.is_host:
+		Net.start_game(GAME_SCENE)
+		return
 	PlayerManager.joining_open = false
 	for slot: PlayerSlot in PlayerManager.active_slots():
 		slot.input.consume_all()
@@ -202,8 +245,14 @@ func _build_ui() -> void:
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_footer)
 
+	if Net.online:
+		_online_label = _label("", 24, Color(1.0, 0.86, 0.5))
+		_online_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		root.add_child(_online_label)
+		root.move_child(_online_label, 1)
+
 	if GameSettings.unlock_all_difficulties:
-		var debug := _label("Debug: todas las dificultades desbloqueadas", 16, MUTED_TEXT)
+		var debug := _label("Versión de prueba: todas las dificultades desbloqueadas", 16, MUTED_TEXT)
 		debug.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		root.add_child(debug)
 
@@ -284,6 +333,8 @@ func _refresh() -> void:
 			column.character.text = ""
 			column.blurb.text = ""
 			column.status.text = "Apretá Enter o A\npara unirte"
+			if Net.online and i != Net.my_index:
+				column.status.text = "Está entrando..." if Net.members.has(i) else "Lugar libre"
 			column.status.add_theme_color_override("font_color", MUTED_TEXT)
 			continue
 		column.panel.add_theme_stylebox_override("panel", UiSkin.frame(slot_color, "panel"))
@@ -297,7 +348,7 @@ func _refresh() -> void:
 		column.initials.text = slot.character.initials if slot.character.initials != "" \
 				else slot.character.display_name.left(1)
 		column.initials.add_theme_color_override("font_color", slot_color.lightened(0.4))
-		column.device.text = slot.device_name()
+		column.device.text = "En su compu" if slot.remote else slot.device_name()
 		column.character.text = slot.character.display_name if slot.is_ready \
 				else "<  %s  >" % slot.character.display_name
 		column.blurb.text = slot.character.blurb
@@ -305,18 +356,50 @@ func _refresh() -> void:
 			column.status.text = "¡Listo!"
 			column.status.add_theme_color_override("font_color", slot_color)
 		else:
-			column.status.text = "Elegí con izquierda/derecha\ny confirmá con A o Enter"
+			column.status.text = "Está eligiendo..." if slot.remote \
+					else "Elegí con izquierda/derecha\ny confirmá con A o Enter"
 			column.status.add_theme_color_override("font_color", Color.WHITE)
 
 	var names: Array[String] = Balance.difficulty.names
 	_difficulty_label.text = "Dificultad: %s   (E o X para cambiar)" % names[RunState.difficulty]
 
-	if PlayerManager.all_ready():
+	if Net.online:
+		_refresh_online()
+	elif PlayerManager.all_ready():
 		_footer.text = "¡Todos listos! Start (o Enter) para arrancar"
 	elif PlayerManager.player_count() == 0:
 		_footer.text = "De 1 a 4 jugadores. Uno solo puede usar teclado y mouse."
 	else:
 		_footer.text = "B o Esc para volver atrás. Se arranca cuando están todos listos."
+
+
+func _refresh_online() -> void:
+	if Net.is_client:
+		_difficulty_label.text = "Dificultad: %s   (la elige el que creó la partida)" % Balance.difficulty.names[RunState.difficulty]
+	var lines: Array[String] = []
+	if Net.is_host:
+		var link: NetLink = Net.link
+		if link.code != "":
+			lines.append("Código: %s   (C para copiarlo)" % link.code)
+			if link.searching_internet:
+				lines.append("Probando abrir el router...")
+			elif not link.port_open:
+				lines.append("Si a alguien no le entra, que te pase su código: lo copiás y apretás V.")
+		elif link.searching_internet:
+			lines.append("Buscando el código para internet...")
+		else:
+			lines.append("Sin código para internet. En esta misma red pueden entrar igual (%s)." % NetLink.local_ip())
+	if Net.different_files():
+		lines.append("Ojo: alguien tiene otra versión del juego. Puede andar mal: actualicen todos.")
+	if _note != "":
+		lines.append(_note)
+	_online_label.text = "\n".join(lines)
+	if Net.is_client:
+		_footer.text = "Arranca el que creó la partida, cuando estén todos listos."
+	elif Net.everyone_ready():
+		_footer.text = "¡Todos listos! Start (o Enter) para arrancar"
+	else:
+		_footer.text = "Arrancás vos, cuando estén todos listos. Cada uno juega en su compu."
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:

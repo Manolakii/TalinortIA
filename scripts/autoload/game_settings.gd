@@ -2,7 +2,7 @@ extends Node
 ## Presets de calidad (bajo, medio, alto) y flags de debug.
 ## La calidad elegida se guarda en user://settings.cfg.
 ##
-## Atajos (solo en builds de debug): F1 bajo, F2 medio, F3 alto, F4 overlay de debug.
+## Atajos (solo en builds de debug): F6 bajo, F2 medio, F3 alto, F4 overlay de debug.
 ## F11 alterna pantalla completa siempre.
 
 const PRESET_PATHS: Dictionary[StringName, String] = {
@@ -31,7 +31,9 @@ var fullscreen: bool = false
 
 # --- Flags de debug ---
 ## Todas las dificultades disponibles sin haberlas desbloqueado (DECISIONES 2026-11-12).
-var unlock_all_difficulties: bool = OS.is_debug_build()
+## También en el ejecutable de prueba (marca "prueba" en export_presets.cfg), para que nadie quede solo
+## con Fácil. El definitivo va sin esa marca.
+var unlock_all_difficulties: bool = OS.is_debug_build() or OS.has_feature("prueba")
 var show_debug_overlay: bool = OS.is_debug_build()
 ## En la sala de prueba los jugadores se levantan solos al caer. En las salas de combate
 ## no (revivir llega en la Fase 4): si caen todos, se pierde.
@@ -164,7 +166,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not OS.is_debug_build():
 		return
 	match key.physical_keycode:
-		KEY_F1:
+		KEY_F6:
 			set_quality(&"low")
 		KEY_F2:
 			set_quality(&"medium")

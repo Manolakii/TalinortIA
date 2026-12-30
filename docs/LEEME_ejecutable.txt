@@ -1,0 +1,29 @@
+TALINORTIA - versión de prueba para Windows
+
+PARA ABRIRLO
+1. Descomprimí todo el .zip en una carpeta. No lo abras desde adentro del .zip.
+2. Doble clic en TalinortIA.exe. No lo separes de TalinortIA.pck: van juntos.
+3. Si sale un aviso azul de Windows: "Más información" y "Ejecutar de todas formas".
+4. Si el firewall pregunta, decile que sí. Si no, no van a poder entrar a tu partida.
+
+PARA JUGAR ONLINE
+- Uno entra a "Jugar online" y "Crear una partida". Con C copia el código y se lo pasa a los demás.
+- Los demás entran a "Jugar online", pegan el código y tocan "Unirse". En la misma casa aparece solo.
+- Cada uno elige personaje. Arranca el que creó la partida, cuando están todos listos.
+- El código es la dirección de internet de esa casa: pasalo solo a tus amigos.
+
+SI ALGUIEN NO PUEDE ENTRAR
+- A los pocos segundos le aparece un código propio. Se lo pasa al que creó la partida, que lo copia y
+  aprieta V.
+- Si tampoco: el que crea abre en su router el puerto 24850 UDP hacia su compu, o todos instalan Radmin
+  VPN o Tailscale y usan la IP que les da ese programa.
+- Todos tienen que tener el mismo .zip.
+
+TECLAS
+WASD moverse, mouse apuntar, clic izquierdo golpe, clic derecho habilidad, Espacio esquiva, Q definitiva,
+E usar o revivir, F1 guía de tu personaje, Tab lo que juntaste, Esc pausa, F11 pantalla completa.
+
+SI ALGO FALLA
+Mandá una captura y el archivo godot.log. Está en:
+%APPDATA%\Godot\app_userdata\TalinortIA\logs
+(copiá esa línea en la barra de direcciones del Explorador)

@@ -50,7 +50,7 @@ func slot_for_keyboard() -> PlayerSlot:
 
 func slot_for_joypad(device: int) -> PlayerSlot:
 	for slot: PlayerSlot in slots:
-		if slot != null and not slot.is_keyboard and slot.joy_device == device:
+		if slot != null and not slot.remote and not slot.is_keyboard and slot.joy_device == device:
 			return slot
 	return null
 
@@ -85,6 +85,9 @@ func join(keyboard: bool, joy_device: int = -1) -> PlayerSlot:
 	if not keyboard and slot_for_joypad(joy_device) != null:
 		return null
 	var free_index: int = slots.find(null)
+	if Net.online:
+		# Cada compu tiene un solo jugador, en el lugar que le dio el anfitrión.
+		free_index = Net.my_index if slots[Net.my_index] == null else -1
 	if free_index == -1:
 		return null
 
@@ -95,6 +98,24 @@ func join(keyboard: bool, joy_device: int = -1) -> PlayerSlot:
 	slots[free_index] = slot
 	Events.player_joined.emit(slot)
 	return slot
+
+
+## Un jugador de otra compu (online). Sus controles llegan por la red.
+func add_remote(index: int, character: CharacterData) -> PlayerSlot:
+	var slot := PlayerSlot.new(index, false, -1)
+	slot.remote = true
+	slot.input = RemoteInput.new()
+	slot.color = Balance.player_slots.colors[index]
+	slot.label = Balance.player_slots.labels[index]
+	slot.character = character
+	slots[index] = slot
+	Events.player_joined.emit(slot)
+	return slot
+
+
+## Los que juegan en esta compu (sin online, todos).
+func local_slots() -> Array[PlayerSlot]:
+	return active_slots().filter(func(slot: PlayerSlot) -> bool: return not slot.remote)
 
 
 func leave(index: int) -> void:
@@ -164,7 +185,7 @@ func _on_joy_connected(device: int) -> void:
 		return
 	# Si volvió con otro id, se lo damos al primer jugador que había perdido el suyo.
 	for slot: PlayerSlot in slots:
-		if slot != null and not slot.is_keyboard and not slot.connected:
+		if slot != null and not slot.remote and not slot.is_keyboard and not slot.connected:
 			slot.joy_device = device
 			slot.input = PlayerInput.new(false, device)
 			slot.connected = true

@@ -52,7 +52,7 @@ func give_shop_items(at: Vector3) -> void:
 	var row: int = 0
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.slot == null or player.is_out():
+		if player == null or player.slot == null or player.is_out() or player.is_remote():
 			continue
 		var owned: Array = RunState.get_specials(player.slot.index)
 		var pool: Array[SpecialItem] = []

@@ -85,10 +85,7 @@ func _think(delta: float) -> void:
 		Mode.CHARGE_WINDUP:
 			stop(delta)
 			if _time >= cfg.charge_windup * Scaling.current_windup():
-				telegraph.hide_telegraph()
-				_hit.clear()
-				_traveled = 0.0
-				_set_mode(Mode.CHARGE)
+				act(&"_run")
 		Mode.CHARGE:
 			_charge_step(delta)
 		Mode.RECOVER:
@@ -98,7 +95,7 @@ func _think(delta: float) -> void:
 		Mode.STOMP_WINDUP:
 			stop(delta)
 			if _time >= cfg.stomp_windup * Scaling.current_windup():
-				_stomp()
+				act(&"_stomp")
 				_set_mode(Mode.RECOVER)
 		Mode.ROAR:
 			stop(delta)
@@ -107,8 +104,7 @@ func _think(delta: float) -> void:
 		Mode.WAVE_WINDUP:
 			stop(delta)
 			if _time >= cfg.wave_windup * Scaling.current_windup():
-				telegraph.hide_telegraph()
-				_shadow_wave()
+				act(&"_shadow_wave")
 				_set_mode(Mode.RECOVER)
 
 
@@ -116,34 +112,75 @@ func _pick_attack(target: Node3D) -> void:
 	var distance: float = flat_distance_to(target.global_position)
 	if phase >= 2 and _rocks_timer <= 0.0:
 		_rocks_timer = cfg.rocks_interval
-		_throw_rocks()
+		act(&"_throw_rocks", [_rock_spots()])
 	if phase == 3 and _wave_timer <= 0.0:
 		_wave_timer = cfg.wave_interval
-		_set_mode(Mode.WAVE_WINDUP)
-		telegraph.rotation.y = 0.0
-		telegraph.show_circle(6.0, cfg.wave_windup * Scaling.current_windup())
-		Events.floating_text_requested.emit(global_position + Vector3.UP * 5.5, "¡Onda de sombra!", EYE_SHADOW)
+		act(&"_start_wave")
 		return
 	if _roar_timer <= 0.0 and get_tree().get_nodes_in_group(&"enemies").size() <= cfg.summon_max_alive - 2:
 		_roar_timer = cfg.roar_interval
+		act(&"_roar")
 		_summon()
 		return
 	if distance <= cfg.stomp_radius * 0.9 and _stomp_timer <= 0.0:
 		_stomp_timer = cfg.stomp_cooldown
-		_set_mode(Mode.STOMP_WINDUP)
-		telegraph.rotation.y = 0.0
-		telegraph.show_circle(cfg.stomp_radius, cfg.stomp_windup * Scaling.current_windup())
+		act(&"_start_stomp")
 		return
 	_charges_left = cfg.charges_per_phase[clampi(phase - 1, 0, cfg.charges_per_phase.size() - 1)]
-	_start_charge(target)
+	_aim_charge(target)
 
 
-# --- Carga ---
+# --- Online ---
 
-func _start_charge(target: Node3D) -> void:
-	_set_mode(Mode.CHARGE_WINDUP)
+func _net_actions() -> Array[StringName]:
+	return [&"_start_charge", &"_run", &"_hit_column", &"_hit_wall", &"_end_run", &"_start_stomp", &"_stomp",
+			&"_start_wave", &"_shadow_wave", &"_roar", &"_throw_rocks", &"_enter_phase"]
+
+
+## La copia: atropella por donde la veo pasar, y se le pasa el "vulnerable".
+func _puppet_tick(delta: float) -> void:
+	_vulnerable_time = maxf(_vulnerable_time - delta, 0.0)
+	_wild_call_cooldown = maxf(_wild_call_cooldown - delta, 0.0)
+	if mode == Mode.CHARGE:
+		_trample(_run_from, global_position)
+		_run_from = global_position
+
+
+# --- Avisos y carga ---
+
+func _start_wave() -> void:
+	_set_mode(Mode.WAVE_WINDUP)
+	telegraph.rotation.y = 0.0
+	telegraph.show_circle(6.0, cfg.wave_windup * Scaling.current_windup())
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 5.5, "¡Onda de sombra!", EYE_SHADOW)
+
+
+func _start_stomp() -> void:
+	_set_mode(Mode.STOMP_WINDUP)
+	telegraph.rotation.y = 0.0
+	telegraph.show_circle(cfg.stomp_radius, cfg.stomp_windup * Scaling.current_windup())
+
+
+var _run_from: Vector3
+
+
+## Termina el aviso y sale corriendo.
+func _run() -> void:
+	telegraph.hide_telegraph()
+	_hit.clear()
+	_traveled = 0.0
+	_run_from = global_position
+	_set_mode(Mode.CHARGE)
+
+
+func _aim_charge(target: Node3D) -> void:
 	if target != null:
 		facing = flat_direction_to(target.global_position)
+	act(&"_start_charge")
+
+
+func _start_charge() -> void:
+	_set_mode(Mode.CHARGE_WINDUP)
 	_charge_direction = facing
 	_charge_length = _distance_to_obstacle(cfg.charge_max_distance)
 	telegraph.rotation.y = facing_angle()
@@ -158,27 +195,34 @@ func _charge_step(_delta: float) -> void:
 	_trample(previous, global_position)
 	var column: Node = _collided_column()
 	if column != null:
-		_hit_column()
+		act(&"_hit_column")
 		return
 	if get_slide_collision_count() > 0 and _collided_static():
-		status.apply(StatusEffects.STUN, cfg.wall_stun, true)
-		Events.floating_text_requested.emit(global_position + Vector3.UP * 5.0, "¡PUM!", Color.WHITE)
-		Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
-		_charges_left = 0
-		_set_mode(Mode.RECOVER)
+		act(&"_hit_wall")
 		return
 	if _traveled >= _charge_length or _time > _charge_length / cfg.charge_speed + 0.5:
 		_end_charge()
 
 
+func _hit_wall() -> void:
+	status.apply(StatusEffects.STUN, cfg.wall_stun, true)
+	Events.floating_text_requested.emit(global_position + Vector3.UP * 5.0, "¡PUM!", Color.WHITE)
+	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.5)
+	_charges_left = 0
+	_set_mode(Mode.RECOVER)
+
+
 func _end_charge() -> void:
-	if phase >= 2:
-		_drop_puddle()
+	act(&"_end_run")
 	_charges_left -= 1
 	if _charges_left > 0:
-		_start_charge(nearest_target())
-	else:
-		_set_mode(Mode.RECOVER)
+		_aim_charge(nearest_target())
+
+
+func _end_run() -> void:
+	if phase >= 2:
+		_drop_puddle()
+	_set_mode(Mode.RECOVER)
 
 
 ## GDD: si choca contra una columna queda aturdido 3 s y recibe 50% más de daño.
@@ -249,12 +293,15 @@ func _stomp() -> void:
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.6)
 
 
-## Ruge y llama Talinorteanos cegados desde los bordes (GDD: 3 o 4).
-func _summon() -> void:
+func _roar() -> void:
 	_set_mode(Mode.ROAR)
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 5.5, "¡GRRROOOOAAAAR!", Color(1.0, 0.7, 0.5))
 	Sound.play("roar", 2.0, 0.0)
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy * 0.6)
+
+
+## Llama Talinorteanos cegados desde los bordes (GDD: 3 o 4).
+func _summon() -> void:
 	var count: int = cfg.summon_count + (1 if Scaling.players_for_scaling() >= 3 else 0)
 	for i: int in count:
 		var cegado: Enemy = CEGADO_SCENE.instantiate()
@@ -269,7 +316,7 @@ func _summon() -> void:
 		Fx.ring_burst(get_parent(), cegado.position, 1.2, Color(0.6, 0.55, 0.65), 0.3)
 
 
-func _throw_rocks() -> void:
+func _rock_spots() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
@@ -277,6 +324,10 @@ func _throw_rocks() -> void:
 			spots.append(player.global_position + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5)))
 	for i: int in 2:
 		spots.append(Vector3(randf_range(-18, 18), 0, randf_range(-11, 11)))
+	return spots
+
+
+func _throw_rocks(spots: Array) -> void:
 	for spot: Vector3 in spots:
 		var stone := LobbedStone.new()
 		get_parent().add_child(stone)
@@ -297,6 +348,7 @@ func _drop_puddle() -> void:
 
 
 func _shadow_wave() -> void:
+	telegraph.hide_telegraph()
 	var wave := ShadowWave.new()
 	get_parent().add_child(wave)
 	var info: DamageInfo = make_attack(cfg.wave_damage / data.damage)
@@ -312,9 +364,9 @@ func _shadow_wave() -> void:
 func _check_phase() -> void:
 	var ratio: float = health.ratio()
 	if phase == 1 and ratio <= cfg.phase_two_at:
-		_enter_phase(2)
+		act(&"_enter_phase", [2])
 	elif phase == 2 and ratio <= cfg.phase_three_at:
-		_enter_phase(3)
+		act(&"_enter_phase", [3])
 
 
 func _enter_phase(new_phase: int) -> void:

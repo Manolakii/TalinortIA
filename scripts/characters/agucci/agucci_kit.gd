@@ -138,20 +138,39 @@ func _handle_input() -> void:
 		if player.has_buffered(PlayerInput.Action.ABILITY) and bite_cooldown.is_ready() \
 				and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_skill()
-			_shadow_bite()
+			act(&"skill", [&"_shadow_bite"])
 		return
 	if player.has_buffered(PlayerInput.Action.ABILITY) and can_start_skill():
 		if _kunai_active:
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_skill()
-			_shadow_dash()
+			act(&"skill", [&"_shadow_dash", [_kunai_position]])
 		elif step_cooldown.is_ready():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			_start_skill()
-			_throw_kunai()
+			act(&"skill", [&"_throw_kunai"])
 	elif player.slot.input.is_held(PlayerInput.Action.ATTACK) and player.can_act():
-		_combo_step()
+		act(&"_combo_step", [_combo_index])
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_shadow_bite", &"_shadow_dash", &"_throw_kunai", &"_combo_step"]
+
+
+func net_gauges() -> PackedFloat32Array:
+	return [hunger, 1.0 if possessed else 0.0, _possession_time]
+
+
+## La Posesión se copia del original: empieza y termina cuando él dice.
+func set_net_gauges(values: PackedFloat32Array) -> void:
+	if values.size() < 3:
+		return
+	if _must_follow(possessed, values[1] > 0.5):
+		if possessed:
+			_exit_possession()
+		else:
+			_enter_possession()
+	hunger = values[0]
+	if possessed:
+		_possession_time = values[2]
 
 
 func _start_skill() -> void:
@@ -166,7 +185,7 @@ func _start_skill() -> void:
 # --- Hambre ---
 
 func add_hunger(points: float) -> void:
-	if possessed:
+	if possessed or not is_real():
 		return
 	hunger = clampf(hunger + points, 0.0, 100.0)
 	if hunger >= 100.0:
@@ -241,8 +260,8 @@ func _is_behind(hurtbox: Hurtbox, origin: Vector3) -> bool:
 
 # --- Katana y Plomo ---
 
-func _combo_step() -> void:
-	var index: int = _combo_index
+func _combo_step(step: int = -1) -> void:
+	var index: int = step if step >= 0 else _combo_index
 	var katana: bool = has_upgrade(&"agucci_katana_yole")
 	# Con la Katana de Yole el combo es de 4: tres cortes y el Tajo de sombra (sin UZI).
 	_combo_index = (index + 1) % (4 if katana else kd.step_durations.size())
@@ -465,10 +484,10 @@ func _clear_kunai() -> void:
 
 
 ## Viaja por la sombra hasta el kunai y corta a todo lo que haya en el camino.
-func _shadow_dash() -> void:
+func _shadow_dash(goal: Variant = null) -> void:
 	Sound.play("shadow", -4.0)
 	var from := Vector3(player.global_position.x, 0.0, player.global_position.z)
-	var to: Vector3 = _clamp_to_walls(from, _kunai_position)
+	var to: Vector3 = _clamp_to_walls(from, goal if goal is Vector3 else _kunai_position)
 	_clear_kunai()
 	var offset: Vector3 = to - from
 	Fx.ring_burst(_world(), from, 1.4, SHADOW_COLOR)
@@ -485,7 +504,8 @@ func _shadow_dash() -> void:
 
 
 func _shadow_dash_end(from: Vector3, to: Vector3) -> void:
-	player.global_position = Vector3(to.x, player.global_position.y, to.z)
+	if is_real():
+		player.global_position = Vector3(to.x, player.global_position.y, to.z)
 	_exit_shadow(to - from)
 	_show()
 	if from.distance_to(to) > 0.5:
@@ -500,7 +520,7 @@ func _shadow_dash_end(from: Vector3, to: Vector3) -> void:
 		for hurtbox: Hurtbox in targets:
 			var enemy := hurtbox.receiver as Enemy
 			if enemy != null and not enemy.health.is_dead:
-				enemy.make_vulnerable(WEAKEN_BONUS, WEAKEN_TIME)
+				enemy.make_vulnerable(WEAKEN_BONUS, WEAKEN_TIME, player)
 	_dash_boost_time = kd.dash_speed_time
 	if _any_dead(targets):
 		step_cooldown.reduce(kd.step_cooldown * kd.dash_kill_refund)
@@ -567,7 +587,7 @@ func _exit_shadow(travel: Vector3) -> void:
 	var forward := Vector3(travel.x, 0.0, travel.z)
 	forward = forward.normalized() if forward.length_squared() > 0.001 else player.aim_direction
 	var here: Vector3 = player.global_position
-	if not _blocked_at(here):
+	if not is_real() or not _blocked_at(here):
 		return
 	for step: int in range(1, 13):
 		for sign_dir: float in [1.0, -1.0]:
@@ -645,8 +665,7 @@ func _use_ultimate() -> bool:
 		for node: Node in player.get_tree().get_nodes_in_group(&"enemies"):
 			var enemy := node as Enemy
 			if enemy != null and enemy.is_targetable():
-				enemy.fear_origin = player.global_position
-				enemy.status.apply(StatusEffects.FEAR, ACCELERATOR_FEAR)
+				enemy.frighten(player.global_position, ACCELERATOR_FEAR, player)
 	_since_attack = 0.0
 	say("Noche del Valle sin Luz", SHADOW_COLOR.lightened(0.45), 1.2)
 	player.play_model_action(&"Call", 0.6)
@@ -702,12 +721,13 @@ func _enter_possession() -> void:
 	if _possession_fx != null:
 		_possession_fx.start(_world(), player.global_position)
 	burst_fx(player.global_position, 3.0, SHADOW_COLOR, true)
-	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
+	shake_camera(Balance.combat.shake_heavy)
 
 
 ## El Abrazo de Oso de Champaka le corta la Posesión (como la Furia de Tali).
 func calm_possession() -> void:
-	if possessed:
+	# Online lo decide su compu.
+	if possessed and is_real():
 		_exit_possession()
 
 
@@ -757,7 +777,7 @@ func _update_possession(delta: float) -> void:
 		if _auto_timer <= 0.0:
 			_auto_timer = kd.possession_auto_interval
 			_auto_attack()
-	if _possession_time <= 0.0:
+	if _possession_time <= 0.0 and is_real():
 		_exit_possession()
 
 
@@ -802,7 +822,7 @@ func _bite_land(from: Vector3, to: Vector3) -> void:
 	for i: int in kd.bite_hits:
 		dealt += _deal_and_sum(targets, kd.bite_damage, &"strong")
 	if dealt > 0.0:
-		Events.camera_shake_requested.emit(Balance.combat.shake_light)
+		shake_camera(Balance.combat.shake_light)
 	player.health.heal(dealt * kd.possession_skill_heal)
 	if _any_dead(targets):
 		bite_cooldown.refill()
@@ -834,7 +854,8 @@ func _update_embrace(delta: float) -> void:
 		if enemy != null:
 			var pull: Vector3 = center - enemy.global_position
 			pull.y = 0.0
-			if pull.length() > 1.2:
+			# Lo arrastra la compu del anfitrión (en las demás ya llega movido).
+			if pull.length() > 1.2 and not Net.is_client:
 				enemy.knockback_velocity = pull.normalized() * kd.embrace_pull_speed
 	_embrace_tick -= delta
 	if _embrace_tick <= 0.0:

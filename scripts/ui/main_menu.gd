@@ -7,6 +7,7 @@ extends Control
 ## cualquier joystick (cruceta o stick, A, B).
 
 const JOIN_SCENE := "res://scenes/ui/join_screen.tscn"
+const ONLINE_SCENE := "res://scenes/ui/online_screen.tscn"
 const BACKGROUND := "res://assets/ui/menu/fondo_menu.jpg"
 const TAGLINE := "Talinorthland, donde la supervivencia es un éxito."
 ## Cuánto se acerca y se corre el fondo en cada vaivén (segundos por vaivén).
@@ -24,6 +25,7 @@ var _quiet: bool = true
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Sound.music("talinorthland_explore")
+	Net.stop()
 	PlayerManager.reset()
 	_build_background()
 	_build_menu()
@@ -123,6 +125,7 @@ func _build_menu() -> void:
 	buttons.add_theme_constant_override("separation", 10)
 	panel.add_child(buttons)
 	_add_button(buttons, "Jugar", _on_play)
+	_add_button(buttons, "Jugar online", _on_play_online)
 	_add_button(buttons, "Opciones", _on_options)
 	_add_button(buttons, "Salir", _on_quit)
 	# La navegación con la cruceta da la vuelta.
@@ -156,13 +159,21 @@ func _add_button(parent: Control, text: String, action: Callable) -> void:
 
 
 func _on_play() -> void:
+	_leave_to(JOIN_SCENE)
+
+
+func _on_play_online() -> void:
+	_leave_to(ONLINE_SCENE)
+
+
+func _leave_to(scene: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
 	Sound.play("ui_confirm", -4.0, 0.0)
 	var tween: Tween = create_tween()
 	tween.tween_property(self, "modulate", Color.BLACK, 0.4)
-	tween.tween_callback(func() -> void: get_tree().change_scene_to_file(JOIN_SCENE))
+	tween.tween_callback(func() -> void: get_tree().change_scene_to_file(scene))
 
 
 func _on_options() -> void:
@@ -172,7 +183,7 @@ func _on_options() -> void:
 	if _options == null:
 		_options = OptionsMenu.new()
 		add_child(_options)
-		_options.closed.connect(func() -> void: _buttons[1].grab_focus())
+		_options.closed.connect(func() -> void: _buttons[2].grab_focus())
 	_options.open()
 
 

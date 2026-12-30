@@ -97,6 +97,9 @@ func _build() -> void:
 		Events.hit_landed.connect(_on_any_hit_landed)
 		Events.loadout_changed.connect(_on_loadout_changed)
 		Events.wave_cleared.connect(_on_wave_cleared)
+	if is_remote():
+		health.puppet = true
+		status.puppet = true
 	_create_kit()
 	rebuild_modifiers()
 	if revive == null:
@@ -126,6 +129,9 @@ func _create_kit() -> void:
 
 func _physics_process(delta: float) -> void:
 	if slot == null:
+		return
+	if slot.remote:
+		_remote_process(delta)
 		return
 	_update_buffer(delta)
 	if not combat_tick(delta):
@@ -160,6 +166,33 @@ func _physics_process(delta: float) -> void:
 	state_machine.physics_update(delta)
 
 
+# --- Online: copia de un jugador de otra compu ---
+
+func is_remote() -> bool:
+	return slot != null and slot.remote
+
+
+## No lee botones ni decide nada: va donde fue el original y repite lo que hizo.
+func _remote_process(delta: float) -> void:
+	Net.players.drive(self, delta)
+	if not combat_tick(delta):
+		return
+	_turn_body(delta)
+	kit.tick(delta)
+	if health.is_dead or peaceful:
+		return
+	revive.reviver_tick(delta)
+	state_machine.physics_update(delta)
+
+
+## El original cayó en su compu.
+func on_remote_death() -> void:
+	kit.cancel_scheduled()
+	kit.on_owner_down()
+	end_action()
+	_fall_over()
+
+
 # --- Movimiento ---
 
 ## Acelera hacia la dirección pedida (x derecha, y abajo en pantalla) y mueve el cuerpo.
@@ -190,6 +223,9 @@ func move_raw(raw_velocity: Vector3, delta: float) -> void:
 
 
 func _move_with(move_velocity: Vector3, delta: float) -> void:
+	# La copia de alguien de otra compu no camina sola: la mueve NetPlayers.
+	if is_remote():
+		return
 	var total: Vector3 = move_velocity + knockback_velocity
 	total.y = 0.0
 	if velocity_limiter.is_valid():
@@ -357,7 +393,7 @@ func _after_hit(info: DamageInfo) -> void:
 
 
 func _on_any_hit_landed(info: DamageInfo, target: Node3D) -> void:
-	if info.attacker == self and target != self:
+	if info.attacker == self and target != self and not is_remote():
 		kit.on_damage_dealt(info, target)
 		var steal: float = modifiers.lifesteal()
 		if steal > 0.0 and not health.is_dead:
@@ -431,8 +467,8 @@ func rebuild_modifiers() -> void:
 		if upgrade != null and upgrade.stat != &"":
 			modifiers.add(upgrade.stat, upgrade.amount)
 	for meta: McoiniaUpgrade in Balance.mcoinia.column(&""):
-		if meta.stat != &"" and MetaProgress.level(meta.id) > 0:
-			modifiers.add(meta.stat, MetaProgress.bonus(meta.id))
+		if meta.stat != &"" and MetaProgress.level_for(slot, meta.id) > 0:
+			modifiers.add(meta.stat, MetaProgress.bonus_for(slot, meta.id))
 	# La esquiva vuelve a su base antes de sumarle mejoras (si no, se acumularía).
 	if kit.base_dodge_charges < 0:
 		kit.base_dodge_charges = kit.dodge_cooldown.max_charges
@@ -444,7 +480,7 @@ func rebuild_modifiers() -> void:
 	if item_stacks(&"extra_ability_charge") > 0:
 		for strong: AbilityCooldown in kit.strong_cooldowns():
 			strong.max_charges += 1
-	kit.dodge_cooldown.max_charges += int(MetaProgress.bonus(&"pierna_extra"))
+	kit.dodge_cooldown.max_charges += int(MetaProgress.bonus_for(slot, &"pierna_extra"))
 	var feather: GenericItem = ItemEffects.item_for(&"extra_dodge")
 	if feather != null and item_stacks(&"extra_dodge") > 0:
 		kit.dodge_cooldown.max_charges += int(feather.value_at(item_stacks(&"extra_dodge")))
@@ -659,6 +695,10 @@ func _update_aim(delta: float) -> void:
 		aim_direction = desired
 	if not slot.input.is_keyboard:
 		aim_point = global_position + aim_direction * 6.0
+	_turn_body(delta)
+
+
+func _turn_body(delta: float) -> void:
 	var target_yaw: float = atan2(-aim_direction.x, -aim_direction.z)
 	visual.rotation.y = rotate_toward(visual.rotation.y, target_yaw, data.turn_speed * delta)
 

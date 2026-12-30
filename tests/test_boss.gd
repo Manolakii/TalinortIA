@@ -50,7 +50,7 @@ func test_charging_into_a_column_stuns_and_makes_it_vulnerable() -> void:
 	_boss.global_position = Vector3(-9, 0, -12)
 	_boss.facing = Vector3(0, 0, 1)
 	_boss._charges_left = 1
-	_boss._start_charge(null)
+	_boss._aim_charge(null)
 	_boss._set_mode(GronkGigante.Mode.CHARGE)
 	for i: int in 90:
 		_boss._think(DT)

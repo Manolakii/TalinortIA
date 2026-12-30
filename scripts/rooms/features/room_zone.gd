@@ -202,7 +202,7 @@ func _void_tick() -> void:
 			_fall_player(player)
 	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy != null and not enemy.health.is_dead and not enemy.is_controlled \
+		if enemy != null and not Net.is_client and not enemy.health.is_dead and not enemy.is_controlled \
 				and not _falling.has(enemy.get_instance_id()) \
 				and not enemy.is_in_group(&"boss") and contains(enemy.global_position):
 			_fall_enemy(enemy)
@@ -212,10 +212,12 @@ func _void_tick() -> void:
 func _fall_player(player: PlayerCharacter) -> void:
 	var id: int = player.get_instance_id()
 	_falling[id] = true
-	player.velocity = Vector3.ZERO
-	player.knockback_velocity = Vector3.ZERO
-	player.start_action(FALL_TIME + 0.1, 0.0)
-	player.health.make_invulnerable(FALL_TIME + 0.8)
+	# Online, al de otra compu solo se lo ve caer: dónde vuelve y con cuánta vida lo dice la suya.
+	if not player.is_remote():
+		player.velocity = Vector3.ZERO
+		player.knockback_velocity = Vector3.ZERO
+		player.start_action(FALL_TIME + 0.1, 0.0)
+		player.health.make_invulnerable(FALL_TIME + 0.8)
 	Sound.play("dodge", -4.0)
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.6, "¡Aaaah!", Color(0.85, 0.85, 0.9))
 	var visual: Node3D = player.visual
@@ -227,6 +229,11 @@ func _fall_player(player: PlayerCharacter) -> void:
 	sink.tween_callback(func() -> void:
 		_falling.erase(id)
 		if not is_instance_valid(player):
+			return
+		if player.is_remote():
+			visual.position.y = 0.0
+			visual.scale = Vector3.ONE
+			visual.visible = true
 			return
 		var back: Vector3 = respawn_point(player.global_position)
 		player.global_position = back

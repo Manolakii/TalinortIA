@@ -1190,7 +1190,7 @@ senda_path = &""
 shop_only = false
 exclusive_group = &""
 levels = PackedFloat32Array(0.3, 0.5, 0.85)
-value_format = "num"
+value_format = "pct"
 
 [sub_resource type="Resource" id="u_97"]
 script = ExtResource("2")

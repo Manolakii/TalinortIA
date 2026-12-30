@@ -30,6 +30,10 @@ const WARN_TIME := 1.5
 @export var refugees: int = 4
 @export var refugee_health: float = 70.0
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"on_first_alert", &"_warn_fall", &"_cross_herd", &"_launch_log"]
+const NET_REACH := 1.0
+
 var _timer: float = -1.0
 var _fallen: bool = false
 var _tower: Node3D
@@ -69,12 +73,12 @@ func _physics_process(delta: float) -> void:
 			if _timer > 0.0:
 				_timer -= delta
 				if _timer <= 0.0:
-					_warn_fall()
+					Net.room.order(self, &"_warn_fall")
 		&"herd":
 			if _timer > 0.0:
 				_timer -= delta
 				if _timer <= 0.0:
-					_cross_herd()
+					Net.room.order(self, &"_cross_herd")
 		&"logs":
 			_tick_logs(delta)
 
@@ -144,6 +148,7 @@ func _build_tree_look() -> void:
 
 
 func _warn_fall() -> void:
+	_timer = -1.0
 	var warning := Telegraph.new()
 	add_child(warning)
 	warning.global_position = Vector3(global_position.x, 0.0, global_position.z)
@@ -193,6 +198,7 @@ func _land() -> void:
 # --- Manada que cruza ---
 
 func _cross_herd() -> void:
+	_timer = -1.0
 	_fallen = true
 	var herd := StampedeEvent.new()
 	herd.passing_only = true
@@ -209,7 +215,8 @@ func _tick_logs(delta: float) -> void:
 	_log_timer -= delta
 	if _log_timer <= 0.0:
 		_log_timer = log_interval
-		_launch_log()
+		Net.room.order(self, &"_launch_log", [1.0 if randf() < 0.5 else -1.0,
+				randf_range(river.position.y + 1.0, river.end.y - 1.0)])
 	for i: int in range(_logs.size() - 1, -1, -1):
 		var entry: Dictionary = _logs[i]
 		var node: Node3D = entry["node"]
@@ -233,9 +240,7 @@ func _tick_logs(delta: float) -> void:
 			_logs.remove_at(i)
 
 
-func _launch_log() -> void:
-	var dir: float = 1.0 if randf() < 0.5 else -1.0
-	var z: float = randf_range(river.position.y + 1.0, river.end.y - 1.0)
+func _launch_log(dir: float, z: float) -> void:
 	var log := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.45

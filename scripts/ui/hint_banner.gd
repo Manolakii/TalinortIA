@@ -5,6 +5,8 @@ extends CanvasLayer
 
 const SHOW_TIME := 7.0
 const FADE := 0.35
+## Mientras haya una pantalla completa de este grupo (Yole, la guía), el consejo espera.
+const WAIT_GROUP := &"cover_screen"
 const GOLD := Color(1.0, 0.82, 0.3)
 
 var _queue: Array[String] = []
@@ -26,7 +28,8 @@ static func get_or_create(root: Node) -> HintBanner:
 
 
 func _init() -> void:
-	layer = 30
+	# Arriba de elegir mejora (36), que oscurece todo; abajo del inventario y la pausa.
+	layer = 38
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UiSkin.frame())
 	_panel.custom_minimum_size = Vector2(440, 0)
@@ -64,6 +67,9 @@ func current() -> String:
 
 
 func _process(delta: float) -> void:
+	if get_tree().get_first_node_in_group(WAIT_GROUP) != null:
+		_panel.modulate.a = 0.0
+		return
 	if _time_left > 0.0:
 		_time_left -= delta
 		var shown: float = SHOW_TIME - _time_left

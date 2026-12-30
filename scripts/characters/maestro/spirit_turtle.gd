@@ -44,10 +44,10 @@ func setup(owner_kit: MaestroKit) -> void:
 	collision_mask = 0
 	_build()
 	var health_bonus: float = 1.0 + kit.upgrade_value(&"maestro_caparazon_reforzado") \
-			+ MetaProgress.bonus(&"maestro_stewie")
+			+ MetaProgress.bonus_for(kit.player.slot, &"maestro_stewie")
 	setup_combatant(DamageInfo.Team.PLAYERS, kd.turtle_health * health_bonus, 1.2, 1.6, visual)
 	add_to_group(&"enemy_targets")
-	health.died.connect(func(_info: DamageInfo) -> void: _vanish())
+	health.died.connect(func(_info: DamageInfo) -> void: _leave())
 	_entrance()
 
 
@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_time_left -= delta
 	if _time_left <= 0.0:
-		_vanish()
+		_leave()
 		return
 	if _model != null:
 		var moved: float = Vector2(global_position.x - _last_position.x, global_position.z - _last_position.z).length()
@@ -101,7 +101,8 @@ func _physics_process(delta: float) -> void:
 	if _special >= 0:
 		_update_special(delta)
 		return
-	_choose_special(target)
+	if kit.is_real():
+		_choose_special(target)
 	if _special >= 0:
 		return
 	_attack_cooldown -= delta
@@ -166,6 +167,14 @@ func _choose_special(target: Hurtbox) -> void:
 
 
 func _start_special(special: int) -> void:
+	kit.announce(&"turtle_special", [special])
+
+
+func start_special(special: int) -> void:
+	if _done or _used.has(special):
+		return
+	if _special >= 0:
+		_end_special()
 	_used.append(special)
 	_special = special
 	match special:
@@ -174,7 +183,7 @@ func _start_special(special: int) -> void:
 			for hurtbox: Hurtbox in CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position,
 					kd.taunt_radius):
 				var enemy := hurtbox.receiver as Enemy
-				if enemy != null:
+				if enemy != null and not Net.is_client:
 					enemy.focus_target = self
 			glow(SPIRIT, 2.0)
 			_animate(&"Taunt", kd.taunt_duration)
@@ -254,6 +263,26 @@ func _entrance() -> void:
 		var info: DamageInfo = kit.make_hit(kit.upgrade_value(&"maestro_aparicion_imponente"), DamageInfo.Kind.SUMMON, self)
 		info.knockback = 6.0
 		Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.ENEMIES, global_position, kd.entrance_radius))
+
+
+## Se le acabó el tiempo o la rompieron.
+func _leave() -> void:
+	if is_instance_valid(kit) and kit.turtle == self:
+		if kit.is_real():
+			kit.announce(&"turtle_gone")
+		elif _time_left < -1.0:
+			vanish()
+	else:
+		vanish()
+
+
+## Copia: que esté donde está la original.
+func follow(point: Vector3) -> void:
+	global_position = global_position.lerp(point, 0.15) if global_position.distance_to(point) < 4.0 else point
+
+
+func vanish() -> void:
+	_vanish()
 
 
 func _vanish() -> void:

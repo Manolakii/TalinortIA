@@ -77,7 +77,7 @@ func _peaceful_tick() -> void:
 	var someone_can_offer: bool = false
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead or player.menu_locked or offered.has(player.slot.index):
+		if player == null or player.is_remote() or player.health.is_dead or player.menu_locked or offered.has(player.slot.index):
 			continue
 		if flat_distance_to(player.global_position) > USE_RADIUS:
 			continue
@@ -114,6 +114,12 @@ func receive_hit(info: DamageInfo) -> bool:
 		return super.receive_hit(info)
 	if info.attacker_team != DamageInfo.Team.PLAYERS:
 		return false
+	# Online: el toque lo cuenta el anfitrión (le llega como un golpe más).
+	if Net.online and not info.from_net:
+		if not Net.decides(info.attacker):
+			return true
+		if Net.is_client:
+			Net.enemies.send_hit(self, info, info.amount)
 	flash()
 	# Solo cuenta si le pegó un jugador con sus propias manos: la IA del compañero del Dúo, las
 	# torretas o los bichos no lo provocan (reportado por el grupo, 2026-11-20).
@@ -128,7 +134,7 @@ func receive_hit(info: DamageInfo) -> bool:
 		_say("Ey. Si me volvés a tocar, se pudre el queso.", 3.5)
 		Events.camera_shake_requested.emit(0.1)
 	else:
-		turn_hostile()
+		act(&"turn_hostile")
 	return true
 
 
@@ -172,11 +178,11 @@ func _think(delta: float) -> void:
 		Mode.MELEE_WINDUP:
 			stop(delta)
 			if _mode_time() >= windup_time():
-				_melee()
+				act(&"_melee")
 		Mode.BEAM_WINDUP:
 			stop(delta)
 			if _mode_time() >= beam_windup:
-				_fire_beam()
+				act(&"_fire_beam")
 		Mode.RECOVER:
 			stop(delta)
 			if _mode_time() >= recovery_time():
@@ -200,25 +206,19 @@ func _move(target: Node3D, delta: float) -> void:
 	var to_target: Vector3 = flat_direction_to(target.global_position)
 	if distance <= data.attack_range:
 		facing = to_target
-		_set_mode(Mode.MELEE_WINDUP)
-		telegraph.rotation.y = facing_angle()
-		telegraph.show_sector(data.attack_radius, data.attack_angle_deg, windup_time())
+		act(&"_start_melee")
 		return
 	if _beam_timer <= 0.0 and distance <= beam_length - 2.0:
 		_beam_timer = beam_cooldown
-		_beam_direction = to_target
 		facing = to_target
-		_set_mode(Mode.BEAM_WINDUP)
-		telegraph.rotation.y = facing_angle()
-		telegraph.show_rect(beam_length, beam_width, beam_windup)
-		_say("¡Mirá la luz!", 1.2)
+		act(&"_start_beam")
 		return
 	if _bomb_timer <= 0.0:
 		_bomb_timer = bomb_cooldown
-		_throw_bombs()
+		act(&"_throw_bombs", [_bomb_spots()])
 	if _blink_timer <= 0.0:
 		_blink_timer = blink_cooldown
-		_blink(to_target)
+		_aim_blink(to_target)
 		return
 	# Se mueve para todos lados: rodea al objetivo cambiando de lado seguido, y se le tira encima.
 	_strafe_timer -= delta
@@ -230,16 +230,38 @@ func _move(target: Node3D, delta: float) -> void:
 	move_looking((to_target * closing + side).normalized(), data.move_speed, to_target, delta)
 
 
+func _net_actions() -> Array[StringName]:
+	return [&"_start_melee", &"_melee", &"_start_beam", &"_fire_beam", &"_throw_bombs", &"_blink", &"turn_hostile"]
+
+
+func _start_melee() -> void:
+	_set_mode(Mode.MELEE_WINDUP)
+	telegraph.rotation.y = facing_angle()
+	telegraph.show_sector(data.attack_radius, data.attack_angle_deg, windup_time())
+
+
+func _start_beam() -> void:
+	_beam_direction = facing
+	_set_mode(Mode.BEAM_WINDUP)
+	telegraph.rotation.y = facing_angle()
+	telegraph.show_rect(beam_length, beam_width, beam_windup)
+	_say("¡Mirá la luz!", 1.2)
+
+
 ## Salto de sombra corto hacia un costado del objetivo.
-func _blink(to_target: Vector3) -> void:
+func _aim_blink(to_target: Vector3) -> void:
 	var side: Vector3 = to_target.rotated(Vector3.UP, PI * 0.5 * (1.0 if randf() < 0.5 else -1.0))
 	var from: Vector3 = global_position
 	var step: Vector3 = (side + to_target * 0.5).normalized() * 4.0
 	var to: Vector3 = from + step
 	to.x = clampf(to.x, -21.0, 21.0)
 	to.z = clampf(to.z, -12.0, 12.0)
-	Fx.ring_burst(get_parent(), from, 1.2, SHADOW, 0.2)
-	global_position = Vector3(to.x, from.y, to.z)
+	act(&"_blink", [Vector3(to.x, from.y, to.z)])
+
+
+func _blink(to: Vector3) -> void:
+	Fx.ring_burst(get_parent(), global_position, 1.2, SHADOW, 0.2)
+	global_position = to
 	reset_physics_interpolation()
 	Fx.ring_burst(get_parent(), global_position, 1.2, SHADOW, 0.2)
 
@@ -267,7 +289,7 @@ func _fire_beam() -> void:
 	_set_mode(Mode.RECOVER)
 
 
-func _throw_bombs() -> void:
+func _bomb_spots() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
@@ -275,6 +297,10 @@ func _throw_bombs() -> void:
 			spots.append(player.global_position)
 	while spots.size() < bomb_count:
 		spots.append(global_position + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)))
+	return spots
+
+
+func _throw_bombs(spots: Array) -> void:
 	for spot: Vector3 in spots:
 		var bomb := PoisonBomb.new()
 		get_parent().add_child(bomb)
@@ -298,7 +324,7 @@ func _drop_gold() -> void:
 	reward.consolation_gold = consolation_gold
 	get_parent().add_child(reward)
 	reward.global_position = center
-	reward.setup(RunState.rng.randf() < 0.5)
+	reward.setup(RunState.room_rng(&"shade_chests").randf() < 0.5)
 	defeated.emit()
 
 

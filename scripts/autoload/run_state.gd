@@ -86,9 +86,14 @@ var rerolls_left: Dictionary[int, int] = {}
 
 
 ## Arranca una partida. Con seed 0 se elige una al azar (y se imprime, para poder reproducir errores).
-func start_run(new_seed: int = 0) -> void:
-	uses_room_memory = new_seed == 0
-	recent_rooms = RoomMemory.snapshot() if uses_room_memory else {}
+## Online, `shared_recent` son las salas recientes del anfitrión: todas las compus tienen que sortear
+## con las mismas (null = las de esta compu, si la semilla es al azar).
+func start_run(new_seed: int = 0, shared_recent: Variant = null) -> void:
+	uses_room_memory = new_seed == 0 or shared_recent != null
+	if shared_recent != null:
+		recent_rooms = shared_recent
+	else:
+		recent_rooms = RoomMemory.snapshot() if uses_room_memory else {}
 	rooms_seen.clear()
 	if new_seed == 0:
 		new_seed = randi_range(1, 2_000_000_000)
@@ -129,8 +134,8 @@ func start_run(new_seed: int = 0) -> void:
 	stats.clear()
 	rerolls_left.clear()
 	for slot: PlayerSlot in PlayerManager.active_slots():
-		gold[slot.index] = Balance.economy.starting_gold + int(MetaProgress.bonus(&"bolsillo_profundo"))
-		rerolls_left[slot.index] = int(MetaProgress.bonus(&"segunda_opinion"))
+		gold[slot.index] = Balance.economy.starting_gold + int(MetaProgress.bonus_for(slot, &"bolsillo_profundo"))
+		rerolls_left[slot.index] = int(MetaProgress.bonus_for(slot, &"segunda_opinion"))
 	in_run = true
 	if run_log.active:
 		run_log.finish("abandonaron")
@@ -144,7 +149,11 @@ func get_gold(slot_index: int) -> int:
 	return gold.get(slot_index, 0)
 
 
+## Online: lo que junta cada uno lo lleva su compu y se lo cuenta a las demás (NetPlayers). Acá solo
+## se anota lo del jugador de esta compu.
 func add_gold(slot_index: int, amount: int) -> void:
+	if not Net.is_mine(slot_index):
+		return
 	gold[slot_index] = maxi(get_gold(slot_index) + amount, 0)
 	if amount > 0:
 		add_stat(slot_index, &"gold", amount)
@@ -165,12 +174,14 @@ func set_souls(slot_index: int, amount: float) -> void:
 
 
 func set_bonus(slot_index: int, key: StringName, value: int) -> void:
+	if not Net.is_mine(slot_index):
+		return
 	_bonuses["%d:%s" % [slot_index, key]] = value
+	_share("bonus", key, value)
 
 
 func add_bonus(slot_index: int, key: StringName, amount: int) -> void:
-	var k: String = "%d:%s" % [slot_index, key]
-	_bonuses[k] = _bonuses.get(k, 0) + amount
+	set_bonus(slot_index, key, get_bonus(slot_index, key) + amount)
 
 
 func get_items(slot_index: int) -> Array:
@@ -178,11 +189,18 @@ func get_items(slot_index: int) -> Array:
 
 
 func add_item(slot_index: int, item_id: StringName) -> void:
+	if not Net.is_mine(slot_index):
+		return
+	_share("item", item_id)
+	_put_item(slot_index, item_id)
+
+
+func _put_item(slot_index: int, item_id: StringName) -> void:
 	if not items.has(slot_index):
 		items[slot_index] = []
 	items[slot_index].append(item_id)
 	run_log.picked(slot_index, "objeto", item_id)
-	if in_run and items[slot_index].size() >= 10:
+	if in_run and items[slot_index].size() >= 10 and Net.is_mine(slot_index):
 		Achievements.unlock("coleccionista")
 	Events.loadout_changed.emit(slot_index)
 
@@ -200,6 +218,13 @@ func upgrade_count(slot_index: int, upgrade_id: StringName) -> int:
 
 
 func add_upgrade(slot_index: int, upgrade_id: StringName) -> void:
+	if not Net.is_mine(slot_index):
+		return
+	_share("upgrade", upgrade_id)
+	_put_upgrade(slot_index, upgrade_id)
+
+
+func _put_upgrade(slot_index: int, upgrade_id: StringName) -> void:
 	if not upgrades.has(slot_index):
 		upgrades[slot_index] = []
 	upgrades[slot_index].append(upgrade_id)
@@ -267,6 +292,35 @@ func has_special(slot_index: int, item_id: StringName) -> bool:
 
 
 func add_special(slot_index: int, item_id: StringName) -> void:
+	if not Net.is_mine(slot_index):
+		return
+	_share("special", item_id)
+	_put_special(slot_index, item_id)
+
+
+func _share(kind: String, id: StringName, value: int = 0) -> void:
+	if Net.online and Net.in_game:
+		Net.players.share_loadout(kind, String(id), value)
+
+
+## Llegó lo que consiguió un jugador en su compu.
+func apply_remote(slot_index: int, kind: String, id: String, value: int) -> void:
+	match kind:
+		"item":
+			_put_item(slot_index, StringName(id))
+		"upgrade":
+			_put_upgrade(slot_index, StringName(id))
+		"special":
+			_put_special(slot_index, StringName(id))
+		"bonus":
+			_bonuses["%d:%s" % [slot_index, id]] = value
+			Events.loadout_changed.emit(slot_index)
+		"mimic":
+			mimic[slot_index] = id
+			Events.loadout_changed.emit(slot_index)
+
+
+func _put_special(slot_index: int, item_id: StringName) -> void:
 	if not specials.has(slot_index):
 		specials[slot_index] = []
 	specials[slot_index].append(item_id)
@@ -327,7 +381,7 @@ func get_stat(slot_index: int, key: StringName) -> float:
 
 
 func add_stat(slot_index: int, key: StringName, amount: float) -> void:
-	if not in_run:
+	if not in_run or not Net.is_mine(slot_index):
 		return
 	if not stats.has(slot_index):
 		stats[slot_index] = {}

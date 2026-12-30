@@ -32,7 +32,7 @@ func _think(delta: float) -> void:
 		stop(delta)
 		if _winding >= windup_time():
 			_winding = -1.0
-			_fire()
+			act(&"_fire")
 		return
 	_strafe_time -= delta
 	if _strafe_time <= 0.0:
@@ -43,10 +43,18 @@ func _think(delta: float) -> void:
 	if _cooldown <= 0.0 and flat_distance_to(target.global_position) <= data.attack_range:
 		_cooldown = attack_interval_time()
 		_winding = 0.0
-		_aim = flat_direction_to(target.global_position)
-		facing = _aim
-		telegraph.rotation.y = facing_angle()
-		telegraph.show_sector(data.projectile_range * 0.55, data.spread_deg + 10.0, windup_time())
+		facing = flat_direction_to(target.global_position)
+		act(&"_take_aim")
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_take_aim", &"_fire"]
+
+
+func _take_aim() -> void:
+	_aim = facing
+	telegraph.rotation.y = facing_angle()
+	telegraph.show_sector(data.projectile_range * 0.55, data.spread_deg + 10.0, windup_time())
 
 
 func _fire() -> void:

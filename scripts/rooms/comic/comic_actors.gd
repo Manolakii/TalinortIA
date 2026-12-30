@@ -139,6 +139,16 @@ func style_actor(actor: Combatant) -> void:
 	_style_body(body, Kind.PLAYER if actor.team == DamageInfo.Team.PLAYERS else Kind.ENEMY)
 
 
+## Viste un modelo suelto (los de los menús), que se mira de cerca: con su propio grosor de contorno.
+func dress(body: Node3D, outline_width: float) -> void:
+	_style_body(body, Kind.PLAYER)
+	for skin: ActorSkin in _skins.values():
+		var outline := skin.comic.next_pass as ShaderMaterial
+		if outline != null:
+			outline.set_shader_parameter("outline_width", outline_width)
+			outline.set_shader_parameter("push_back", outline_width * 2.0)
+
+
 func _style_body(body: Node3D, kind: Kind) -> void:
 	for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		if mesh.mesh == null:

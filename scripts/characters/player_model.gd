@@ -81,6 +81,11 @@ func has_animation(animation: StringName) -> bool:
 	return _anim != null and _anim.has_animation(animation)
 
 
+## Cuánto dura una animación (0 si no la tiene).
+func length_of(animation: StringName) -> float:
+	return _anim.get_animation(animation).length if has_animation(animation) else 0.0
+
+
 ## Acción de una vez (tirar, esquivar, el Llamado...). Dura `duration` segundos: si la
 ## animación es más larga, se acelera para entrar.
 func play_action(animation: StringName, duration: float) -> void:

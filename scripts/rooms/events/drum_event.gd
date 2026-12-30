@@ -13,6 +13,12 @@ const DRUM_SPOT := Vector3(0, 0, -3.0)
 
 enum Phase { SHOWING, ANSWER, PAUSE, DONE }
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"step_on", &"_mistake"]
+const NET_REACH := 50.0
+
+## Sube cada vez que se muestra la secuencia: la anterior, si seguía, se corta.
+var _showing: int = 0
 var _config: StageRoomsConfig
 var _rng: RandomNumberGenerator
 var _round: int = 0
@@ -89,14 +95,16 @@ func _next_round(wait: float) -> void:
 
 
 func _show_sequence() -> void:
-	if _phase == Phase.DONE or not is_inside_tree():
+	_showing += 1
+	var mine: int = _showing
+	if _phase in [Phase.DONE, Phase.ANSWER] or not is_inside_tree():
 		return
 	_phase = Phase.SHOWING
 	_update_label()
 	for index: int in _sequence:
 		_beat(index)
 		await get_tree().create_timer(_config.drum_beat_time).timeout
-		if _phase == Phase.DONE or not is_inside_tree():
+		if _phase == Phase.DONE or not is_inside_tree() or mine != _showing:
 			return
 	_phase = Phase.ANSWER
 	_step = 0
@@ -143,17 +151,28 @@ func _process(delta: float) -> void:
 	if _phase != Phase.ANSWER:
 		return
 	_answer_left -= delta
+	if Net.is_client:
+		return  # las pisadas las cuenta el anfitrión
 	if _answer_left <= 0.0:
-		_mistake("¡Muy lento!")
+		Net.room.order(self, &"_mistake", ["¡Muy lento!"])
 		return
 	for player: PlayerCharacter in EventKit.standing_players(get_tree()):
 		var tile: int = _tile_under(player.global_position)
 		var before: int = _standing.get(player, -1)
 		_standing[player] = tile
 		if tile >= 0 and tile != before:
-			press(tile)
+			Net.room.order(self, &"step_on", [tile, _step])
 			if _phase != Phase.ANSWER:
 				return
+
+
+## Online: si acá todavía se estaba mostrando la secuencia, se corta y se pasa a responder.
+func step_on(tile: int, step: int) -> void:
+	if Net.is_client and _phase != Phase.DONE:
+		_showing += 1
+		_phase = Phase.ANSWER
+		_step = step
+	press(tile)
 
 
 ## Alguien pisó la baldosa `tile` (público para los tests).
@@ -179,6 +198,8 @@ func press(tile: int) -> void:
 
 
 func _mistake(text: String) -> void:
+	if _phase == Phase.DONE:
+		return
 	_mistakes += 1
 	Sound.play("ui_error")
 	Events.camera_shake_requested.emit(0.2)

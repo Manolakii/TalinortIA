@@ -28,10 +28,18 @@ func setup(owner_kit: PipoKit) -> void:
 	setup_combatant(DamageInfo.Team.PLAYERS, kit.turret_health(), 0.45, 1.2, _visual)
 	add_to_group(&"enemy_targets")
 	health.died.connect(func(_info: DamageInfo) -> void:
-		# Torretas bomba (mejora): al romperse, explota como la mina.
-		if is_instance_valid(kit) and kit.has_upgrade(&"pipo_repliegue_largo"):
-			_explode()
-		dismantle())
+		if Net.online and is_instance_valid(kit):
+			kit.announce(&"break_turret", [global_position])
+		else:
+			break_down())
+
+
+## La rompieron.
+func break_down() -> void:
+	# Torretas bomba (mejora): al romperse, explota como la mina.
+	if not _done and is_instance_valid(kit) and kit.has_upgrade(&"pipo_repliegue_largo"):
+		_explode()
+	dismantle()
 
 
 func _explode() -> void:

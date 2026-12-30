@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 		enemy.status.apply(StatusEffects.SLOW, 0.3)
 		var to_center := Vector3(global_position.x - enemy.global_position.x, 0.0,
 				global_position.z - enemy.global_position.z)
-		if to_center.length() > 0.4 and not (enemy is GronkGigante):
+		if not Net.is_client and to_center.length() > 0.4 and not (enemy is GronkGigante):
 			enemy.global_position += to_center.normalized() * minf(kit.kd.blue_pull_speed * delta, to_center.length())
 	_tick -= delta
 	if _tick <= 0.0:

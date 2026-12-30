@@ -50,7 +50,7 @@ func setup(config: StageRoomsConfig, template: Node3D, rng: RandomNumberGenerato
 
 
 func _physics_process(delta: float) -> void:
-	if _finished:
+	if _finished or Net.is_client:
 		return
 	if _broken:
 		return

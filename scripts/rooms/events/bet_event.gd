@@ -12,6 +12,10 @@ const DEALER_SPOT := Vector3(0, 0, -1.0)
 
 enum Phase { SHOWING, SHUFFLING, PICK, DONE }
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"pick"]
+const NET_REACH := 50.0
+
 var _config: StageRoomsConfig
 var _rng: RandomNumberGenerator
 var _phase: Phase = Phase.SHOWING
@@ -126,6 +130,8 @@ func _play() -> void:
 		var t: float = float(i) / maxf(_config.bet_swaps - 1, 1)
 		var time: float = lerpf(_config.bet_swap_time.x, _config.bet_swap_time.y, t)
 		await _swap(_rng.randi_range(0, 2), time)
+	if _phase == Phase.DONE:
+		return
 	_phase = Phase.PICK
 	_label.text = "¿Dónde están las monedas? Pegale a una vasija."
 	for target: EventTarget in _vases:
@@ -149,15 +155,15 @@ func _swap(first: int, time: float) -> void:
 
 
 func _on_vase_hit(_by: Node3D, vase: EventTarget) -> void:
-	if _phase != Phase.PICK:
-		return
-	pick(_vases.find(vase))
+	if _phase == Phase.PICK:
+		Net.room.do(self, &"pick", [_vases.find(vase)])
 
 
 ## Elige la vasija `index` (público para los tests).
-func pick(index: int) -> void:
-	if _phase != Phase.PICK:
-		return
+func pick(index: int) -> bool:
+	# Si lo dice el anfitrión vale aunque acá todavía esté terminando de mezclar.
+	if _phase == Phase.DONE or (_phase != Phase.PICK and not Net.is_client):
+		return false
 	_phase = Phase.DONE
 	for target: EventTarget in _vases:
 		target.active = false
@@ -184,3 +190,4 @@ func pick(index: int) -> void:
 		Sound.play("ui_error")
 		_label.text = "Nada... el timbero se queda con todo."
 	resolved.emit(won)
+	return true

@@ -69,6 +69,17 @@ func test_a_chosen_seed_always_gives_the_same_rooms() -> void:
 	assert_eq(first[0].get_file(), "1_piedras.tscn", "comic_room_start cuenta con esta sala")
 
 
+## Online, cada compu recuerda salas distintas: mandan las del anfitrión.
+func test_online_everyone_uses_the_rooms_of_the_host() -> void:
+	_play(0)
+	var host_memory: Dictionary = RoomMemory.snapshot()
+	RoomMemory.reset_for_tests()
+	_play(0)
+	RunState.start_run(77, host_memory)
+	assert_eq(RunState.recent_rooms, host_memory)
+	assert_true(RunState.uses_room_memory, "Igual anota lo que ve")
+
+
 func test_memory_keeps_only_the_last_ones() -> void:
 	for room: String in ["a", "b", "c", "a", "d"]:
 		RoomMemory.remember(0, 0, room, 3)

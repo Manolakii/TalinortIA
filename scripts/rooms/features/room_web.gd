@@ -16,6 +16,10 @@ var _hurtbox: Hurtbox
 var _visual: Node3D
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"take_blow"]
+
+
 func _ready() -> void:
 	add_to_group(&"room_webs")
 	_hurtbox = Hurtbox.new()
@@ -98,12 +102,19 @@ func is_targetable() -> bool:
 func receive_hit(info: DamageInfo) -> bool:
 	if _broken or info.attacker_team != DamageInfo.Team.PLAYERS:
 		return false
+	if Net.room.hit_counts(self, info, &"take_blow"):
+		take_blow()
+	return true
+
+
+func take_blow() -> void:
+	if _broken:
+		return
 	_hits += 1
 	Fx.ring_burst(get_parent(), global_position + Vector3.UP * 0.1, radius * 0.6, SILK, 0.2)
 	_visual.scale = Vector3.ONE * (1.0 - 0.08 * _hits)
 	if _hits >= hits_needed:
 		tear()
-	return true
 
 
 ## Se rompe: los hilos se encogen y desaparecen.

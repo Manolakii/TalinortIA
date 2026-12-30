@@ -5,6 +5,8 @@ extends "res://scripts/rooms/test_room.gd"
 ## Los Birigbambenses todavía son placeholder (cápsulas). Lo demás se arma con formas simples, que el
 ## estilo cómic talla solo (2026-12-30): cada cosa va en su grupo, `_group`. F5 cambia de aspecto.
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"board_ship", &"_note"]
 const STAGE_SCENE := "res://scenes/run/stage_run.tscn"
 const NEON_PINK := Color(1.0, 0.25, 0.7)
 const NEON_CYAN := Color(0.25, 0.9, 1.0)
@@ -36,6 +38,8 @@ func _ready() -> void:
 	add_to_group(&"hub")
 	Events.quality_changed.connect(_on_quality_changed)
 	Events.player_out.connect(_on_player_out)
+	Net.player_gone.connect(_on_player_gone)
+	Net.room.enter()
 	if PlayerManager.player_count() == 0:
 		_auto_join_for_testing()
 	GameSettings.auto_revive_players = true
@@ -72,6 +76,7 @@ func _ready() -> void:
 	_enter_comic_look()
 	Sound.music("birig_bamba")
 	Fx.prewarm(_camera_focus_node())
+	Net.room.ready_now()
 
 
 func room_title() -> String:
@@ -94,10 +99,11 @@ func _physics_process(delta: float) -> void:
 
 # --- Interacciones ---
 
-func _open_shop(by: PlayerCharacter) -> void:
+func _open_shop(by: PlayerCharacter, intro: Array = []) -> void:
 	var shop := ShopPanel.new()
 	add_child(shop)
-	shop.open(by, players.find(by), players.size())
+	# Online cada uno ve solo su tienda, en el medio.
+	shop.open(by, 0 if Net.online else players.find(by), 1 if Net.online else players.size(), intro)
 	# Yole acompaña: ofrece al abrir, cierra el trato al vender, se ofende si no alcanza la plata.
 	if _yole != null:
 		_yole.offer()
@@ -109,6 +115,10 @@ func _open_shop(by: PlayerCharacter) -> void:
 func _talk(by: PlayerCharacter, npc_id: String, spot: HubInteractable) -> void:
 	var talk: Dictionary = DialogueBox.lines_for(npc_id, String(by.data.id), RunState.visit)
 	if talk.is_empty():
+		return
+	if npc_id == "yole" and BigMenu.wanted():
+		# En pantalla completa la charla y la tienda son una sola cosa.
+		_open_shop(by, talk["lineas"])
 		return
 	spot.busy = true
 	var box := DialogueBox.new()
@@ -140,13 +150,35 @@ func _use_fountain(by: PlayerCharacter) -> void:
 
 
 func _use_ship(_by: PlayerCharacter) -> void:
+	Net.room.do(self, &"board_ship")
+
+
+## Se van todos. Online se espera a los que están comprando o charlando en su pantalla.
+func board_ship() -> bool:
+	if Net.is_host:
+		for player: PlayerCharacter in players:
+			if is_instance_valid(player) and player.menu_locked:
+				Net.room.order(self, &"_note", ["¡Esperen! %s todavía está ocupado con algo" % player.slot.label])
+				return false
 	if RunState.visit == 0:
 		RunState.save_party(players)
+		Net.room.leave()
 		get_tree().change_scene_to_file(STAGE_SCENE)
-		return
+		return true
 	# El MVP llega hasta acá: Birig Bamba → Stage 1 → vuelta a Birig Bamba.
 	_result_screen.show_result(true, "¡Volvieron vivos a Birig Bamba!",
 			"El Stage 2 (Planeta Uwey) llega después del MVP. ¡Talinorthland, donde la supervivencia es un éxito!")
+	return true
+
+
+func _note(text: String) -> void:
+	Events.floating_text_requested.emit(_ship.global_position + Vector3.UP * 4.0, text, Color(1.0, 0.82, 0.3))
+
+
+## Online: se cayó el anfitrión.
+func show_host_lost() -> void:
+	_result_screen.show_result(false, "Se cortó la conexión",
+			"Se fue el que había creado la partida. Lo que ganaron hasta acá es suyo igual.")
 
 
 # --- Armado ---

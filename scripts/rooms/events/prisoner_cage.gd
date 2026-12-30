@@ -26,6 +26,10 @@ var _fighting: bool = false
 var _stone_timer: float = 0.0
 
 
+## Lo que se le puede pedir desde otra compu (NetRoom).
+const NET_METHODS: Array[StringName] = [&"free_prisoner"]
+
+
 func _ready() -> void:
 	_prisoner = Node3D.new()
 	add_child(_prisoner)
@@ -103,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	_bar.visible = _progress > 0.0
 	_bar.scale.x = maxf(_progress / open_time, 0.01)
 	if _progress >= open_time:
-		free_prisoner()
+		Net.room.order(self, &"free_prisoner")
 
 
 func free_prisoner() -> void:

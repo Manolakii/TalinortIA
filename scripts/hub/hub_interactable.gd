@@ -46,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 func _nearest_player() -> PlayerCharacter:
 	for node: Node in get_tree().get_nodes_in_group(&"players"):
 		var player := node as PlayerCharacter
-		if player == null or player.health.is_dead or player.menu_locked:
+		if player == null or player.is_remote() or player.health.is_dead or player.menu_locked:
 			continue
 		var offset: Vector3 = player.global_position - global_position
 		if Vector2(offset.x, offset.z).length() <= radius:

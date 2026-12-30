@@ -7,8 +7,10 @@ extends CanvasLayer
 ## "¿Abandonar la partida?" A / Enter sí, B / Esc no (pedido del grupo, 2026-11-20: con dos
 ## botones sin querer se perdía una partida entera).
 
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const JOIN_SCENE := "res://scenes/ui/join_screen.tscn"
 
+var _is_open: bool = false
 var _panel: Control
 var _title: Label
 var _message: Label
@@ -16,7 +18,8 @@ var _hint: Label
 var _options: OptionsMenu
 ## Preguntando si de verdad quieren abandonar la partida.
 var _confirming: bool = false
-var _inventory: InventoryPanel
+## Lo que está abierto arriba del juego en pausa: la tabla de lo que juntaste o la guía.
+var _overlay: CanvasLayer
 
 
 func _ready() -> void:
@@ -34,28 +37,32 @@ func _physics_process(_delta: float) -> void:
 	if _confirming:
 		_confirm_tick()
 		return
-	if is_instance_valid(_inventory):
+	if is_instance_valid(_overlay):
 		return
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		var input: PlayerInput = slot.input
-		if not get_tree().paused and input.just_pressed(PlayerInput.Action.INVENTORY) 				and not _in_menu(slot) and _player_of(slot) != null:
+		if not _is_open and input.just_pressed(PlayerInput.Action.INVENTORY) 				and not _in_menu(slot) and _player_of(slot) != null:
 			open_inventory(slot)
+			return
+		if not _is_open and input.just_pressed(PlayerInput.Action.GUIDE) and not _in_menu(slot) \
+				and _player_of(slot) != null:
+			open_guide(slot)
 			return
 		if input.just_pressed(PlayerInput.Action.PAUSE):
 			# Si ese jugador está en un menú (tienda, McoinIA, elegir mejora...), Esc / Start
 			# cierra el menú y no pausa (antes se trababa: reportado por el grupo).
-			if not get_tree().paused and _in_menu(slot):
+			if not _is_open and _in_menu(slot):
 				continue
-			if get_tree().paused:
+			if _is_open:
 				_try_resume()
 			else:
 				_pause()
 			return
-		if get_tree().paused and _panel.visible and not PlayerManager.any_disconnected() \
+		if _is_open and _panel.visible and not PlayerManager.any_disconnected() \
 				and slot.input.just_pressed(PlayerInput.Action.INTERACT):
 			open_options()
 			return
-		if get_tree().paused and _panel.visible and _wants_exit(slot):
+		if _is_open and _panel.visible and _wants_exit(slot):
 			_ask_exit()
 			return
 
@@ -65,14 +72,19 @@ func _ask_exit() -> void:
 	_confirming = true
 	_title.text = "¿Abandonar la partida?"
 	_message.text = "Se pierde todo lo de esta partida."
+	if Net.is_host:
+		_message.text = "Vos creaste la partida: si te vas, se termina para todos."
+	elif Net.is_client:
+		_message.text = "Los demás siguen sin vos, y no podés volver a entrar."
+	_message.visible = true
 	_hint.text = "A o Enter: sí, abandonar
 B o Esc: no, volver"
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		slot.input.consume_all()
 
 
 func _confirm_tick() -> void:
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		var input: PlayerInput = slot.input
 		if input.just_pressed(PlayerInput.Action.CONFIRM):
 			_confirming = false
@@ -87,14 +99,27 @@ func _confirm_tick() -> void:
 
 ## Tabla de lo que juntó ese jugador (Tab / Back). Pausa a todos mientras está abierta.
 func open_inventory(slot: PlayerSlot) -> void:
-	_inventory = InventoryPanel.new()
-	add_child(_inventory)
-	_inventory.open(slot)
-	get_tree().paused = true
+	var inventory := InventoryPanel.new()
+	add_child(inventory)
+	inventory.open(slot)
+	_hold_for(inventory)
+
+
+## Guía del personaje (F1 / LB): solo pausa; online tu personaje se queda quieto y los demás siguen.
+func open_guide(slot: PlayerSlot) -> void:
+	var guide := CharacterGuide.new()
+	add_child(guide)
+	guide.open(slot)
+	_hold_for(guide)
+
+
+func _hold_for(overlay: CanvasLayer) -> void:
+	_overlay = overlay
+	_hold(true)
 	Events.pause_changed.emit(true)
-	_inventory.closed.connect(func() -> void:
-		get_tree().paused = false
-		for other: PlayerSlot in PlayerManager.active_slots():
+	overlay.connect(&"closed", func() -> void:
+		_hold(false)
+		for other: PlayerSlot in PlayerManager.local_slots():
 			other.input.consume_all()
 		Events.pause_changed.emit(false))
 
@@ -127,8 +152,10 @@ func _wants_exit(slot: PlayerSlot) -> bool:
 
 
 func _pause() -> void:
-	get_tree().paused = true
+	_is_open = true
+	_hold(true)
 	_panel.visible = true
+	UiMotion.pop_in(_panel.get_child(1))
 	_refresh_text()
 	Events.pause_changed.emit(true)
 
@@ -138,17 +165,33 @@ func _try_resume() -> void:
 	if PlayerManager.any_disconnected():
 		_refresh_text()
 		return
-	get_tree().paused = false
+	_is_open = false
+	_hold(false)
 	_panel.visible = false
 	# Que el botón con el que se despausó no dispare nada en el juego.
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		slot.input.consume_all()
 	Events.pause_changed.emit(false)
 
 
+## Frena el juego. Online no se puede frenar a los demás: solo se queda quieto tu personaje.
+func _hold(value: bool) -> void:
+	if not Net.online:
+		get_tree().paused = value
+		return
+	var player: PlayerCharacter = Net.players.mine()
+	if player != null:
+		player.menu_locked = value
+
+
 func _exit_to_join_screen() -> void:
 	get_tree().paused = false
+	_is_open = false
 	RunState.end_run()
+	if Net.online:
+		Net.stop()
+		get_tree().change_scene_to_file(MENU_SCENE)
+		return
 	PlayerManager.reset()
 	get_tree().change_scene_to_file(JOIN_SCENE)
 
@@ -163,14 +206,14 @@ func _on_device_reconnected(_slot: PlayerSlot) -> void:
 
 func _refresh_text() -> void:
 	var missing: Array[String] = []
-	for slot: PlayerSlot in PlayerManager.active_slots():
+	for slot: PlayerSlot in PlayerManager.local_slots():
 		if not slot.connected:
 			missing.append(slot.label)
 	if missing.is_empty():
 		_title.text = "Pausa"
-		_message.text = ""
-		_message.visible = false
-		_hint.text = "Start o Esc para seguir\nX o E: Opciones\nB o Retroceso para volver a la pantalla de unión"
+		_message.text = "Online el juego no se frena: los demás siguen." if Net.online else ""
+		_message.visible = Net.online
+		_hint.text = "Start o Esc para seguir\nX o E: Opciones\nF1 o LB, jugando: la guía de tu personaje\nB o Retroceso para volver a la pantalla de unión"
 	else:
 		_title.text = "¡Se desconectó un joystick!"
 		_message.visible = true
@@ -223,7 +266,7 @@ func _build_ui() -> void:
 	_options.visible = false
 	add_child(_options)
 	_options.closed.connect(func() -> void:
-		_panel.visible = get_tree().paused
+		_panel.visible = _is_open
 		_refresh_text())
 
 

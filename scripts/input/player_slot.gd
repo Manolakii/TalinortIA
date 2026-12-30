@@ -12,6 +12,12 @@ var character: CharacterData
 var is_ready: bool = false
 var connected: bool = true
 var input: PlayerInput
+## Juega desde otra compu (online): acá es una copia que sigue lo que manda la suya.
+var remote: bool = false
+## Quién es en la red (1 = el anfitrión, 0 = no hay red).
+var peer_id: int = 0
+## Mejoras de McoinIA de ese jugador (id -> nivel): cada uno usa las de su compu.
+var meta_levels: Dictionary = {}
 
 
 func _init(slot_index: int, keyboard: bool, joy_id: int) -> void:
@@ -22,4 +28,6 @@ func _init(slot_index: int, keyboard: bool, joy_id: int) -> void:
 
 
 func device_name() -> String:
+	if remote:
+		return "En otra compu"
 	return "Teclado y mouse" if is_keyboard else "Joystick %d" % (joy_device + 1)

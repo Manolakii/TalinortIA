@@ -63,12 +63,15 @@ func _spawn_players() -> void:
 		player.setup(slot)
 		var spawn: Node3D = _spawn_points.get_child(slot.index) as Node3D
 		player.position = spawn.position if spawn != null else Vector3.ZERO
-		player.velocity_limiter = _camera.limit_velocity.bind(player)
+		# Online cada uno tiene su propia cámara: el borde del cuadro no frena a nadie.
+		if not Net.online:
+			player.velocity_limiter = _camera.limit_velocity.bind(player)
 		_players_root.add_child(player)
 		player.reset_physics_interpolation()
 		_restore_health(player)
 		players.append(player)
-		camera_targets.append(player)
+		if not player.is_remote():
+			camera_targets.append(player)
 	_camera.set_targets(camera_targets)
 
 
@@ -150,6 +153,26 @@ func _on_player_out(player: Node3D) -> void:
 	var targets: Array[Node3D] = _camera.targets.duplicate()
 	targets.erase(player)
 	_camera.targets = targets
+	_watch_ally()
+
+
+## Online: si quedaste afuera, mirás a un compañero que siga en pie.
+func _watch_ally() -> void:
+	if not Net.online or not _camera.targets.is_empty():
+		return
+	for player: Variant in players:
+		if is_instance_valid(player) and not player.is_queued_for_deletion() and not player.is_out():
+			_camera.targets = [player] as Array[Node3D]
+			return
+
+
+## Online: alguien se desconectó. Los demás siguen.
+func _on_player_gone(index: int) -> void:
+	players = players.filter(func(player: Variant) -> bool:
+		return is_instance_valid(player) and player.slot != null and player.slot.index != index)
+	_camera.targets = _camera.targets.filter(func(target: Variant) -> bool:
+		return is_instance_valid(target) and players.has(target))
+	_watch_ally()
 
 
 ## Red de seguridad: si un jugador, compañero o enemigo quedó fuera de la sala (por un
@@ -158,7 +181,7 @@ func _physics_process(_delta: float) -> void:
 	for group: StringName in [&"enemy_targets", &"enemies"]:
 		for node: Node in get_tree().get_nodes_in_group(group):
 			var body := node as Node3D
-			if body == null:
+			if body == null or (body is Enemy and Net.is_client) or Net.is_ghost(body):
 				continue
 			var p: Vector3 = body.global_position
 			var inside := Vector2(clampf(p.x, room_bounds.position.x, room_bounds.end.x),

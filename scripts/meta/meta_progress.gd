@@ -42,6 +42,24 @@ static func level(id: StringName) -> int:
 	return int(_levels.get(String(id), 0))
 
 
+## Todas las mejoras compradas en esta compu (online, se las cuenta a las demás).
+static func all_levels() -> Dictionary:
+	_ensure()
+	return _levels.duplicate()
+
+
+## Nivel de una mejora para un jugador: el de su propia compu si juega online.
+static func level_for(slot: PlayerSlot, id: StringName) -> int:
+	if slot != null and slot.remote:
+		return int(slot.meta_levels.get(String(id), 0))
+	return level(id)
+
+
+static func bonus_for(slot: PlayerSlot, id: StringName) -> float:
+	var upgrade: McoiniaUpgrade = Balance.mcoinia.get_upgrade(id)
+	return level_for(slot, id) * upgrade.amount if upgrade != null else 0.0
+
+
 static func add(amount: int) -> void:
 	_ensure()
 	balance += amount
