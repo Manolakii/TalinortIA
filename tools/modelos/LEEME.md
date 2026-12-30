@@ -54,7 +54,9 @@ Estos dos se corren sin abrir Blender y exportan solos el `.glb`:
 blender -b --factory-startup -P tools/modelos/gronk.py -- assets/models/characters/gronk/gronk.glb
 blender -b --factory-startup -P tools/modelos/gronk.py -- assets/models/characters/gronk/gronk_gigante.glb gigante
 blender -b --factory-startup -P tools/modelos/cofre.py -- assets/models/props
+blender -b --factory-startup -P tools/modelos/carreta.py -- assets/models/props
 ```
 
 - `gronk.py` arma los dos Gronks (el Gigante es el mismo cuerpo con cuerno roto, púas y grietas de sombra) con sus animaciones, en `assets/models/characters/gronk/`.
+- `carreta.py` arma la carreta de los Talinorteanos y una rueda, en `assets/models/props/`. La rueda va aparte, con el origen en el eje: la gira Godot. Los pasajeros son los de KayKit.
 - `cofre.py` arma base y tapa del cofre y del mímico, en `assets/models/props/`. La tapa va aparte y con el origen en la bisagra: la abre Godot.

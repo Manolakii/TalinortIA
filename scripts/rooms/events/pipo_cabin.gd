@@ -47,7 +47,11 @@ func _ready() -> void:
 	cabin.position = Vector3(0, 0, -7)
 	add_child(cabin)
 	_cabin = cabin
-	var walls := _box(Vector3(6.0, 2.8, 4.0), Vector3(0, 1.4, 0), cabin)
+	# Paredes y techo juntos: en el estilo cómic se tallan y se transparentan si tapan a alguien.
+	var house := Node3D.new()
+	house.add_to_group(ComicScenery.CARVED_GROUP)
+	cabin.add_child(house)
+	var walls := _box(Vector3(6.0, 2.8, 4.0), Vector3(0, 1.4, 0), house)
 	walls.material_override = Fx.flat_material(WOOD)
 	var roof := MeshInstance3D.new()
 	var prism := PrismMesh.new()
@@ -55,7 +59,7 @@ func _ready() -> void:
 	roof.mesh = prism
 	roof.position.y = 3.7
 	roof.material_override = Fx.flat_material(Color(0.28, 0.34, 0.2))
-	cabin.add_child(roof)
+	house.add_child(roof)
 	var door := _box(Vector3(1.1, 2.0, 0.1), Vector3(0, 1.0, 2.02), cabin)
 	_door = door
 	door.material_override = Fx.flat_material(Color(0.12, 0.08, 0.05))

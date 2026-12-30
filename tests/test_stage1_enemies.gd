@@ -303,6 +303,24 @@ func test_pit_fall_respawns_at_the_edge_with_less_health() -> void:
 	assert_gt(_player.health.current, start * 0.8, "Una sola caída")
 
 
+## Pedido del grupo (2026-12-30): la caída te deja como mínimo en 1, salvo que ya estés en 1.
+func test_pit_fall_leaves_one_health_and_kills_only_at_one() -> void:
+	var zone := RoomZone.new()
+	zone.kind = &"void"
+	zone.radius = 4.0
+	add_child_autofree(zone)
+	for case: Array in [[8.0, 1.0, false], [1.6, 1.0, false], [1.0, 0.0, true]]:
+		zone.global_position = Vector3(0, 0, -6)
+		_player.global_position = Vector3(0, 0, -6)
+		_player.health.restore_full()
+		_player.health.current = case[0]
+		zone._falling.clear()
+		zone._void_tick()
+		await wait_seconds(2.2)
+		assert_almost_eq(_player.health.current, float(case[1]), 0.01, "Cae con %s" % case[0])
+		assert_eq(_player.health.is_dead, case[2], "Cae con %s" % case[0])
+
+
 # --- Navegación en salas hechas a mano (2026-12-03) ---
 
 func _chase(enemy: Enemy, frames: int) -> void:

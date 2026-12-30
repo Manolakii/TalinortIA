@@ -265,6 +265,56 @@ func test_coming_back_to_a_wrecked_room() -> void:
 	assert_gt(wrecked.size(), 2, "Hubo de varias clases para romper")
 
 
+## El árbol que se cae (reportado por el grupo, 2026-12-30: tapaba al jugador). La copa se transparenta
+## parada y también mientras cae, y el tronco caído tiene su dibujo.
+func test_falling_tree_never_hides_anyone() -> void:
+	await _start(COMIC_START.SEED)
+	var look: ComicRoomLook = _run.comic_look
+	var event := RoomEventFeature.new()
+	event.kind = &"tree"
+	event.height = 12.0
+	event.position = Vector3(12, 0, 0)
+	event.fall_dir = Vector3.LEFT
+	_run._room_root.add_child(event)
+	_run._enter_comic_look()
+	look.set_on(true)
+	var tree: Node3D = event.standing_piece()
+	var crowns: Array = look.scenery.parts.filter(func(p: OccluderPart) -> bool: return p._host == tree)
+	assert_eq(crowns.size(), 1, "La copa es una pieza que se transparenta")
+	var crown: OccluderPart = crowns[0]
+	for mesh: Node in tree.get_children():
+		if mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh is PrimitiveMesh:
+			assert_false((mesh as MeshInstance3D).visible, "El dibujo viejo no se ve")
+	var up_there: Vector3 = tree.global_transform * Vector3(0, 9.5, 0)
+	var camera := up_there + Vector3(0, 10, 8)
+	var behind := PackedVector3Array([up_there + (up_there - camera) * 0.8])
+	assert_true(crown.covers(camera, behind), "Tapa al que está atrás")
+	# Acostado: tapa en otro lado.
+	tree.basis = Basis(Vector3.UP.cross(Vector3.LEFT), deg_to_rad(80.0))
+	assert_false(crown.covers(camera, behind), "Ya no está ahí")
+	var down_there: Vector3 = tree.global_transform * Vector3(0, 9.5, 0)
+	camera = down_there + Vector3(0, 10, 8)
+	assert_true(crown.covers(camera, PackedVector3Array([down_there + Vector3(0, -2.5, -2)])), "La sigue al caer")
+	var before: int = look.scenery.parts.size()
+	event._land()
+	await wait_physics_frames(3)
+	assert_true(crown.is_gone(), "El árbol parado ya no existe")
+	assert_false(crown.covers(camera, behind))
+	assert_gt(look.scenery.parts.size(), before, "El tronco caído también se transparenta")
+	var trunk: RoomWall = null
+	for wall: Node in _run._room_root.find_children("*", "RoomWall", true, false):
+		if (wall as RoomWall).style == &"log":
+			trunk = wall
+	assert_not_null(trunk, "Queda un tronco, no una carreta")
+	var drawn: MeshInstance3D = trunk.find_children("*", "MeshInstance3D", true, false)[0]
+	assert_false(drawn.visible)
+	look.set_on(false)
+	assert_true(drawn.visible, "Con F5 se ve el del juego")
+	_run._enter_comic_look()
+	look.set_on(true)
+	assert_true(look.shown, "Se puede volver a entrar con el árbol caído")
+
+
 ## Las piedras tienen que quedar igual de altas y no más anchas que las del juego.
 func test_rock_keeps_its_size() -> void:
 	var size := Vector3(1.6, 3.4, 1.6)

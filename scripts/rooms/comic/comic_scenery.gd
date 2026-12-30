@@ -47,6 +47,10 @@ var _zones: Array[RoomZone] = []
 var _webs: Array[RoomWeb] = []
 var _watchers: Array[RoomProp] = []
 var _stalls: Array[RoomStall] = []
+## Modelos altos que conservan su dibujo (las carpas), pero también se transparentan.
+var _tall_models: Array[Node3D] = []
+## Árboles que se caen en medio de la pelea.
+var _falling_trees: Array[RoomEventFeature] = []
 ## Cosas armadas con el material de roca del juego: columnas, muros del laberinto.
 var _stone_things: Array[Node3D] = []
 ## Lo del grupo CARVED_GROUP.
@@ -67,6 +71,8 @@ var _guests: Array[Node3D] = []
 ## Dónde no crece nada: círculos (x, z, radio) y rectángulos.
 var _circles: Array[Vector3] = []
 var _boxes: Array[Rect2] = []
+## La sala: lo que aparezca acá adentro más tarde también es de este escenario.
+var _pieces: Array[Node] = []
 ## Matas y flores: con menos calidad se dibujan menos.
 var _grass: Array[MultiMesh] = []
 
@@ -82,6 +88,7 @@ func build(new_style: ComicStyle, ground: GroundWithGrass, walls: Array[StaticBo
 	_walls = walls
 	_inside = inside
 	_area = area
+	_pieces = pieces
 	for piece: Node in pieces:
 		_collect(piece)
 	_build_ground()
@@ -103,6 +110,10 @@ func build(new_style: ComicStyle, ground: GroundWithGrass, walls: Array[StaticBo
 		_build_watcher(prop)
 	for stall: RoomStall in _stalls:
 		_build_guest(stall._visual, _meshes_of(stall._visual), true)
+	for model: Node3D in _tall_models:
+		_build_tall_model(model)
+	for event: RoomEventFeature in _falling_trees:
+		_build_falling_tree(event)
 	for thing: Node3D in _stone_things:
 		_build_stone_thing(thing)
 	for thing: Node3D in _carved:
@@ -114,6 +125,29 @@ func build(new_style: ComicStyle, ground: GroundWithGrass, walls: Array[StaticBo
 		_owned[mesh.get_instance_id()] = true
 	_apply_quality(GameSettings.current_preset)
 	Events.quality_changed.connect(_apply_quality)
+	get_tree().node_added.connect(_on_node_added)
+
+
+## Paredes que aparecen con la pelea empezada: el árbol caído y los escombros de la torre.
+func _on_node_added(node: Node) -> void:
+	if node is RoomWall and _pieces.any(func(piece: Variant) -> bool:
+			return is_instance_valid(piece) and (piece as Node).is_ancestor_of(node)):
+		_build_late_wall.call_deferred(node.get_instance_id())
+
+
+## Al final del cuadro, cuando la pared ya está en su lugar.
+func _build_late_wall(id: int) -> void:
+	var wall := instance_from_id(id) as RoomWall
+	if wall == null or not wall.is_inside_tree() or is_queued_for_deletion():
+		return
+	var game_meshes: int = _game_meshes.size()
+	_small_rocks.clear()
+	_stumps.clear()
+	_build_room_wall(wall)
+	_build_small_things()
+	for mesh: Node3D in _game_meshes.slice(game_meshes):
+		_owned[mesh.get_instance_id()] = true
+		mesh.visible = not visible
 
 
 ## Muestra este escenario o el del juego.
@@ -149,7 +183,7 @@ func see_through_samples() -> Dictionary[Material, Mesh]:
 	for part: OccluderPart in parts:
 		for i: int in part.geometries.size():
 			var instance := part.geometries[i] as MeshInstance3D
-			if instance != null and not result.has(part._see_through[i]):
+			if instance != null and part._see_through[i] != null and not result.has(part._see_through[i]):
 				result[part._see_through[i]] = instance.mesh
 	return result
 
@@ -189,6 +223,10 @@ func _collect(root: Node) -> void:
 			_zones.append(node)
 		elif node is RoomWeb:
 			_webs.append(node)
+		elif node is RoomEventFeature:
+			if node.kind == &"tree" and (node as RoomEventFeature).standing_piece() != null:
+				_falling_trees.append(node)
+				_block_circle(node.global_position, 1.0)
 		elif node is RoomProp and (node as RoomProp).is_watcher():
 			_watchers.append(node)
 			_block_circle(node.global_position, 1.3 if node.kind == &"giant_eye" else 0.7)
@@ -197,6 +235,8 @@ func _collect(root: Node) -> void:
 		elif node is RoomStall:
 			_stalls.append(node)
 			_block_box(node.global_transform * AABB(Vector3(-node.size.x, 0, -node.size.z) * 0.5, node.size))
+		elif node.scene_file_path.get_file().begins_with("tent"):
+			_tall_models.append(node)
 		elif node.scene_file_path.begins_with(RoomDecor.NATURE.get_base_dir()):
 			_collect_nature(node as Node3D)
 		elif node is MeshInstance3D and _is_stone(node) and not node.get_parent() is RockProp \
@@ -405,7 +445,10 @@ func _build_tree(tree: RoomWall, rng: RandomNumberGenerator) -> void:
 
 func _build_big_tree(at: Transform3D, size: Vector3, rng: RandomNumberGenerator, host: Node3D = null) -> void:
 	_add_mesh(ComicMeshes.trunk(size, rng), _material("wood"), at, host)
-	var masses: Array[Vector4] = ComicMeshes.crown_masses(size, rng)
+	_build_crown(ComicMeshes.crown_masses(size, rng), at, rng, host)
+
+
+func _build_crown(masses: Array[Vector4], at: Transform3D, rng: RandomNumberGenerator, host: Node3D = null) -> void:
 	var crown: OccluderPart = _add_crown(ComicMeshes.crown(masses, LEAVES_PER_METER, rng), at, host)
 	for mass: Vector4 in masses:
 		# Un poco más que la bola: las hojas asoman.
@@ -454,7 +497,9 @@ func _build_room_wall(wall: RoomWall) -> void:
 		if wall.style == &"ruin":
 			_drop_rubble(at, size, rng)
 		return
-	var meshes: Array[MeshInstance3D] = _meshes_of(wall)
+	var meshes: Array[MeshInstance3D] = _meshes_of(wall).filter(func(m: MeshInstance3D) -> bool: return not m.has_meta(&"leaves"))
+	if not wall.leaves.is_empty():
+		_build_crown(wall.leaves, wall.global_transform, _rng(hash(wall.global_position) + 3))
 	_place_sections(_carve(meshes, wall.global_transform, size.x >= size.z, _rng(hash(wall.global_position))),
 			"piece", wall.global_transform, not wall.style in THIN_WALLS)
 
@@ -576,6 +621,23 @@ func _build_stone_thing(thing: Node3D) -> void:
 		part.add_box(box)
 		parts.append(part)
 		_block_box(box)
+
+
+## Solo le suma la transparencia: el color se lo cambia ComicActors.
+func _build_tall_model(model: Node3D) -> void:
+	var part := OccluderPart.new()
+	for mesh: MeshInstance3D in _meshes_of(model):
+		part.add_geometry(mesh)
+		part.add_box(mesh.global_transform * mesh.mesh.get_aabb())
+	part.follow(model)
+	parts.append(part)
+
+
+## El árbol que se cae: cuelga del nodo que el juego inclina, y su transparencia lo sigue.
+func _build_falling_tree(event: RoomEventFeature) -> void:
+	var tree: Node3D = event.standing_piece()
+	_hide_meshes(tree)
+	_build_big_tree(tree.global_transform, Vector3(2.0, event.height * 0.72, 2.0), _rng(hash(event.global_position)), tree)
 
 
 ## Árboles con ojo: el árbol es cómic y el ojo, que el juego enciende, sigue siendo el suyo.
@@ -865,6 +927,8 @@ func _add_covering(part: OccluderPart, mesh: Mesh, material_name: String, at: Tr
 		host: Node3D = null) -> void:
 	var instance: MeshInstance3D = _add_mesh(mesh, _material(material_name), at, host)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if host != null:
+		part.follow(host)
 	part.add_geometry(instance, _see_through_material(_material(material_name), material_name == "leaves"))
 
 

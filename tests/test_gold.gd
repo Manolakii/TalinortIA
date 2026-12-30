@@ -152,6 +152,20 @@ func test_chest_opens_with_interact() -> void:
 	assert_between(_coin_total(), 35, 55)
 
 
+func test_chest_has_an_aura_only_while_it_can_be_opened() -> void:
+	var chest := Chest.new()
+	chest.locked = true
+	chest.position = Vector3(0, 0, -9)
+	add_child(chest)
+	chest._physics_process(DT)
+	assert_false(chest._aura.is_on, "Con llave, sin aura")
+	chest.locked = false
+	chest._physics_process(DT)
+	assert_true(chest._aura.is_on)
+	chest.open(_player)
+	assert_false(chest._aura.is_on, "Abierto, se apaga")
+
+
 func test_elite_always_drops_gold() -> void:
 	var enemy := enemy_at(Vector3(0, 0, -3), 10.0)
 	enemy.is_elite = true

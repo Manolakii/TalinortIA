@@ -7,8 +7,15 @@ extends Combatant
 signal arrived
 signal destroyed
 
-const WOOD := Color(0.45, 0.3, 0.17)
-const PEOPLE := Color(0.62, 0.52, 0.4)
+## Modelo propio (tools/modelos/carreta.py).
+const BODY: PackedScene = preload("res://assets/models/props/carreta.glb")
+const WHEEL: PackedScene = preload("res://assets/models/props/carreta_rueda.glb")
+const WHEEL_RADIUS := 0.48
+## Apaga la madera: con los colores vivos del cómic tiraba al naranja de los avisos.
+const WOOD_TINT := Color(0.72, 0.74, 0.82)
+## Dónde va cada rueda, en el modelo.
+const WHEEL_SPOTS: Array[Vector3] = [Vector3(-0.98, 0.48, 0.8), Vector3(0.98, 0.48, 0.8),
+		Vector3(-0.98, 0.48, -0.8), Vector3(0.98, 0.48, -0.8)]
 
 var path_from: Vector3
 var path_to: Vector3
@@ -29,7 +36,16 @@ var _done: bool = false
 var _speech: Label3D
 var _bar_fill: MeshInstance3D
 var _visual: Node3D
+## Para el estilo cómico (ComicActors), como en los personajes.
+var visual: Node3D:
+	get:
+		return _visual
 var _wheels: Array[Node3D] = []
+## Lo que se mece al andar (la caja y los pasajeros; las ruedas no).
+var _body: Node3D
+var _passengers: Array[EscortPassenger] = []
+var _rolled: float = 0.0
+var _next_talker: int = 0
 
 
 func setup(from: Vector3, to: Vector3, max_health: float, move_speed: float,
@@ -45,6 +61,7 @@ func setup(from: Vector3, to: Vector3, max_health: float, move_speed: float,
 	_build()
 	setup_combatant(DamageInfo.Team.PLAYERS, max_health, 1.3, 1.8, _visual)
 	add_to_group(&"enemy_targets")
+	add_to_group(&"escort_carts")
 	health.died.connect(func(_info: DamageInfo) -> void: _break())
 
 
@@ -84,11 +101,12 @@ func _physics_process(delta: float) -> void:
 		var moved: Vector3 = global_position - before
 		if moved.length_squared() > 0.000001:
 			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-moved.x, -moved.z), minf(delta * 4.0, 1.0))
-		for wheel: Node3D in _wheels:
-			wheel.rotation.x -= delta * speed * 3.0
+		_roll(moved.length())
 		if _progress >= 1.0:
 			_done = true
 			_say(Dialogue.line("carreta_llega"), 3.0)
+			for passenger: EscortPassenger in _passengers:
+				passenger.celebrate()
 			arrived.emit()
 			return
 	else:
@@ -99,6 +117,16 @@ func _physics_process(delta: float) -> void:
 	if _talk_timer <= 0.0:
 		_talk_timer = randf_range(5.0, 8.0)
 		_say(Dialogue.line("carreta"), 2.6)
+
+
+## Las ruedas giran lo que avanzó y la caja se mece un poco, como en un camino de tierra.
+func _roll(distance: float) -> void:
+	_rolled += distance
+	for wheel: Node3D in _wheels:
+		wheel.rotation.x = fmod(_rolled / WHEEL_RADIUS, TAU)
+	_body.rotation.z = sin(_rolled * 2.6) * 0.022
+	_body.rotation.x = sin(_rolled * 1.7 + 1.0) * 0.014
+	_body.position.y = absf(sin(_rolled * 3.1)) * 0.025
 
 
 func progress() -> float:
@@ -137,12 +165,18 @@ func _break() -> void:
 	var tween: Tween = create_tween()
 	tween.tween_property(_visual, "rotation:z", 0.5, 0.3)
 	tween.tween_property(_visual, "position:y", -0.4, 0.4)
+	for i: int in _passengers.size():
+		_passengers[i].run_away(self, 1.0 if i % 2 == 0 else -1.0, i * 0.15)
 	destroyed.emit()
 
 
 func _say(text: String, seconds: float) -> void:
 	if text == "":
 		return
+	# Habla uno distinto cada vez: pega un saltito en el asiento.
+	if not _passengers.is_empty() and not health.is_dead:
+		_passengers[_next_talker].talk()
+		_next_talker = (_next_talker + 1) % _passengers.size()
 	_speech.text = text
 	_speech.modulate.a = 1.0
 	var fade: Tween = _speech.create_tween()
@@ -155,7 +189,7 @@ func _update_bar() -> void:
 	_bar_fill.position.x = -0.9 * (1.0 - health.ratio())
 
 
-# --- Placeholder: carreta de madera con tres Talinorteanos arriba ---
+# --- Carreta de madera con tres Talinorteanos arriba ---
 
 func _build() -> void:
 	collision_layer = 512
@@ -168,32 +202,27 @@ func _build() -> void:
 	add_child(shape)
 	_visual = Node3D.new()
 	add_child(_visual)
-	var bed := _box(Vector3(1.8, 0.4, 2.6), Vector3(0, 0.7, 0), Fx.flat_material(WOOD))
-	_visual.add_child(bed)
-	for side: float in [-1.0, 1.0]:
-		var rail := _box(Vector3(0.1, 0.4, 2.6), Vector3(0.85 * side, 1.05, 0), Fx.flat_material(WOOD.darkened(0.2)))
-		_visual.add_child(rail)
-		for front: float in [-0.8, 0.8]:
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.42
-			cylinder.bottom_radius = 0.42
-			cylinder.height = 0.14
-			wheel.mesh = cylinder
-			wheel.rotation.z = PI * 0.5
-			wheel.position = Vector3(0.98 * side, 0.42, front)
-			wheel.material_override = Fx.flat_material(WOOD.darkened(0.35))
-			_visual.add_child(wheel)
-			_wheels.append(wheel)
-	for i: int in 3:
-		var person := MeshInstance3D.new()
-		var capsule := CapsuleMesh.new()
-		capsule.radius = 0.28
-		capsule.height = 1.0
-		person.mesh = capsule
-		person.position = Vector3(-0.5 + i * 0.5, 1.4, -0.5 + (i % 2) * 0.7)
-		person.material_override = Fx.flat_material(PEOPLE)
-		_visual.add_child(person)
+	# Los modelos de glTF miran a +Z y la carreta avanza hacia -Z.
+	var model := Node3D.new()
+	model.rotation.y = PI
+	_visual.add_child(model)
+	_body = Node3D.new()
+	model.add_child(_body)
+	_body.add_child(BODY.instantiate())
+	for spot: Vector3 in WHEEL_SPOTS:
+		var wheel := Node3D.new()
+		wheel.position = spot
+		model.add_child(wheel)
+		wheel.add_child(WHEEL.instantiate())
+		_wheels.append(wheel)
+	var paint: Array[StandardMaterial3D] = EnemyModel.paint(model, WOOD_TINT)
+	for seat: int in EscortPassenger.SEATS.size():
+		var passenger := EscortPassenger.new()
+		_body.add_child(passenger)
+		paint.append_array(passenger.sit(seat))
+		_passengers.append(passenger)
+	for material: StandardMaterial3D in paint:
+		register_flash_material(material)
 	_speech = Label3D.new()
 	_speech.font_size = 48
 	_speech.pixel_size = 0.009
@@ -202,11 +231,11 @@ func _build() -> void:
 	_speech.no_depth_test = true
 	_speech.width = 700.0
 	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_speech.position.y = 3.2
+	_speech.position.y = 4.2
 	add_child(_speech)
-	var bar_bg := _box(Vector3(1.8, 0.14, 0.05), Vector3(0, 2.5, 0), Fx.flat_material(Color(0.1, 0.1, 0.1)))
+	var bar_bg := _box(Vector3(1.8, 0.14, 0.05), Vector3(0, 3.5, 0), Fx.flat_material(Color(0.1, 0.1, 0.1)))
 	add_child(bar_bg)
-	_bar_fill = _box(Vector3(1.8, 0.12, 0.06), Vector3(0, 2.5, 0.01), Fx.flat_material(Color(0.95, 0.95, 0.9), 0.6))
+	_bar_fill = _box(Vector3(1.8, 0.12, 0.06), Vector3(0, 3.5, 0.01), Fx.flat_material(Color(0.95, 0.95, 0.9), 0.6))
 	add_child(_bar_fill)
 
 

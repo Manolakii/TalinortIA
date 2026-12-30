@@ -68,7 +68,7 @@ func apply_damage(info: DamageInfo) -> float:
 			shield = 0.0
 			shield_broken.emit()
 	var before: float = current
-	current = maxf(current - final_amount, 0.0)
+	current = maxf(current - final_amount, minf(info.min_health_left, before))
 	# Menos de medio punto se ve "0" en la barra (redondea): cuenta como muerto. Antes quedabas
 	# con 0,3 de vida, la barra decía 0 y recién caías con el golpe siguiente (bug, 2026-11-26).
 	if current < 0.5:

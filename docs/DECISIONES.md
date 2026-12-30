@@ -746,3 +746,13 @@ Capturas en `docs/capturas/2026-12-30_fase2/`. Es solo aspecto: no cambian balan
 
 - **Se colgaba al volver de un desafío** si antes habían roto la roca del pasaje al Tesoro: el estilo cómic quería redibujar una roca que ya no estaba. Hay un test que pierde un desafío así, y otro que rompe todo lo que se rompe en las salas hechas a mano y vuelve a entrar.
 - **Gronks de la estampida:** dejaban avisos de error (sin efecto en el juego) al borrarse.
+
+### Pedidos después de jugar (2026-12-30)
+
+Capturas en `docs/capturas/2026-12-30_pedidos/`.
+
+- **Árbol que se cae** (reportado: tapaba al jugador): le faltaba la versión cómica, así que quedaba con el dibujo viejo y no se transparentaba. Ahora la copa se transparenta parada y mientras cae. Al caer deja un tronco con raíces y ramas; antes quedaba una carreta volcada estirada. Mismo choque y mismo daño.
+- **También se transparentan** la cabaña de Pipo y las carpas, que tenían el mismo problema.
+- **Aura dorada en los cofres** que se pueden abrir: halo en el piso, velo de luz y chispitas. Se apaga al abrirlos o si están con llave. Es igual en el cofre que muerde, para no delatarlo. Números en `data/visual/chest_aura.tres`.
+- **Carreta de "Escoltá la carreta":** modelo propio (`tools/modelos/carreta.py`) con ruedas que giran y tres Talinorteanos sentados. Usan el mismo modelo que los cegados, con sus colores y sin armas. Asumido: saltan en el asiento cuando hablan, festejan al llegar y salen corriendo si rompen la carreta. Vida, velocidad y choque no cambian.
+- **Caída al vacío** (pedido del grupo, cambia el balance): saca 15% de la vida como antes, pero como mucho te deja en 1. Si ya estabas en 1, caés. Se mira el número que muestra la barra, que redondea: con 1,4 la barra dice 1, así que cuenta como 1. A los enemigos los sigue matando.

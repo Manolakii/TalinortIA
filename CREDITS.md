@@ -13,6 +13,6 @@ Assets y herramientas de terceros usados en TalinortIA. Cada uno con su licencia
 | Bocetos e imágenes de interfaz generados con Higgsfield (`docs/referencias/ui/`) | El grupo (generados con Higgsfield) | Propios | Bocetos de estilo de la interfaz (2026-11-29). Las piezas que se integren al juego se anotan acá |
 | Cinzel (`assets/fonts/Cinzel.ttf`) | Natanael Gama | SIL Open Font License 1.1 (`assets/fonts/OFL_Cinzel.txt`) | Títulos de la interfaz |
 | Signika (`assets/fonts/Signika.ttf`) | Anna Giedryś | SIL Open Font License 1.1 (`assets/fonts/OFL_Signika.txt`) | Textos y números de la interfaz |
-| Gronk, Gronk Gigante, cofre y mímico (`assets/models/characters/gronk/`, `assets/models/props/`) | Hechos por nosotros en Blender (`tools/modelos/gronk.py` y `cofre.py`) | Propios | Enemigos, boss y cofres del Stage 1 |
+| Gronk, Gronk Gigante, cofre, mímico y carreta (`assets/models/characters/gronk/`, `assets/models/props/`) | Hechos por nosotros en Blender (`tools/modelos/gronk.py`, `cofre.py` y `carreta.py`) | Propios | Enemigos, boss, cofres y carreta del Stage 1 |
 | Piezas de la interfaz (`assets/ui/skin/`) | Hechas por nosotros en Blender (`tools/ui/ui_piezas.py`) | Propias | Marcos de bronce, aro del retrato, gema, barras, cartel de pergamino y placas |
 | Ilustración del menú de inicio (`assets/ui/menu/fondo_menu.jpg`) | El grupo (generada con Higgsfield) | Propia | Fondo del menú de inicio |

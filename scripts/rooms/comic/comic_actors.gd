@@ -72,7 +72,7 @@ func _exit_tree() -> void:
 
 func _actors() -> Array[Combatant]:
 	var result: Array[Combatant] = []
-	for group: StringName in [&"players", &"enemies"]:
+	for group: StringName in [&"players", &"enemies", &"escort_carts"]:
 		for node: Node in get_tree().get_nodes_in_group(group):
 			if node is Combatant and not node.is_queued_for_deletion():
 				result.append(node)

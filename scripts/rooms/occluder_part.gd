@@ -27,6 +27,10 @@ var _ellipsoids: Array[Transform3D] = []  # del mundo a una esfera de radio 1
 var _boxes: Array[AABB] = []
 ## Caja que encierra todo, para descartar rápido lo que está fuera de pantalla.
 var _bounds := AABB()
+## Si cuelga de algo que se mueve (el árbol que se cae), los volúmenes van con eso.
+var _host: Node3D
+var _has_host: bool = false
+var _host_start: Transform3D
 
 
 ## `see_through` es el material mientras está transparente (null = el mismo de siempre).
@@ -34,6 +38,24 @@ func add_geometry(geometry: GeometryInstance3D, see_through: Material = null) ->
 	geometries.append(geometry)
 	_solid.append(geometry.material_override)
 	_see_through.append(see_through if see_through != null else geometry.material_override)
+
+
+func follow(host: Node3D) -> void:
+	_host = host
+	_has_host = true
+	_host_start = host.global_transform
+
+
+## Cuánto se movió `_host` desde que se armó la pieza.
+func _host_move() -> Transform3D:
+	if not _has_host or _host.global_transform == _host_start:
+		return Transform3D.IDENTITY
+	return _host.global_transform * _host_start.affine_inverse()
+
+
+## Lo que colgaba de algo que ya se borró no tapa nada.
+func is_gone() -> bool:
+	return _has_host and not is_instance_valid(_host)
 
 
 func add_ellipsoid(at: Transform3D, half_size: Vector3) -> void:
@@ -53,7 +75,9 @@ func _grow_bounds(box: AABB) -> void:
 ## ¿Se ve algo de esta pieza? `frustum`: los planos de la cámara (Camera3D.get_frustum), que miran
 ## hacia afuera.
 func is_on_screen(frustum: Array[Plane]) -> bool:
-	var center: Vector3 = _bounds.get_center()
+	if is_gone():
+		return false
+	var center: Vector3 = _host_move() * _bounds.get_center()
 	var radius: float = _bounds.size.length() * 0.5
 	for plane: Plane in frustum:
 		if plane.distance_to(center) > radius:
@@ -63,7 +87,15 @@ func is_on_screen(frustum: Array[Plane]) -> bool:
 
 ## ¿Queda alguno de los puntos detrás de esta pieza, visto desde la cámara?
 func covers(camera: Vector3, points: PackedVector3Array) -> bool:
+	if is_gone():
+		return false
 	var margin: float = EXIT_MARGIN if _hold > 0.0 else 1.0
+	var move: Transform3D = _host_move()
+	if move != Transform3D.IDENTITY:
+		# En vez de mover los volúmenes, se lleva la mirada a donde estaban.
+		var back: Transform3D = move.affine_inverse()
+		camera = back * camera
+		points = back * points
 	for to_unit: Transform3D in _ellipsoids:
 		var from: Vector3 = to_unit * camera
 		for point: Vector3 in points:

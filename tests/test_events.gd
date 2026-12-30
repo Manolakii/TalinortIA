@@ -61,6 +61,28 @@ func test_cart_path_is_long_and_winding() -> void:
 	assert_gt(absf(mid.x), 1.0, "A mitad de camino no está en el centro: dobla")
 
 
+func test_cart_carries_three_talinorteanos() -> void:
+	var event := EscortEvent.new()
+	_holder.add_child(event)
+	event.setup(_config, _template, _rng())
+	event.set_physics_process(false)
+	var cart: EscortCart = event.cart
+	assert_eq(cart.find_children("*", "EscortPassenger", true, false).size(), 3)
+	assert_eq(cart._wheels.size(), 4)
+	var turned: float = cart._wheels[0].rotation.x
+	_player.global_position = cart.global_position + Vector3(2, 0, 0)
+	for i: int in 30:
+		cart._physics_process(DT)
+	assert_ne(cart._wheels[0].rotation.x, turned, "Las ruedas giran al andar")
+	var hit := DamageInfo.new()
+	hit.amount = cart.health.max_health + 1.0
+	hit.attacker_team = DamageInfo.Team.ENEMIES
+	cart.receive_hit(hit)
+	assert_true(cart.health.is_dead)
+	for passenger: Node in cart.find_children("*", "EscortPassenger", true, false):
+		assert_eq(passenger.get_parent(), cart, "Se bajan y se van corriendo")
+
+
 func test_enemies_like_the_cart() -> void:
 	var event := EscortEvent.new()
 	_holder.add_child(event)

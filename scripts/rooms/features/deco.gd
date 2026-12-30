@@ -263,6 +263,47 @@ static func tree(parent: Node3D, size: Vector3, rng: RandomNumberGenerator, leav
 		blob(parent, size.x * rng.randf_range(0.55, 0.8), 0.8, at, mats[i % 2])
 
 
+## Árbol caído a lo largo de x: raíces al aire, tronco en tramos y la copa aplastada en la otra punta.
+## Todo adentro de `size`. Devuelve las bolas de hojas (centro y radio).
+static func fallen_tree(parent: Node3D, size: Vector3, rng: RandomNumberGenerator) -> Array[Vector4]:
+	var bark := material(Color(0.36, 0.25, 0.16), 0.95, 0.25, 1.8)
+	var cut := material(Color(0.62, 0.47, 0.3), 0.9, 0.1)
+	var r: float = size.y * 0.5
+	var start: float = -size.x * 0.5 + 0.5
+	var end: float = size.x * 0.5 - 0.6
+	var before := Vector3(start, r * 0.85, 0)
+	var steps: int = maxi(roundi((end - start) / 1.6), 2)
+	for i: int in steps:
+		var t: float = float(i + 1) / steps
+		var next := Vector3(lerpf(start, end, t), r * lerpf(0.85, 0.6, t), rng.randf_range(-0.12, 0.12))
+		segment(parent, before, next, r * lerpf(1.0, 0.55, t - 1.0 / steps), r * lerpf(1.0, 0.55, t), bark)
+		before = next
+	# El cepellón: raíces que quedaron mirando para afuera.
+	for i: int in 7:
+		var angle: float = TAU * i / 7.0 + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(-0.35, sin(angle), cos(angle))
+		var root := Vector3(start + 0.15, r * 0.85, 0)
+		var tip: Vector3 = root + out * r * rng.randf_range(1.2, 1.6)
+		segment(parent, root + out * r * 0.3, Vector3(tip.x, maxf(tip.y, 0.04), tip.z), r * 0.34, r * 0.08, bark)
+	# Ramas quebradas a lo largo.
+	for i: int in 3:
+		var at := Vector3(lerpf(start, end, 0.3 + i * 0.18), r * 1.2, 0)
+		var side: float = 1.0 if i % 2 == 0 else -1.0
+		var tip: Vector3 = at + Vector3(0.45, 0.35, side * 0.5)
+		segment(parent, at, tip, r * 0.22, r * 0.14, bark)
+		blob(parent, r * 0.13, 0.8, tip, cut)
+	var masses: Array[Vector4] = []
+	var greens: Array[Material] = [material(Color(0.24, 0.42, 0.18), 1.0, 0.25, 1.4),
+			material(Color(0.28, 0.46, 0.2), 1.0, 0.25, 1.4)]
+	for i: int in 6:
+		var ball: float = rng.randf_range(0.55, 0.8)
+		var at := Vector3(end - 2.1 + i * 0.45, ball * rng.randf_range(0.6, 0.95),
+				(size.z * 0.5 - ball * 0.6) * (1.0 if i % 2 == 0 else -1.0))
+		masses.append(Vector4(at.x, at.y, at.z, ball))
+		blob(parent, ball, 0.85, at, greens[i % 2]).set_meta(&"leaves", true)
+	return masses
+
+
 ## Carreta rota: la caja de tablas ladeada (le falta una rueda), la otra rueda grande de frente,
 ## la vara en el piso y una rueda suelta tirada.
 static func cart(parent: Node3D, size: Vector3, rng: RandomNumberGenerator) -> void:

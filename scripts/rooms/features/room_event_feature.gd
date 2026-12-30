@@ -110,6 +110,11 @@ func _build_tower() -> void:
 	_tower.basis = Basis(axis, deg_to_rad(8.0))
 
 
+## Lo que está por caerse, o null si ya cayó.
+func standing_piece() -> Node3D:
+	return _tower if not _fallen and is_instance_valid(_tower) else null
+
+
 ## Árbol: tronco con raíces y una copa de varias bochas verdes.
 func _build_tree_look() -> void:
 	var bark := Fx.flat_material(Color(0.36, 0.25, 0.16))
@@ -177,7 +182,7 @@ func _land() -> void:
 	# Escombros (o el tronco tirado): una pared baja a lo largo de donde cayó.
 	_tower.queue_free()
 	var rubble := RoomWall.new()
-	rubble.style = &"wood" if kind == &"tree" else &"ruin"
+	rubble.style = &"log" if kind == &"tree" else &"ruin"
 	var length: float = height
 	rubble.size = Vector3(length, 1.2, 2.0)
 	get_parent().add_child(rubble)

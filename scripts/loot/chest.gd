@@ -25,6 +25,7 @@ var is_open: bool = false
 var _lid: Node3D
 var _prompt: Label3D
 var _glow: OmniLight3D
+var _aura: ChestAura
 
 
 func _ready() -> void:
@@ -49,6 +50,9 @@ func _ready() -> void:
 	_glow.omni_range = 3.0
 	_glow.position.y = 0.9
 	add_child(_glow)
+	_aura = ChestAura.new()
+	add_child(_aura)
+	_aura.set_on(not locked)
 	_prompt = Label3D.new()
 	_prompt.text = "Abrir (E / X)"
 	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -76,6 +80,7 @@ func _shine_gold() -> void:
 func _physics_process(_delta: float) -> void:
 	if is_open:
 		return
+	_aura.set_on(not locked)
 	var near: PlayerCharacter = _nearest_player()
 	_prompt.visible = near != null and not locked
 	if near != null and not locked and near.slot.input.just_pressed(PlayerInput.Action.INTERACT):
@@ -87,6 +92,7 @@ func open(by: PlayerCharacter = null) -> void:
 		return
 	is_open = true
 	_prompt.visible = false
+	_aura.set_on(false)
 	var tween: Tween = create_tween()
 	tween.tween_property(_lid, "rotation:x", -1.9, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(_glow, "light_energy", 2.5, 0.15)

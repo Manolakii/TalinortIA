@@ -8,12 +8,16 @@ extends StaticBody3D
 ##   low: murito bajo (balcones: los de arriba no se alcanzan de cerca).
 ##   tree: árbol grueso del Bosque Tuerto (choca).
 ##   wood: bloque de madera (la carreta volcada).
+##   log: árbol caído, con las raíces a la izquierda y la copa a la derecha.
 ##   bones: esqueleto de Gronk gigante (Cementerio de Gronks).
 ##   fence: cerco de corral roto (Corral roto).
 
 @export var style: StringName = &"ruin"
 ## Ancho (x), alto (y) y fondo (z).
 @export var size: Vector3 = Vector3(6, 2, 1)
+
+## Copa del árbol caído: bolas de hojas (centro y radio).
+var leaves: Array[Vector4] = []
 
 
 func _ready() -> void:
@@ -36,6 +40,8 @@ func _ready() -> void:
 			Deco.roots(self, size, rng)
 		&"wood":
 			Deco.cart(self, size, rng)
+		&"log":
+			leaves = Deco.fallen_tree(self, size, rng)
 		&"tree":
 			Deco.tree(self, size, rng, Color(0.15, 0.27, 0.1))
 		&"house":

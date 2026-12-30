@@ -241,8 +241,15 @@ func _fall_player(player: PlayerCharacter) -> void:
 		info.amount = player.health.max_health * FALL_DAMAGE_RATIO
 		info.attacker_team = DamageInfo.Team.ENEMIES
 		info.source = &"vacio"
+		info.min_health_left = _fall_health_floor(player.health)
 		player.health.apply_damage(info)
 		Events.floating_text_requested.emit(back + Vector3.UP * 2.6, "¡Volví!", Color(0.85, 0.85, 0.9)))
+
+
+## La caída no mata: como mucho te deja con 1 de vida. Salvo que ya estés en 1 (pedido del grupo,
+## 2026-12-30). Se mira lo que dice la barra, que redondea.
+func _fall_health_floor(health: HealthComponent) -> float:
+	return 1.0 if roundi(health.current) > 1 else 0.0
 
 
 ## El borde más cercano, del lado de afuera del agujero.
