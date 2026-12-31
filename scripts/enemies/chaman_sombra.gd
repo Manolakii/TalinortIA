@@ -1,22 +1,26 @@
 class_name ChamanSombra
 extends Enemy
 ## Chamán de la Sombra (GDD, Stage 1): mantiene ciegos a los Talinorteanos y los acelera
-## un 20%. Tiene una zona de sombra que lastima (4 por segundo). Se mantiene lejos.
+## un 20%. Se mantiene lejos.
 ## Desde el 2026-12-31 (pedido del grupo: "no hace nada más que tener un aurita y escapar"):
 ##   - Tira frascos de fuego de sombra, que dejan el piso prendido unos segundos (ShadowFlask).
+##   - Si alguien se le acerca, explota la sombra a su alrededor: corta, con aviso, y después hay que aprovechar
+##     hasta la próxima. Reemplaza a la zona del piso que lastimaba siempre y no dejaba pegarle.
 ##   - Reza y enciende a los cegados cercanos: por un rato corren y atacan mucho más. Se le puede cortar.
 ## Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen.
 
-enum Cast { NONE, FIRE, RALLY }
+enum Cast { NONE, FIRE, RALLY, BURST }
 
 const AURA_REFRESH := 0.25
+## Empieza la explosión con el jugador bien adentro, no en el borde.
+const BURST_TRIGGER := 0.85
 
-var _zone: ShadowZone
 var _aura_timer: float = 0.0
 var _casting: Cast = Cast.NONE
 var _cast_time: float = 0.0
 var _fire_timer: float = 0.0
 var _rally_timer: float = 0.0
+var _burst_timer: float = 0.0
 var _target: Node3D
 var _strafe: float = 0.3
 var _strafe_time: float = 0.0
@@ -30,13 +34,6 @@ func _ready() -> void:
 	# Con más de uno en la sala, que no hagan todo a la vez.
 	_fire_timer = randf_range(0.8, 0.6 * attack_interval_time())
 	_rally_timer = randf_range(1.5, 0.45 * data.rally_interval)
-	_zone = ShadowZone.new()
-	_zone.radius = data.zone_radius
-	_zone.dps = data.zone_dps
-	_zone.follow = self
-	_zone.source = self
-	_zone.damage_multiplier = damage_multiplier
-	get_parent().add_child.call_deferred(_zone)
 
 
 func _think(delta: float) -> void:
@@ -57,6 +54,7 @@ func _think(delta: float) -> void:
 		return
 	_fire_timer -= delta
 	_rally_timer -= delta
+	_burst_timer -= delta
 	if _casting != Cast.NONE:
 		_cast_time += delta
 		stop(delta)
@@ -67,6 +65,9 @@ func _think(delta: float) -> void:
 		elif _casting == Cast.RALLY and _cast_time >= rally_windup():
 			_casting = Cast.NONE
 			act(&"_rally")
+		elif _casting == Cast.BURST and _cast_time >= burst_windup():
+			_casting = Cast.NONE
+			act(&"_burst")
 		return
 	_strafe_time -= delta
 	if _strafe_time <= 0.0:
@@ -75,7 +76,10 @@ func _think(delta: float) -> void:
 	keep_distance(_target, data.preferred_distance, delta, _strafe)
 	if status.has(StatusEffects.BLIND):
 		return
-	if _rally_timer <= 0.0 and not _to_rally().is_empty():
+	if _burst_timer <= 0.0 and flat_distance_to(_target.global_position) <= data.burst_radius * BURST_TRIGGER:
+		_burst_timer = data.burst_interval * Scaling.current_attack_pace()
+		act(&"_start_burst")
+	elif _rally_timer <= 0.0 and not _to_rally().is_empty():
 		_rally_timer = data.rally_interval * Scaling.current_attack_pace()
 		act(&"_start_rally")
 	elif _fire_timer <= 0.0 and flat_distance_to(_target.global_position) <= data.attack_range:
@@ -84,11 +88,41 @@ func _think(delta: float) -> void:
 
 
 func _net_actions() -> Array[StringName]:
-	return [&"_start_fire", &"_throw_fire", &"_start_rally", &"_rally"]
+	return [&"_start_fire", &"_throw_fire", &"_start_rally", &"_rally", &"_start_burst", &"_burst"]
 
 
 func rally_windup() -> float:
 	return data.rally_windup * Scaling.current_windup()
+
+
+func burst_windup() -> float:
+	return data.burst_windup * Scaling.current_windup()
+
+
+# --- Explosión de sombra ---
+
+func _start_burst() -> void:
+	_casting = Cast.BURST
+	_cast_time = 0.0
+	_stop_glow()
+	telegraph.show_circle(data.burst_radius, burst_windup())
+	if model != null:
+		model.play_action("Spellcast_Raise", burst_windup())
+
+
+func _burst() -> void:
+	_casting = Cast.NONE
+	telegraph.hide_telegraph()
+	var info: DamageInfo = make_attack(data.burst_damage / data.damage)
+	info.is_melee = false
+	Combat.deliver(info, CombatQuery.in_circle(get_tree(), DamageInfo.Team.PLAYERS, global_position,
+			data.burst_radius))
+	Fx.ring_burst(get_parent(), global_position, data.burst_radius, ShadowZone.SHADOW_COLOR.lightened(0.25), 0.35)
+	var flames := ShadowFlames.make(data.burst_radius * 0.75, 16, 1.5)
+	get_parent().add_child(flames)
+	flames.global_position = Vector3(global_position.x, 0.05, global_position.z)
+	flames.create_tween().tween_callback(flames.put_out.bind(0.25)).set_delay(0.2)
+	Sound.play("shadow_fire", -2.0)
 
 
 # --- Fuego de sombra ---
@@ -162,6 +196,7 @@ func _rally() -> void:
 
 func _on_interrupted() -> void:
 	_casting = Cast.NONE
+	telegraph.hide_telegraph()
 	_stop_glow()
 
 
@@ -201,8 +236,6 @@ func _on_died(info: DamageInfo) -> void:
 		else:
 			Events.floating_text_requested.emit(blinded.global_position + Vector3.UP * 2.4, "¿Eh?",
 					Color(0.85, 0.95, 1.0))
-	if is_instance_valid(_zone):
-		_zone.queue_free()
 	_stop_glow()
 	super._on_died(info)
 

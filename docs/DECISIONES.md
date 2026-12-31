@@ -949,3 +949,5 @@ Pedido del grupo.
 - **Carteles de arriba:** los largos bajan de renglón y, en la pelea del boss, van debajo de su barra de vida. Se encimaban con la barra y con el consejo.
 - **Online:** cambió lo que se mandan las compus (`Net.PROTOCOL` 3). El `.zip` anterior no es compatible.
 - **Bots:** `tools/net_bot.gd` suma `finale`, `guest_kills` y `guest`, para probar el final online.
+- **Chamán, segunda vuelta (el grupo lo probó y estaba muy fuerte):** se sacó la zona del piso que lastimaba todo el tiempo y casi no dejaba pegarle. En su lugar, si alguien se acerca, hace una explosión corta: 10 de daño, 2,8 m, 0,9 s de aviso naranja y 5 s entre una y otra (propuesta). Aturdirlo la corta. El frasco, el rezo y la vida no cambian.
+- **Menú de pausa, segunda vuelta:** el grupo pidió sacar "Guía de tu personaje" y "Lo que juntaste". Siguen con sus teclas: F1 / LB y Tab / Back.

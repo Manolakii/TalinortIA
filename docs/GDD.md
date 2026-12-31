@@ -38,7 +38,7 @@ Desde el 2026-12-31 es una **selección en 3D**: los personajes elegidos esperan
 
 - **Invulnerabilidad de la esquiva:** 0,25 s al inicio del movimiento. Champaka es la excepción (ver Choques).
 - **Ayuda de apuntado con joystick:** un leve imán hacia el enemigo más cercano en la dirección del stick, para que no juegue en desventaja contra el mouse.
-- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue. Es una lista: se recorre con arriba y abajo (o el mouse), la opción elegida se pone dorada y se acepta con Enter o A (*2026-12-31, pedido del grupo*). Salir pide confirmar.
+- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue. Es una lista: se recorre con arriba y abajo (o el mouse), la opción elegida se pone dorada y se acepta con Enter o A (*2026-12-31, pedido del grupo*). Salir pide confirmar. Solo tiene seguir, opciones y abandonar: la guía (F1 / LB) y lo que juntaste (Tab / Back) se abren jugando.
 
 ## Estadísticas base
 
@@ -83,7 +83,7 @@ Cada stage tiene enemigos cuerpo a cuerpo, a distancia y de apoyo, más uno espe
 | Hondero cegado | Distancia | 120 | 8 | Se queda a unos 8 m y tira piedras en parábola, con círculo de aviso donde caen |
 | Soldado Agucci | Cuerpo a cuerpo | 260 | 16 | Se acerca de a poco y hace un corte con dash corto, marcado en el piso |
 | Tirador Agucci | Distancia | 200 | 6 × 3 balas | Se mueve de costado y dispara ráfagas de UZI en abanico |
-| Chamán de la Sombra | Apoyo | 220 | 8 el frasco y 9 por segundo el fuego | *2026-12-31, pedido del grupo; antes solo tenía el aura y una zona:* tira un **frasco de fuego violeta** que deja el piso prendido 3,5 s, y cada 9 s hace un **rezo** que acelera un 45% a hasta 4 cegados por 5 s (van envueltos en llamas violetas y pegan más seguido; el aviso naranja dura lo mismo). Si lo aturdís mientras reza, no sale. Mantiene ciegos a los Talinorteanos y los acelera un 20%. **Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen** (dan oro sin pelear) |
+| Chamán de la Sombra | Apoyo | 220 | 8 el frasco, 9 por segundo el fuego y 10 la explosión | *2026-12-31, pedido del grupo; antes solo aceleraba y tenía una zona que lastimaba siempre:* si te acercás, hace una **explosión de sombra** corta (2,8 m, con 0,9 s de aviso naranja, cada 5 s como mucho). Tira un **frasco de fuego violeta** que deja el piso prendido 3,5 s, y cada 9 s hace un **rezo** que acelera un 45% a hasta 4 cegados por 5 s (van envueltos en llamas violetas y pegan más seguido; el aviso naranja dura lo mismo). Si lo aturdís, se cortan el rezo y la explosión. Mantiene ciegos a los Talinorteanos y los acelera un 20%. **Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen** (dan oro sin pelear) |
 | Cobrador Agucci *(2026-11-15, pedido del grupo)* | Misión aparte | 420 | No pega | Aparece en el 30% de las salas de combate, a los 6 s, con una bolsa de oro (los "impuestos" para pagarle a Fadied). Se escapa zigzagueando; tenés 20 s para bajarlo (se ven arriba de su cabeza, con un aro dorado en el piso). Si lo bajás, 30 de oro para cada uno; si no, se va con la plata. No cuenta para terminar la sala |
 | Gronk | Bestia | 700 | 25 | Carga en línea recta con aviso. Si choca contra una pared queda aturdido 2 s. Atropella también a otros enemigos |
 

@@ -77,8 +77,6 @@ extends Resource
 @export var melee_cooldown: float = 1.4
 
 @export_group("Zonas y auras")
-@export var zone_radius: float = 0.0
-@export var zone_dps: float = 0.0
 @export var aura_radius: float = 0.0
 ## Velocidad extra que da a los cegados cercanos (0,2 = +20%).
 @export var aura_speed_bonus: float = 0.0
@@ -94,6 +92,13 @@ extends Resource
 ## `impact_radius` y se tira cada `attack_interval`.
 @export var fire_dps: float = 0.0
 @export var fire_time: float = 0.0
+
+@export_group("Chamán: explosión de sombra alrededor suyo (2026-12-31, pedido del grupo)")
+## La hace si alguien se le acerca. Se avisa en naranja `burst_windup` segundos y se le puede cortar.
+@export var burst_damage: float = 0.0
+@export var burst_radius: float = 0.0
+@export var burst_windup: float = 0.9
+@export var burst_interval: float = 0.0
 
 @export_group("Chamán: rezo que enciende a los cegados (2026-12-31, pedido del grupo)")
 ## Cada cuánto reza, cuánto tarda (se le puede cortar) y cuánto dura el efecto.

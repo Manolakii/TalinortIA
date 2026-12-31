@@ -84,14 +84,48 @@ func test_shooter_fires_a_fan() -> void:
 	assert_gt(100.0 - _player.health.current, 0.0, "Al menos una bala de la ráfaga pegó")
 
 
-func test_shaman_hastes_blinded_and_hurts_in_its_zone() -> void:
+func test_shaman_hastes_blinded() -> void:
 	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -2))
 	var blinded := _spawn(&"talinorteano_cegado", Vector3(3, 0, -6))
-	await wait_physics_frames(1)  # la zona aparece al frame siguiente
 	_run([shaman], 70)
 	assert_true(blinded.status.has(StatusEffects.SHADOW_HASTE), "Acelera a los cegados")
 	assert_almost_eq(blinded.speed_multiplier(), 1.2, 0.001, "+20%")
-	assert_lt(_player.health.current, 100.0, "Su zona lastima")
+	assert_eq(get_children().filter(func(n: Node) -> bool: return n is ShadowZone).size(), 0,
+			"Ya no tiene una zona que lastima todo el tiempo")
+
+
+## Pedido del grupo (2026-12-31): en vez de la zona, una explosión corta que se puede esquivar.
+func test_shaman_burst_warns_hits_once_and_leaves_an_opening() -> void:
+	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -2)) as ChamanSombra
+	shaman._fire_timer = 99.0
+	shaman._rally_timer = 99.0
+	_run([shaman], 3)
+	assert_eq(shaman._casting, ChamanSombra.Cast.BURST)
+	assert_true(shaman.telegraph.visible, "Con aviso naranja")
+	assert_eq(_player.health.current, 100.0, "El aviso no lastima")
+	_run([shaman], roundi(shaman.burst_windup() / DT) + 3)
+	assert_eq(_player.health.current, 100.0 - 10.0, "Pega una vez")
+	assert_false(shaman.telegraph.visible)
+	_run([shaman], roundi((shaman.data.burst_interval - shaman.burst_windup() - 0.5) / DT))
+	assert_eq(_player.health.current, 100.0 - 10.0, "Hasta la próxima se le puede pegar tranquilo")
+
+
+func test_shaman_burst_can_be_dodged_or_cut() -> void:
+	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -2)) as ChamanSombra
+	shaman._fire_timer = 99.0
+	shaman._rally_timer = 99.0
+	_run([shaman], 3)
+	_player.global_position = Vector3(0, 0, 2)
+	_run([shaman], roundi(shaman.burst_windup() / DT) + 3)
+	assert_eq(_player.health.current, 100.0, "Si salís del círculo no te pega")
+	shaman._burst_timer = 0.0
+	_player.global_position = shaman.global_position + Vector3(0, 0, 1.5)
+	_run([shaman], 5)
+	assert_eq(shaman._casting, ChamanSombra.Cast.BURST)
+	shaman.status.apply(StatusEffects.STUN, 0.3)
+	assert_false(shaman.telegraph.visible, "Aturdirlo se la corta")
+	_run([shaman], 60)
+	assert_eq(_player.health.current, 100.0)
 
 
 func test_shaman_throws_shadow_fire_that_burns_and_goes_out() -> void:
