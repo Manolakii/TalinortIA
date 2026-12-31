@@ -135,6 +135,19 @@ func take_blow(amount: float) -> void:
 		smash()
 
 
+## El boss cayó: el cristal se apaga solo, sin que nadie lo rompa (no da el logro).
+func fade_away() -> void:
+	if _broken:
+		return
+	_broken = true
+	collision_layer = 0
+	_hurtbox.queue_free()
+	_label.visible = false
+	var tween: Tween = create_tween()
+	tween.tween_property(_visual, "scale", Vector3.ONE * 0.02, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(queue_free)
+
+
 func smash() -> void:
 	if _broken:
 		return

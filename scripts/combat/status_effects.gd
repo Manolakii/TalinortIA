@@ -30,10 +30,12 @@ const RAIL_BOOST: StringName = &"rail_boost"
 const VULNERABLE: StringName = &"vulnerable"
 ## Enraizado por la Floración de Champaka: lento, pega menos y ataca más lento.
 const ROOTED: StringName = &"rooted"
+## Encendido por el rezo del Chamán: corre y ataca mucho más seguido (más que SHADOW_HASTE).
+const FRENZY: StringName = &"frenzy"
 
 ## Orden fijo para mandarlos por la red (online): agregar los nuevos al final.
 const ORDER: Array[StringName] = [STUN, BLIND, FEAR, EXHAUSTED, SLOW, HASTE, SHADOW_HASTE, MARKED,
-		FOGGED, HIDDEN, BOMBITO, MAILMAN, CONFUSED, RAIL_BOOST, VULNERABLE, ROOTED]
+		FOGGED, HIDDEN, BOMBITO, MAILMAN, CONFUSED, RAIL_BOOST, VULNERABLE, ROOTED, FRENZY]
 
 signal effect_started(effect: StringName)
 signal effect_ended(effect: StringName)

@@ -2,17 +2,34 @@ class_name ChamanSombra
 extends Enemy
 ## Chamán de la Sombra (GDD, Stage 1): mantiene ciegos a los Talinorteanos y los acelera
 ## un 20%. Tiene una zona de sombra que lastima (4 por segundo). Se mantiene lejos.
+## Desde el 2026-12-31 (pedido del grupo: "no hace nada más que tener un aurita y escapar"):
+##   - Tira frascos de fuego de sombra, que dejan el piso prendido unos segundos (ShadowFlask).
+##   - Reza y enciende a los cegados cercanos: por un rato corren y atacan mucho más. Se le puede cortar.
 ## Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen.
+
+enum Cast { NONE, FIRE, RALLY }
 
 const AURA_REFRESH := 0.25
 
 var _zone: ShadowZone
 var _aura_timer: float = 0.0
+var _casting: Cast = Cast.NONE
+var _cast_time: float = 0.0
+var _fire_timer: float = 0.0
+var _rally_timer: float = 0.0
+var _target: Node3D
+var _strafe: float = 0.3
+var _strafe_time: float = 0.0
+## Las llamas que lo rodean mientras reza.
+var _glow: ShadowFlames
 
 
 func _ready() -> void:
 	enemy_id = &"chaman_sombra"
 	super._ready()
+	# Con más de uno en la sala, que no hagan todo a la vez.
+	_fire_timer = randf_range(0.8, 0.6 * attack_interval_time())
+	_rally_timer = randf_range(1.5, 0.45 * data.rally_interval)
 	_zone = ShadowZone.new()
 	_zone.radius = data.zone_radius
 	_zone.dps = data.zone_dps
@@ -31,11 +48,127 @@ func _think(delta: float) -> void:
 	if status.has(StatusEffects.STUN):
 		stop(delta)
 		return
-	var target: Node3D = nearest_target()
-	if target == null:
+	if status.has(StatusEffects.FEAR):
+		steer(-flat_direction_to(fear_origin), data.move_speed * 1.3, delta)
+		return
+	_target = nearest_target()
+	if _target == null:
 		stop(delta)
 		return
-	keep_distance(target, data.preferred_distance, delta, 0.3)
+	_fire_timer -= delta
+	_rally_timer -= delta
+	if _casting != Cast.NONE:
+		_cast_time += delta
+		stop(delta)
+		turn_towards(flat_direction_to(_target.global_position), delta)
+		if _casting == Cast.FIRE and _cast_time >= windup_time():
+			_casting = Cast.NONE
+			_aim_fire()
+		elif _casting == Cast.RALLY and _cast_time >= rally_windup():
+			_casting = Cast.NONE
+			act(&"_rally")
+		return
+	_strafe_time -= delta
+	if _strafe_time <= 0.0:
+		_strafe_time = randf_range(1.4, 2.6)
+		_strafe = [-0.6, -0.3, 0.3, 0.6].pick_random()
+	keep_distance(_target, data.preferred_distance, delta, _strafe)
+	if status.has(StatusEffects.BLIND):
+		return
+	if _rally_timer <= 0.0 and not _to_rally().is_empty():
+		_rally_timer = data.rally_interval * Scaling.current_attack_pace()
+		act(&"_start_rally")
+	elif _fire_timer <= 0.0 and flat_distance_to(_target.global_position) <= data.attack_range:
+		_fire_timer = attack_interval_time()
+		act(&"_start_fire")
+
+
+func _net_actions() -> Array[StringName]:
+	return [&"_start_fire", &"_throw_fire", &"_start_rally", &"_rally"]
+
+
+func rally_windup() -> float:
+	return data.rally_windup * Scaling.current_windup()
+
+
+# --- Fuego de sombra ---
+
+func _start_fire() -> void:
+	_casting = Cast.FIRE
+	_cast_time = 0.0
+	if model != null:
+		model.play_attack(windup_time())
+
+
+func _aim_fire() -> void:
+	# Un poco adelante de donde va: el fuego le corta el paso.
+	var landing: Vector3 = _target.global_position
+	var mover := _target as CharacterBody3D
+	if mover != null:
+		landing += Vector3(mover.velocity.x, 0.0, mover.velocity.z) * data.flight_time * 0.4
+	act(&"_throw_fire", [landing])
+
+
+func _throw_fire(landing: Vector3) -> void:
+	_casting = Cast.NONE
+	var flask := ShadowFlask.new()
+	flask.fire_dps = data.fire_dps
+	flask.fire_time = data.fire_time
+	get_parent().add_child(flask)
+	var info: DamageInfo = make_attack()
+	info.is_melee = false
+	flask.launch(global_position + Vector3.UP * 1.9, landing, data.flight_time, data.impact_radius, info)
+
+
+# --- Rezo ---
+
+## Los cegados que encendería ahora: los más cercanos que no lo están.
+func _to_rally() -> Array[Enemy]:
+	var near: Array[Enemy] = _blinded_nearby(data.rally_radius).filter(func(enemy: Enemy) -> bool:
+		return not enemy.status.has(StatusEffects.FRENZY) and not enemy.asleep and not enemy.waiting)
+	near.sort_custom(func(a: Enemy, b: Enemy) -> bool:
+		return flat_distance_to(a.global_position) < flat_distance_to(b.global_position))
+	return near.slice(0, data.rally_targets)
+
+
+## Levanta el bastón y se le junta la sombra alrededor. Si lo aturden, se corta.
+func _start_rally() -> void:
+	_casting = Cast.RALLY
+	_cast_time = 0.0
+	if model != null:
+		model.play_action("Spellcast_Raise", rally_windup())
+	Dialogue.say("chaman_rezo", global_position + Vector3.UP * 3.0, ShadowZone.SHADOW_COLOR.lightened(0.5))
+	Sound.play("shadow", -4.0)
+	_stop_glow()
+	_glow = ShadowFlames.make(data.body_radius * 1.6, 9, data.body_height * 0.8)
+	_glow.position.y = 0.05
+	add_child(_glow)
+
+
+## Un hilo de sombra le llega a cada uno y lo enciende.
+func _rally() -> void:
+	_casting = Cast.NONE
+	_stop_glow()
+	Fx.ring_burst(get_parent(), global_position, 3.0, ShadowZone.SHADOW_COLOR.lightened(0.2), 0.35)
+	Sound.play("shadow_fire", -2.0)
+	var from: Vector3 = global_position + Vector3.UP * 2.1
+	for blinded: Enemy in _to_rally():
+		var to: Vector3 = blinded.global_position + Vector3.UP * 0.9
+		Fx.beam(get_parent(), from, (to - from).normalized(), from.distance_to(to), 0.16,
+				ShadowZone.SHADOW_COLOR.lightened(0.35), 0.35)
+		# En las copias (online) no hace nada: el estado llega del anfitrión.
+		blinded.status.apply(StatusEffects.FRENZY, data.rally_time)
+
+
+func _on_interrupted() -> void:
+	_casting = Cast.NONE
+	_stop_glow()
+
+
+func _stop_glow() -> void:
+	if is_instance_valid(_glow):
+		_glow.put_out(0.25)
+	_glow = null
 
 
 ## Los cegados (Talinorteanos y Honderos) a cierta distancia.
@@ -70,6 +203,7 @@ func _on_died(info: DamageInfo) -> void:
 					Color(0.85, 0.95, 1.0))
 	if is_instance_valid(_zone):
 		_zone.queue_free()
+	_stop_glow()
 	super._on_died(info)
 
 

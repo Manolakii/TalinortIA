@@ -94,6 +94,13 @@ func _closest(hits: Array[Hurtbox], from: Vector3) -> Hurtbox:
 	return best
 
 
+## Borra todos los tiros que están en el aire.
+func clear() -> void:
+	for shot: Shot in _shots:
+		if shot.active:
+			_release(shot)
+
+
 func _release(shot: Shot) -> void:
 	shot.active = false
 	shot.node.visible = false

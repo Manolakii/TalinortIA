@@ -459,10 +459,13 @@ func _on_interrupted() -> void:
 
 
 ## Derrotado: la sombra sale de su cuerpo y se escapa; el Gronk queda libre (GDD).
-func _on_died(_info: DamageInfo) -> void:
+func _on_died(info: DamageInfo) -> void:
 	if _beaten:
 		return
 	_beaten = true
+	# Sin este aviso, si lo mataba el anfitrión, a los demás les quedaba vivo y sin su oro.
+	if Net.online:
+		Net.enemies.died(self, info)
 	release_attack_slot()
 	telegraph.hide_telegraph()
 	collision_layer = 0
@@ -471,17 +474,13 @@ func _on_died(_info: DamageInfo) -> void:
 	Loot.drop_for_all(get_parent(), global_position, Balance.economy.boss_gold)
 	_light_eyes(EYE_NORMAL, 2.0)
 	_drop_shadow()
+	_clear_arena()
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 6.0,
 			"¡La sombra se escapa! El Gronk queda libre", Color(1.0, 0.82, 0.3))
 	Events.camera_shake_requested.emit(Balance.combat.shake_heavy)
 	# La sombra sube y se va.
 	for i: int in 6:
-		var wisp := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.5
-		sphere.height = 1.0
-		wisp.mesh = sphere
-		wisp.material_override = Fx.flat_material(EYE_SHADOW, 2.0)
+		var wisp := ShadowFlames.make(0.35, 4, 2.0)
 		get_parent().add_child(wisp)
 		wisp.global_position = global_position + Vector3(randf_range(-1.5, 1.5), 2.0, randf_range(-1.5, 1.5))
 		var tween: Tween = wisp.create_tween()
@@ -493,6 +492,28 @@ func _on_died(_info: DamageInfo) -> void:
 	calm.tween_property(visual, "position:y", -0.6, 0.8)
 	calm.tween_interval(1.2)
 	calm.tween_callback(func() -> void: defeated.emit())
+
+
+## Pedido del grupo (2026-12-31): con el Gronk se va todo lo de la sombra. Los que quedaban en la arena se
+## deshacen, de los más cercanos a los más lejanos, y no queda nada que lastime. Pasa igual en todas las compus.
+func _clear_arena() -> void:
+	var rest: Array[Enemy] = []
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy != null and enemy != self and not enemy.is_queued_for_deletion():
+			rest.append(enemy)
+	for enemy: Enemy in rest:
+		enemy.vanish(0.15 + flat_distance_to(enemy.global_position) * 0.035)
+	if not rest.is_empty():
+		Sound.play("shadow_vanish", 0.0)
+	if is_instance_valid(crystal):
+		crystal.fade_away()
+	for node: Node in get_parent().get_children():
+		if node is LobbedStone or node is ShadowZone or node is ShadowWave or node is EliteExplosion:
+			node.queue_free()
+	var shots := get_tree().get_first_node_in_group(&"enemy_projectiles") as ProjectilePool
+	if shots != null:
+		shots.clear()
 
 
 func _set_mode(new_mode: Mode) -> void:

@@ -89,6 +89,25 @@ extends Resource
 ## ...y esta parte de ellos despierta y huye.
 @export var wake_chance: float = 0.0
 
+@export_group("Chamán: fuego de sombra (2026-12-31, pedido del grupo)")
+## Daño por segundo del piso prendido y cuánto dura. El frasco pega `damage` al romperse, cae en
+## `impact_radius` y se tira cada `attack_interval`.
+@export var fire_dps: float = 0.0
+@export var fire_time: float = 0.0
+
+@export_group("Chamán: rezo que enciende a los cegados (2026-12-31, pedido del grupo)")
+## Cada cuánto reza, cuánto tarda (se le puede cortar) y cuánto dura el efecto.
+@export var rally_interval: float = 0.0
+@export var rally_windup: float = 1.0
+@export var rally_time: float = 0.0
+## A cuántos cegados enciende como mucho, y hasta qué distancia.
+@export var rally_targets: int = 0
+@export var rally_radius: float = 0.0
+## Velocidad extra de los encendidos (reemplaza a la del aura) y por cuánto se multiplica el tiempo entre
+## sus ataques. El aviso naranja dura lo mismo.
+@export var rally_speed_bonus: float = 0.0
+@export var rally_pace: float = 1.0
+
 @export_group("Táctica cuerpo a cuerpo (pedido del grupo: IA más natural)")
 ## Después de pegar: chance de retroceder un paso o de rodear al jugador (si no, vuelve a la carga).
 @export var backstep_chance: float = 0.0

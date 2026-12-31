@@ -13,7 +13,7 @@ extends Node
 enum Mode { OFF, HOST, CLIENT }
 
 ## Si cambia lo que se mandan las compus, hay que subirlo: con números distintos no se conectan.
-const PROTOCOL := 2
+const PROTOCOL := 3
 const PORT := 24850
 const MAX_PEERS := 3
 const CONNECT_TIME := 45.0

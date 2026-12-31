@@ -276,8 +276,66 @@ def music_2():
     return tracks
 
 
+def ship_engine(seconds, start, end, swell):
+    """Motor de la nave remendada: un zumbido que sube o baja, con un traqueteo irregular de fierro
+    suelto. `swell`: "in" (llega), "out" (se va) o "land" (se apaga)."""
+    total = n(seconds)
+    hum, low, phase_a, phase_b, last = [], [], 0.0, 0.0, 0.0
+    for i in range(total):
+        t = i / total
+        f = start + (end - start) * t
+        wobble = 1 + 0.03 * math.sin(2 * math.pi * 6.5 * i / RATE)
+        phase_a += f * wobble / RATE
+        phase_b += f * 0.5 / RATE
+        saw = 2 * (phase_a % 1.0) - 1
+        last = last + (rng.uniform(-1, 1) - last) * 0.12
+        if swell == "in":
+            level = 0.08 + 0.92 * t ** 1.6
+        elif swell == "out":
+            level = min(t * 6, 1.0) * (1 - t) ** 1.2
+        else:
+            level = (1 - t) ** 1.4
+        putter = 0.72 + 0.28 * math.sin(2 * math.pi * 13 * i / RATE)
+        hum.append((saw * 0.16 + math.sin(2 * math.pi * phase_b) * 0.42 + last * 0.95) * level * putter * env(i, total, 0.02))
+    clanks = [0.0] * total
+    at = 0.35
+    while at < seconds - 0.25:
+        add_at(clanks, mix(tone(rng.uniform(420, 700), 0.09, "triangle", 45, 0.22), noise(0.03, 90, 0.25, 0.2)), at,
+                        0.35 + 0.5 * (at / seconds if swell == "in" else 1 - at / seconds))
+        at += rng.uniform(0.3, 0.75)
+    return mix(hum, clanks)
+
+
+# Efectos sueltos (2026-12-31). Cada uno usa su propia semilla: agregar uno no cambia a los demás.
+SFX_3 = {
+    # Fuego de sombra del Chamán: soplido que prende y chisporroteo.
+    "shadow_fire": lambda: mix(sweep_noise(0.55, 0.97, 0.7, 0.9, 2.5), tone(95, 0.45, "sine", 7, 0.55, -0.45),
+                               *[[0.0] * n(0.12 + 0.055 * k) + noise(0.02, 160, rng.uniform(0.15, 0.4), 0.1) for k in range(7)]),
+    # La sombra que se deshace al caer el Gronk Gigante.
+    "shadow_vanish": lambda: mix(sweep_noise(0.8, 0.8, 0.985, 0.8, 1.5), tone(240, 0.7, "sine", 5, 0.3, -0.7)),
+    "ship_arrive": lambda: ship_engine(3.4, 66, 118, "in"),
+    "ship_land": lambda: mix(ship_engine(1.5, 112, 38, "land"), noise(0.25, 14, 1.0, 0.85), tone(52, 0.35, "sine", 9, 1.0, -0.4),
+                             [0.0] * n(0.22) + noise(0.12, 25, 0.5, 0.7)),
+    "ship_leave": lambda: ship_engine(3.0, 70, 190, "out"),
+}
+
+
+def save_loose(only=None):
+    global rng
+    for name, make in SFX_3.items():
+        if only and name not in only:
+            continue
+        rng = random.Random(name)
+        save(os.path.join(ROOT, "sfx", name + ".wav"), make())
+
+
 def main():
     global rng
+    # "python tools/gen_audio.py --sueltos": solo los de SFX_3, sin tocar los demás.
+    if "--sueltos" in sys.argv:
+        save_loose()
+        print("listo:", len(SFX_3), "efectos sueltos")
+        return
     # Los que ya son de Kenney (tools/audio_kenney.py) no se pisan.
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from audio_kenney import MAP as KENNEY
@@ -294,7 +352,8 @@ def main():
         save(os.path.join(ROOT, "sfx", name + ".wav"), make())
     for name, samples in music_2().items():
         save(os.path.join(ROOT, "music", name + ".wav"), loop_fade(samples), 0.8)
-    print("listo:", len(SFX) + len(SFX_2), "efectos y 7 temas")
+    save_loose()
+    print("listo:", len(SFX) + len(SFX_2) + len(SFX_3), "efectos y 7 temas")
 
 
 if __name__ == "__main__":

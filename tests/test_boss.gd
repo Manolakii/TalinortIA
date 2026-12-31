@@ -152,6 +152,26 @@ func test_shadow_wave_has_a_gap() -> void:
 	assert_lt(_player.health.current, before, "Fuera del hueco pega")
 
 
+func test_everything_of_the_shadow_leaves_with_the_boss() -> void:
+	_boss._summon()
+	_boss._drop_puddle()
+	_boss._throw_rocks([Vector3(3, 0, 3)])
+	_boss._spawn_crystal()
+	var shaman: Enemy = load("res://scenes/enemies/chaman_sombra.tscn").instantiate()
+	shaman.position = Vector3(5, 0, 0)
+	_holder.add_child(shaman)
+	await wait_physics_frames(2)
+	assert_gt(get_tree().get_nodes_in_group(&"enemies").size(), 3)
+	watch_signals(Events)
+	_boss.receive_hit(_hit(999999.0))
+	assert_eq(get_tree().get_nodes_in_group(&"enemies").size(), 0, "Ya nadie pega")
+	assert_signal_emit_count(Events, "enemy_died", 1, "Solo cuenta el boss: los demás se fueron")
+	await wait_seconds(2.0)
+	assert_eq(_holder.find_children("*", "Enemy", true, false), [_boss] as Array[Node], "Se deshicieron todos")
+	for node: Node in _holder.find_children("*", "", true, false):
+		assert_false(node is ShadowZone or node is LobbedStone or node is BossCrystal, "No queda nada que lastime")
+
+
 func test_defeat_frees_the_gronk_and_pays_gold() -> void:
 	watch_signals(_arena)
 	var kill: DamageInfo = _hit(999999.0)

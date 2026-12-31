@@ -38,7 +38,7 @@ func _run(enemies: Array, frames: int, extra: Array = []) -> void:
 func test_data_from_gdd() -> void:
 	var expected: Dictionary = {
 		&"hondero_cegado": [120.0, 8.0], &"soldado_agucci": [260.0, 16.0],
-		&"tirador_agucci": [200.0, 6.0], &"chaman_sombra": [220.0, 0.0], &"gronk": [700.0, 25.0],
+		&"tirador_agucci": [200.0, 6.0], &"chaman_sombra": [220.0, 8.0], &"gronk": [700.0, 25.0],
 	}
 	for id: StringName in expected:
 		var data: EnemyData = Balance.get_enemy(id)
@@ -92,6 +92,60 @@ func test_shaman_hastes_blinded_and_hurts_in_its_zone() -> void:
 	assert_true(blinded.status.has(StatusEffects.SHADOW_HASTE), "Acelera a los cegados")
 	assert_almost_eq(blinded.speed_multiplier(), 1.2, 0.001, "+20%")
 	assert_lt(_player.health.current, 100.0, "Su zona lastima")
+
+
+func test_shaman_throws_shadow_fire_that_burns_and_goes_out() -> void:
+	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -9)) as ChamanSombra
+	shaman._fire_timer = 0.0
+	shaman._rally_timer = 99.0
+	_run([shaman], roundi(shaman.windup_time() / DT) + 3)
+	var flasks: Array[Node] = get_children().filter(func(n: Node) -> bool: return n is ShadowFlask)
+	assert_eq(flasks.size(), 1, "Tiró un frasco")
+	assert_true((flasks[0] as ShadowFlask)._telegraph.visible, "Con el círculo naranja donde cae")
+	shaman._fire_timer = 99.0
+	_run([shaman], roundi(shaman.data.flight_time / DT) + 3)
+	assert_eq(_player.health.current, 100.0 - 8.0, "Se rompe y pega 8")
+	var fires: Array[Node] = get_children().filter(func(n: Node) -> bool: return n is ShadowFire)
+	assert_eq(fires.size(), 1, "Deja el piso prendido")
+	_run([shaman], 60)
+	assert_lt(_player.health.current, 100.0 - 8.0, "Quedarse en el fuego lastima")
+	_run([shaman], roundi(shaman.data.fire_time / DT))
+	assert_true(not is_instance_valid(fires[0]) or fires[0].is_queued_for_deletion(), "Se apaga solo")
+
+
+func test_shaman_rally_lights_up_the_blinded() -> void:
+	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -14)) as ChamanSombra
+	var troop: Array = []
+	for i: int in 5:
+		troop.append(_spawn(&"talinorteano_cegado", Vector3(i * 1.5 - 3.0, 0, -16)))
+	var soldier := _spawn(&"soldado_agucci", Vector3(5, 0, -14))
+	shaman._fire_timer = 99.0
+	shaman._rally_timer = 0.0
+	_run([shaman], 3)
+	assert_eq(shaman._casting, ChamanSombra.Cast.RALLY, "Se queda quieto rezando")
+	_run([shaman], roundi(shaman.rally_windup() / DT) + 3)
+	var lit: Array = troop.filter(func(e: Enemy) -> bool: return e.status.has(StatusEffects.FRENZY))
+	assert_eq(lit.size(), shaman.data.rally_targets, "Enciende hasta 4 cegados")
+	assert_false(soldier.status.has(StatusEffects.FRENZY), "A los Aguccis no")
+	var enemy: Enemy = lit[0]
+	assert_almost_eq(enemy.speed_multiplier(), 1.45, 0.001, "+45%: reemplaza al +20%, no se suma")
+	assert_almost_eq(enemy.recovery_time(), 0.9 * 0.7, 0.001, "Vuelve a atacar antes")
+	assert_almost_eq(enemy.windup_time(), 0.6, 0.001, "Pero avisa lo mismo")
+	assert_not_null(enemy._frenzy_flames, "Se ve quién está encendido")
+	enemy.status.clear(StatusEffects.FRENZY)
+	assert_null(enemy._frenzy_flames, "Y se apaga con el efecto")
+
+
+func test_stunning_the_shaman_cuts_the_rally() -> void:
+	var shaman := _spawn(&"chaman_sombra", Vector3(0, 0, -14)) as ChamanSombra
+	var blinded := _spawn(&"talinorteano_cegado", Vector3(2, 0, -14))
+	shaman._fire_timer = 99.0
+	shaman._rally_timer = 0.0
+	_run([shaman], 10)
+	assert_eq(shaman._casting, ChamanSombra.Cast.RALLY)
+	shaman.status.apply(StatusEffects.STUN, 0.2)
+	_run([shaman], 90)
+	assert_false(blinded.status.has(StatusEffects.FRENZY), "Aturdirlo le corta el rezo")
 
 
 func test_killing_the_shaman_stuns_and_wakes_blinded() -> void:

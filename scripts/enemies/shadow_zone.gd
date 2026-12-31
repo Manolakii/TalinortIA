@@ -20,6 +20,8 @@ var source: Node3D
 var damage_multiplier: float = 1.0
 ## Color de la zona (violeta = sombra; las bombas de veneno del Agucci tenebroso usan otro).
 var tint: Color = SHADOW_COLOR
+## Cómo figura en el registro de la partida.
+var damage_name: StringName = &"zona de sombra"
 
 var _tick: float = 0.0
 var _age: float = 0.0
@@ -70,7 +72,7 @@ func _physics_process(delta: float) -> void:
 		info.amount = dps * TICK * damage_multiplier
 		info.attacker = source if is_instance_valid(source) else null
 		info.attacker_team = DamageInfo.Team.ENEMIES
-		info.source = &"zona de sombra"
+		info.source = damage_name
 		info.origin = global_position
 		info.tags.append(&"tick")
 		Combat.deliver(info, inside)

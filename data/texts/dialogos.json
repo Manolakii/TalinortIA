@@ -76,6 +76,12 @@
 		"¿Mamá? ¿Sos vos?",
 		"La sombra me dijo que te pegue. Perdón."
 	],
+	"chaman_rezo": [
+		"¡Corran, mis cieguitos!",
+		"¡Sombra, dales nafta!",
+		"¡Más rápido, que no ven nada igual!",
+		"¡Un rezo y arrancan!"
+	],
 	"soldados": [
 		"¡Por la familia Agucci!",
 		"¡El Alto Mando no perdona!",
@@ -114,6 +120,24 @@
 	"yole_boss_llega": [
 		"¡Eu! ¡Acá, al costado! Última parada antes del bicho.",
 		"¡Psst! Antes de que los aplaste, ¿no quieren comprar algo?"
+	],
+	"yole_nave_llega": [
+		"¡Suban, que la dejé en doble fila!",
+		"¡Fletes Yole! ¿Quién pidió uno a Birig Bamba?",
+		"Vi el humo y dije: o ganaron, o me quedo con todo.",
+		"¡Taxi! Bueno, flete. Atrás hay lugar entre las bolsas."
+	],
+	"yole_nave_espera": [
+		"Dale que corre el reloj.",
+		"No toquen nada. Está todo atado con alambre.",
+		"¿El Gronk viene? Porque ese paga por kilo.",
+		"Pipo la arregló. Yo le puse el cartel.",
+		"Agarren lo que quede tirado y nos vamos."
+	],
+	"yole_nave_sube": [
+		"¡Agárrense, que el cinturón lo vendí!",
+		"¡Si se cae algo, no era importante!",
+		"¡Próxima parada, Birig Bamba! Si llegamos."
 	],
 	"yole_boss_saludo": [
 		"Tres cositas para vos. Las otras las guardo para tu velorio.",

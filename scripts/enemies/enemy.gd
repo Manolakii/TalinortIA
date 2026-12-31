@@ -104,6 +104,8 @@ func _ready() -> void:
 		hit_taken.connect(func(_info: DamageInfo) -> void: model.play_hit())
 	died.connect(_on_died)
 	status.effect_started.connect(_on_status_started)
+	status.effect_started.connect(_on_frenzy.bind(true))
+	status.effect_ended.connect(_on_frenzy.bind(false))
 	if is_elite:
 		_build_elite_marks()
 	if not waiting and not arrives_walking:
@@ -253,16 +255,20 @@ func windup_time() -> float:
 
 
 func recovery_time() -> float:
-	return data.recovery * Scaling.current_attack_pace() * _rooted_pace()
+	return data.recovery * Scaling.current_attack_pace() * _status_pace()
 
 
 func attack_interval_time() -> float:
-	return data.attack_interval * Scaling.current_attack_pace() * _rooted_pace()
+	return data.attack_interval * Scaling.current_attack_pace() * _status_pace()
 
 
 ## Enraizado (Floración de Champaka, 2026-12-03): ataca más lento (los tiempos entre ataques se estiran).
-func _rooted_pace() -> float:
-	return 1.0 / (1.0 - _root_data().root_attack_slow) if status.has(StatusEffects.ROOTED) else 1.0
+## Encendido por el Chamán: ataca más seguido.
+func _status_pace() -> float:
+	var pace: float = 1.0 / (1.0 - _root_data().root_attack_slow) if status.has(StatusEffects.ROOTED) else 1.0
+	if status.has(StatusEffects.FRENZY):
+		pace *= Balance.get_enemy(&"chaman_sombra").rally_pace
+	return pace
 
 
 ## Números del enraizado (están en el kit de Champaka).
@@ -347,7 +353,9 @@ func speed_multiplier() -> float:
 	var multiplier: float = Scaling.current_enemy_speed()
 	if affixes.has(&"fast"):
 		multiplier *= Balance.elite.fast_speed_multiplier
-	if status.has(StatusEffects.SHADOW_HASTE):
+	if status.has(StatusEffects.FRENZY):
+		multiplier *= 1.0 + Balance.get_enemy(&"chaman_sombra").rally_speed_bonus
+	elif status.has(StatusEffects.SHADOW_HASTE):
 		multiplier *= 1.0 + Balance.get_enemy(&"chaman_sombra").aura_speed_bonus
 	if status.has(StatusEffects.SLOW):
 		multiplier *= 0.8
@@ -650,6 +658,22 @@ func _on_status_started(effect: StringName) -> void:
 		_on_interrupted()
 
 
+var _frenzy_flames: ShadowFlames
+
+
+## Encendido por el Chamán: le salen llamas violetas de los pies, para que se sepa quién corre.
+func _on_frenzy(effect: StringName, on: bool) -> void:
+	if effect != StatusEffects.FRENZY:
+		return
+	if _frenzy_flames != null:
+		_frenzy_flames.put_out(0.3)
+		_frenzy_flames = null
+	if on and not health.is_dead:
+		_frenzy_flames = ShadowFlames.make(data.body_radius * 1.25, 7, data.body_height * 0.62)
+		_frenzy_flames.position.y = 0.05
+		add_child(_frenzy_flames)
+
+
 ## Se cortó lo que estaba haciendo (aturdido, asustado, agarrado).
 func _on_interrupted() -> void:
 	pass
@@ -700,6 +724,7 @@ func _on_died(info: DamageInfo) -> void:
 		_bounty_marker.queue_free()
 		_bounty_marker = null
 	telegraph.hide_telegraph()
+	_on_frenzy(StatusEffects.FRENZY, false)
 	collision_layer = 0
 	remove_from_group(&"enemies")
 	Events.enemy_died.emit(self)
@@ -712,6 +737,41 @@ func _on_died(info: DamageInfo) -> void:
 				.set_ease(Tween.EASE_IN)
 		tween.tween_interval(0.35)
 	tween.tween_property(visual, "position:y", -1.2, 0.5)
+	tween.tween_callback(queue_free)
+
+
+const VANISH_TIME := 0.55
+
+
+## Se deshace en humo de sombra sin que nadie lo mate: no deja oro ni cuenta como baja (cayó el Gronk
+## Gigante y la sombra se va). `delay`: cuánto espera, para que no desaparezcan todos a la vez.
+func vanish(delay: float = 0.0) -> void:
+	if health.is_dead:
+		return
+	if Net.is_host and net_id > 0:
+		Net.enemies.left(self)
+	health.is_dead = true
+	release_attack_slot()
+	telegraph.hide_telegraph()
+	_on_interrupted()
+	_on_frenzy(StatusEffects.FRENZY, false)
+	if _bounty_marker != null:
+		_bounty_marker.queue_free()
+		_bounty_marker = null
+	collision_layer = 0
+	remove_from_group(&"enemies")
+	var tween: Tween = create_tween()
+	tween.tween_interval(maxf(delay, 0.01))
+	tween.tween_callback(func() -> void:
+		var smoke := ShadowFlames.make(data.body_radius * 1.4, 9, data.body_height * 1.25)
+		get_parent().add_child(smoke)
+		smoke.global_position = Vector3(global_position.x, 0.05, global_position.z)
+		var out: Tween = smoke.create_tween()
+		out.tween_property(smoke, "position:y", 0.9, VANISH_TIME + 0.35).set_ease(Tween.EASE_IN)
+		out.parallel().tween_callback(smoke.put_out.bind(0.45)).set_delay(VANISH_TIME * 0.7)
+		Fx.ring_burst(get_parent(), global_position, data.body_radius * 2.4, ShadowZone.SHADOW_COLOR.lightened(0.25), 0.4))
+	tween.tween_property(visual, "scale", Vector3(0.05, 1.5, 0.05), VANISH_TIME) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 
 

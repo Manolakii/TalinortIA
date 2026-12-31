@@ -253,7 +253,7 @@ func _send_snapshot() -> void:
 		out.put_u8(roundi(wrapf(enemy.facing_angle(), 0.0, TAU) / TAU * 256.0) & 0xFF)
 		out.put_float(enemy.health.current)
 		out.put_half(enemy.health.shield)
-		out.put_u16(enemy.status.to_mask())
+		out.put_u32(enemy.status.to_mask())
 		out.put_u8(roundi(enemy.vulnerable_bonus * 100.0) if enemy.status.has(StatusEffects.VULNERABLE) else 0)
 	_snapshot.rpc(out.data_array)
 
@@ -281,7 +281,7 @@ func _snapshot(data: PackedByteArray) -> void:
 		state.yaw = from.get_u8() / 256.0 * TAU
 		state.health = from.get_float()
 		state.shield = from.get_half()
-		state.status = from.get_u16()
+		state.status = from.get_u32()
 		state.bonus = from.get_u8() / 100.0
 		states[id] = state
 	_buffer.push(time, states, Net.now())

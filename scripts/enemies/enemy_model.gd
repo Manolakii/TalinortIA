@@ -88,12 +88,16 @@ func update(speed: float, delta: float) -> void:
 
 ## El ataque dura lo que el aviso, así el golpe cae cuando termina.
 func play_attack(windup: float) -> void:
-	if _anim == null or _dead or _attack_anim == "" or not _anim.has_animation(_attack_anim):
+	play_action(_attack_anim, windup)
+
+
+## Otra animación que no es la de siempre (el Chamán tiene dos).
+func play_action(animation: String, windup: float) -> void:
+	if _anim == null or _dead or animation == "" or not _anim.has_animation(animation):
 		return
-	var length: float = _anim.get_animation(_attack_anim).length
-	var duration: float = windup + 0.25
-	_play(_attack_anim, clampf(length * 0.55 / maxf(windup, 0.1), 0.6, 3.0), true)
-	_busy = duration
+	var length: float = _anim.get_animation(animation).length
+	_play(animation, clampf(length * 0.55 / maxf(windup, 0.1), 0.6, 3.0), true)
+	_busy = windup + 0.25
 
 
 func play_hit() -> void:
