@@ -6,8 +6,8 @@ extends Control
 
 signal hovered
 
-## ICON: solo el ícono. TILE: el nombre abajo. ROW: nombre y texto al costado. CHIP: nombre al costado.
-enum Look { ICON, TILE, ROW, CHIP }
+## ICON: solo el ícono. TILE: con el nombre abajo.
+enum Look { ICON, TILE }
 
 const PICKED := WordMenu.PICKED
 const OUTLINE := Color(0.05, 0.03, 0.015, 0.95)
@@ -17,7 +17,6 @@ var entry: Dictionary = {}
 var look: Look = Look.ICON
 var icon_side: float = 64.0
 var name_size: int = 21
-var text_size: int = 17
 ## El dibujo de la habilidad (mejoras). Sin dibujo, usa el símbolo.
 var art: Texture2D
 var selected: bool = false:
@@ -59,32 +58,12 @@ func _draw() -> void:
 	var grow: float = 1.0 + 2.2 * pow(t - 1.0, 3.0) + 1.2 * pow(t - 1.0, 2.0)
 	modulate.a = minf(t * 2.0, 1.0)
 	var half: float = icon_side * 0.5
-	var center := Vector2(half + 6.0, size.y * 0.5)
-	if look == Look.ICON:
-		center = size * 0.5
-	elif look == Look.TILE:
-		center = Vector2(size.x * 0.5, half + 8.0)
-	elif look == Look.ROW:
-		center.y -= 3.0
-	if look == Look.ROW or look == Look.CHIP:
-		_draw_band()
+	var center: Vector2 = size * 0.5 if look == Look.ICON else Vector2(size.x * 0.5, half + 8.0)
 	var hop: float = sin(clampf(_picked_for / 0.22, 0.0, 1.0) * PI) * 7.0 if selected else 0.0
 	draw_set_transform(center - Vector2(0, hop), 0.0, Vector2.ONE * grow * (1.0 + 0.1 * _glow))
 	_draw_icon(half)
 	draw_set_transform(Vector2.ZERO)
 	_draw_words(half)
-
-
-func _draw_band() -> void:
-	if _glow <= 0.0:
-		return
-	var core := Color(WordMenu.PICKED_LOW, 0.26 * _glow)
-	var none := Color(WordMenu.PICKED_LOW, 0.0)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
-			PackedColorArray([core, none, none, core]))
-	for y: float in [0.0, size.y]:
-		draw_polygon(PackedVector2Array([Vector2(0, y - 1), Vector2(size.x, y - 1), Vector2(size.x, y + 1), Vector2(0, y + 1)]),
-				PackedColorArray([Color(PICKED, 0.8 * _glow), Color(PICKED, 0), Color(PICKED, 0), Color(PICKED, 0.8 * _glow)]))
 
 
 # --- Ícono (alrededor del 0,0) ---
@@ -161,22 +140,10 @@ func _draw_words(half: float) -> void:
 		return
 	var color: Color = (UPGRADE_RIM if entry["kind"] == &"upgrade" else entry["color"] as Color).lightened(0.25).lerp(PICKED, _glow)
 	var font: Font = UiSkin.font("number")
-	if look == Look.TILE:
-		_paragraph(font, Vector2(0, half * 2.0 + 24.0), entry["name"], size.x, name_size, 2, color, HORIZONTAL_ALIGNMENT_CENTER)
-		return
-	var left: float = half * 2.0 + 24.0
-	var width: float = size.x - left - 6.0
-	if look == Look.CHIP:
-		var lines: int = 1 if font.get_string_size(entry["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x <= width else 2
-		_paragraph(font, Vector2(left, size.y * 0.5 - font.get_height(name_size) * 0.5 * lines), entry["name"], width, name_size, 2, color)
-		return
-	_paragraph(font, Vector2(left, 5.0), entry["name"], width, name_size, 1, color)
-	_paragraph(UiSkin.font("body"), Vector2(left, 5.0 + font.get_height(name_size)), entry["description"], width, text_size, 2,
-			UiSkin.TEXT if selected else Color(0.86, 0.81, 0.72))
+	_paragraph(font, Vector2(0, half * 2.0 + 20.0), entry["name"], size.x, name_size, 2, color)
 
 
-func _paragraph(font: Font, at: Vector2, text: String, width: float, letter: int, lines: int, color: Color,
-		align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _paragraph(font: Font, at: Vector2, text: String, width: float, letter: int, lines: int, color: Color) -> void:
 	var paragraph := TextParagraph.new()
 	paragraph.width = width
 	paragraph.max_lines_visible = lines
@@ -185,7 +152,7 @@ func _paragraph(font: Font, at: Vector2, text: String, width: float, letter: int
 	# De a un renglón: el contorno no respeta max_lines_visible y dejaba una sombra de lo que no entra.
 	for i: int in mini(lines, paragraph.get_line_count()):
 		var spare: float = maxf(width - paragraph.get_line_width(i), 0.0)
-		var from := at + Vector2(spare * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else 0.0, 0.0)
+		var from := at + Vector2(spare * 0.5, 0.0)
 		paragraph.draw_line_outline(get_canvas_item(), from, i, 5, OUTLINE)
 		paragraph.draw_line(get_canvas_item(), from, i, color)
 		at.y += paragraph.get_line_size(i).y

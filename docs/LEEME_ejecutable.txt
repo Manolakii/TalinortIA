@@ -1,4 +1,4 @@
-TALINORTIA - versión de prueba para Windows (31 de diciembre de 2026, con la selección de personaje en 3D)
+TALINORTIA - versión de prueba para Windows (31 de diciembre de 2026, con los menús nuevos)
 
 PARA ABRIRLO
 1. Descomprimí todo el .zip en una carpeta. No lo abras desde adentro del .zip.
@@ -26,6 +26,12 @@ E usar o revivir, F1 guía de tu personaje, Tab lo que juntaste, Esc pausa, F11 
 AL ELEGIR PERSONAJE
 Izquierda y derecha cambian de personaje. Arriba y abajo muestran cada habilidad. R (o Y en el joystick)
 muestra la Furia o la Posesión. Enter o A confirma.
+
+QUÉ TRAE DE NUEVO
+- Menú de pausa y opciones nuevos, y otra pantalla para ver lo que juntaste (Tab, o Back en el joystick).
+- El Chamán tira fuego violeta y acelera a los cegados. Si se le acercan, explota: salgan del círculo.
+- Al vencer al Gronk Gigante, Yole los viene a buscar con su nave.
+- No sirve para jugar online con un .zip anterior: todos tienen que bajar este.
 
 SI ALGO FALLA
 Mandá una captura y el archivo godot.log. Está en:

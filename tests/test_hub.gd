@@ -138,12 +138,47 @@ func test_inventory_table_shows_what_you_have() -> void:
 	var panel := InventoryPanel.new()
 	add_child_autofree(panel)
 	panel.open(_slot)
-	assert_eq(panel._detail_title.text, "Cuerno de Gronk Lv 2", "Arranca en el primer objeto, con su nivel")
+	assert_eq(panel._detail_title.text, "Cuerno de Gronk", "Arranca en el primer objeto")
+	assert_string_contains(panel._detail_tag.text, "nivel 2 de 3")
 	panel._move_horizontal(1)
 	assert_eq(panel._detail_title.text, "Piedra de la Suerte", "Después, las reliquias")
 	panel._move_vertical(1)
-	assert_eq(panel._detail_title.text, "Contrato letal Lv 1", "Y abajo, las mejoras")
+	assert_eq(panel._detail_title.text, "Contrato letal", "Y abajo, las mejoras")
 	assert_string_contains(panel._detail_text.text, "15%")
+	panel._move_vertical(1)
+	assert_eq(panel._detail_title.text, "Piedra de la Suerte", "En el borde da la vuelta")
+
+
+func test_empty_inventory_table() -> void:
+	var panel := InventoryPanel.new()
+	add_child_autofree(panel)
+	panel.open(_slot)
+	panel._move_horizontal(1)
+	panel._move_vertical(-1)
+	assert_eq(panel._detail_title.text, "Todavía no juntaste nada")
+
+
+func test_inventory_always_fits_the_screen() -> void:
+	for counts: Array in [[0], [14], [Balance.generic_items.items.size()], [4, 6], [10, 16], [12, 24]]:
+		var fit: Array = InventoryPanel.fit_for(counts)
+		var height: float = InventoryPanel.TOP + InventoryPanel.SECTION_GAP * (counts.size() - 1)
+		for count: int in counts:
+			height += InventoryPanel.HEADER + maxi(ceili(count / float(fit[0])), 1) * fit[1]
+		assert_lte(height, InventoryPanel.BOTTOM, "Con %s cosas entra todo" % str(counts))
+
+
+func test_every_item_and_relic_has_its_symbol() -> void:
+	for item: GenericItem in Balance.generic_items.items:
+		_check_symbol(item.id, item.stat, item.effect)
+	for relic: SpecialItem in Balance.shop.items:
+		_check_symbol(relic.id, relic.stat, &"")
+
+
+func _check_symbol(id: StringName, stat: StringName, effect: StringName) -> void:
+	var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LootSymbols.FILE))
+	assert_true(map["ids"].has(String(id)) or map["stats"].has(String(stat)) or map["effects"].has(String(effect)),
+			"%s tiene símbolo" % id)
+	assert_not_null(LootSymbols.texture(LootSymbols.key_for(id, stat, effect)))
 
 
 # --- Yole antes del boss (pedido del grupo, 2026-12-31) ---
