@@ -869,3 +869,12 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **La anterior queda guardada** (`tali_furia_prueba.glb`): para volver, cambiar `model_variants` en `data/characters/tali.tres`.
 - **Tapado corregido (mismo día):** al grupo le gustó el modelo, pero el tapado se movía raro al caminar y correr: las puntas de adelante se daban vuelta y saltaban hasta 46 cm entre dos cuadros. Ahora cuelga de la cadera, solo se abre hacia afuera cuando pasa una pierna y las tiras vecinas se mueven juntas (`tools/modelos/tali2/coat.py`). El salto más grande quedó en 6 cm y hay un test que lo controla. La protuberancia también se suavizó.
 - **El viaje en nave del Stage 2** no convenció del todo: se va a cambiar más adelante.
+
+## Modelos nuevos de los demás personajes (2026-12-30, rama `tali-nuevo`)
+
+- **Pedido:** al grupo le encantó la Furia y pidió hacer todos los demás con la misma calidad, seguidos y sin esperar el OK entre uno y otro. Los dibujos originales no se suben, porque el repo es público.
+- **Croco:** era una cápsula y ahora tiene modelo, a partir de los dibujos del grupo: sombrero, poncho, monóculo, cicatrices, boleadoras y cola, con 11 animaciones.
+  - **Arma adaptativa:** es una sola y se transforma. Escopeta, revólver y rifle, según el modo; el francotirador es para el Tiro por Contrato y el cañón láser, para el Riel. El dibujo no dice qué forma va con cada habilidad: lo asumí por el nombre. La energía entre las chapas es azul, como en el dibujo; el verde agua queda para la curación.
+  - **Alto:** 2,15 m con el sombrero (2 m sin él, como todos). El choque sigue siendo el de la cápsula.
+  - **Señuelo:** el holograma ahora tiene la forma del Croco en vez de una cápsula.
+  - **No cambia el juego:** mismos tiempos, daño y lugar de donde salen los tiros. Con 4 jugadores y 11 enemigos da 141 a 144 fps, contra 142 a 145 con la cápsula.

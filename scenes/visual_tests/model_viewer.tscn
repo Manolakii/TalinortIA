@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/visual_tests/tali_model_viewer.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/visual_tests/model_viewer.gd" id="1"]
 
-[node name="TaliModelViewer" type="Control"]
+[node name="ModelViewer" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

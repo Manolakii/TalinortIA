@@ -18,6 +18,7 @@ var _world: Node3D
 var _actor: Node3D
 var _model: PlayerModel
 var _weapons: AgucciWeapons
+var _croco_weapon: CrocoWeapon
 var _comic: ComicActors
 var _moves: Array = []
 var _move: int = 0
@@ -106,6 +107,7 @@ func show_character(data: CharacterData, form: StringName, color: Color) -> void
 	_world.add_child(_actor)
 	_model = null
 	_weapons = null
+	_croco_weapon = null
 	_moves = []
 	var path: String = data.model_variants.get(form, data.model_path)
 	if path != "":
@@ -116,8 +118,12 @@ func show_character(data: CharacterData, form: StringName, color: Color) -> void
 			_weapons = AgucciWeapons.new()
 			_actor.add_child(_weapons)
 			_weapons.attach(_model)
+		elif data.id == &"croco":
+			_croco_weapon = CrocoWeapon.new()
+			_actor.add_child(_croco_weapon)
+			_croco_weapon.attach(_model)
 	else:
-		# El Croco todavía no tiene diseño: la misma cápsula que en el juego.
+		# Sin modelo, la misma cápsula que en el juego.
 		_actor.add_child(_capsule(data, color))
 	_dress(_actor)
 
@@ -160,11 +166,21 @@ func _process(delta: float) -> void:
 	var time: float = _model.length_of(animation)
 	_model.play_action(animation, time)
 	_move_left = time
+	hold_weapon_for(animation)
+
+
+## Saca el arma que va con esa animación.
+func hold_weapon_for(animation: StringName) -> void:
 	if _weapons != null:
 		if String(animation).begins_with("Cut"):
 			_weapons.draw_katana()
 		elif animation == &"Shoot":
 			_weapons.draw_smg()
+	elif _croco_weapon != null:
+		_croco_weapon.set_form(CrocoWeapon.FORM_OF.get(animation, CrocoWeapon.Form.PISTOL))
+		_croco_weapon.charge = 1.0 if animation == &"Rail" else (0.6 if animation == &"Aim" else 0.0)
+		if animation in [&"Shotgun", &"Pistol", &"Rifle", &"Snipe"]:
+			_croco_weapon.fire(1.6 if animation != &"Rifle" else 0.8)
 
 
 func _dress(body: Node3D) -> void:

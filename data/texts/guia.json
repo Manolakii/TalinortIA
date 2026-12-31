@@ -24,17 +24,17 @@
 		]
 	},
 	"croco": {
-		"passive": {"name": "Arma Adaptativa", "anim": [], "facts": "Primer tiro tras cambiar: +{mode_switch_bonus%}",
+		"passive": {"name": "Arma Adaptativa", "anim": ["Shotgun", "Pistol", "Rifle"], "facts": "Primer tiro tras cambiar: +{mode_switch_bonus%}",
 			"text": "El arma cambia sola según la distancia: de cerca escopeta, a media distancia pistola y de lejos rifle. Los aros del piso marcan dónde cambia. Además, en cada sala hay un élite con precio: si lo matás vos, te da oro extra."},
 		"forms": [
 			{"name": "", "art": "", "variant": "", "abilities": [
-				{"name": "Tres armas en una", "anim": [], "words": ["escopeta", "pistola", "rifle"], "facts": "Escopeta: {shotgun_pellets} x {shotgun_damage} · Pistola: {pistol_damage} · Rifle: {rifle_burst} x {rifle_damage}",
+				{"name": "Tres armas en una", "anim": ["Shotgun", "Pistol", "Rifle"], "words": ["escopeta", "pistola", "rifle"], "facts": "Escopeta: {shotgun_pellets} x {shotgun_damage} · Pistola: {pistol_damage} · Rifle: {rifle_burst} x {rifle_damage}",
 					"text": "La escopeta tira en cono y empuja. La pistola va tiro a tiro. El rifle dispara ráfagas de lejos. Moverte bien es elegir bien el arma."},
-				{"name": "Tiro por Contrato", "anim": [], "words": ["Contrato"], "facts": "{contract_min_damage} a {contract_max_damage} de daño · Recarga: {contract_cooldown} s",
+				{"name": "Tiro por Contrato", "anim": ["Aim", "Snipe"], "words": ["Contrato"], "facts": "{contract_min_damage} a {contract_max_damage} de daño · Recarga: {contract_cooldown} s",
 					"text": "Te plantás y cargás un tiro que atraviesa todo en línea. Carga completa: {contract_full_charge} s. Si mata, recuperás {contract_kill_refund%} de la recarga y pega un poquito más por el resto de la partida."},
-				{"name": "Ruta de Escape", "anim": [], "words": ["Ruta de Escape", "señuelo"], "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una",
+				{"name": "Ruta de Escape", "anim": ["Dodge"], "words": ["Ruta de Escape", "señuelo"], "facts": "{dodge_charges} cargas · {dodge_recharge} s cada una",
 					"text": "Voltereta que deja un señuelo: los enemigos le pegan a él durante {decoy_duration} s. También deja un rastro que acelera a tus amigos."},
-				{"name": "El Modo que Ni Fadied Conocía", "anim": [], "words": ["Riel"], "facts": "{rail_dps} de daño por segundo · {rail_duration} s",
+				{"name": "El Modo que Ni Fadied Conocía", "anim": ["Rail", "Rail", "Rail", "Rail"], "words": ["Riel"], "facts": "{rail_dps} de daño por segundo · {rail_duration} s",
 					"text": "Un rayo continuo que gira lento y atraviesa todo. Después el arma se recalienta y quedás {overheat_duration} s solo con la pistola."}]}
 		]
 	},

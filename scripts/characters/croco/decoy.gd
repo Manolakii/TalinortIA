@@ -41,6 +41,20 @@ func setup(color: Color, height: float, radius: float, duration: float, priority
 	add_child(hurtbox)
 
 
+## Un holograma con la forma del que lo dejó, mirando para donde miraba.
+func look_like(path: String, height: float, facing: float) -> void:
+	var model := PlayerModel.new()
+	add_child(model)
+	if not model.setup(path, height):
+		model.queue_free()
+		return
+	rotation.y = facing
+	(get_child(0) as MeshInstance3D).visible = false
+	# Primero la profundidad: si no, se ve también lo de adentro.
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	model.freeze_as(_material, &"Pistol")
+
+
 ## Señuelo pistolero: cada `interval` le dispara al enemigo más cercano a `max_range`.
 func shoot_with(shoot: Callable, interval: float, max_range: float) -> void:
 	_shoot = shoot

@@ -13,7 +13,12 @@ func test_tali_uses_her_model() -> void:
 
 func test_without_model_keeps_the_capsule() -> void:
 	RunState.start_run(1)
+	# Ya todos tienen modelo: se le saca al Croco por un momento.
+	var data: CharacterData = Balance.get_character(&"croco")
+	var path: String = data.model_path
+	data.model_path = ""
 	var croco: PlayerCharacter = make_player(&"croco")
+	data.model_path = path
 	assert_null(croco.model, "Sin modelo")
 	assert_true(croco.get_node("Visual/Body").visible, "Sigue la cápsula")
 

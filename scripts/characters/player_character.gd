@@ -827,9 +827,9 @@ func play_model_action(animation: StringName, duration: float) -> void:
 
 
 ## Animación solo de la parte de arriba (el disparo de Pipo): las piernas siguen caminando.
-func play_model_overlay(animation: StringName, duration: float) -> void:
+func play_model_overlay(animation: StringName, duration: float, loop: bool = false) -> void:
 	if model != null:
-		model.play_overlay(animation, duration)
+		model.play_overlay(animation, duration, loop)
 
 
 ## Al caer: con modelo, la animación de caída; con cápsula, se acuesta.

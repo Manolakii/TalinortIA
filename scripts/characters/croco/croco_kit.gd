@@ -63,6 +63,9 @@ var _rings_material: ShaderMaterial
 var _rings_strength: float = 0.0
 var _marker: MeshInstance3D
 var _marker_material: ShaderMaterial
+var _weapon: CrocoWeapon
+## Un rato con el francotirador en la mano después de tirar el Contrato.
+var _snipe_left: float = 0.0
 
 
 func _setup() -> void:
@@ -85,6 +88,13 @@ func _setup() -> void:
 	_rail_beam = GlowBeam.new()
 	add_child(_rail_beam)
 	_build_range_visuals()
+	_weapon = CrocoWeapon.new()
+	_weapon.name = "Weapon"
+	add_child(_weapon)
+	for model: PlayerModel in player.all_models():
+		model.loop_animation(&"Aim")
+		for material: StandardMaterial3D in _weapon.attach(model):
+			player.register_flash_material(material)
 
 
 func _tick(delta: float) -> void:
@@ -99,6 +109,30 @@ func _tick(delta: float) -> void:
 		_update_charge(delta)
 	if _rail_time > 0.0:
 		_update_rail(delta)
+	_update_weapon(delta)
+
+
+## El arma muestra lo que está haciendo.
+func _update_weapon(delta: float) -> void:
+	_snipe_left -= delta
+	var form: CrocoWeapon.Form = CrocoWeapon.Form.PISTOL
+	if _rail_time > 0.0:
+		form = CrocoWeapon.Form.CANNON
+	elif _charging or _snipe_left > 0.0:
+		form = CrocoWeapon.Form.SNIPER
+	elif mode == Mode.SHOTGUN:
+		form = CrocoWeapon.Form.SHOTGUN
+	elif mode == Mode.RIFLE:
+		form = CrocoWeapon.Form.RIFLE
+	_weapon.set_form(form)
+	_weapon.charge = 1.0 if _rail_time > 0.0 else (clampf(_charge / _full_charge(), 0.0, 1.0) if _charging else 0.0)
+
+
+## El gesto del disparo: sostiene la puntería un poco más que el intervalo, así una ráfaga no baja el arma.
+func _shot_animation(animation: StringName, hold: float) -> void:
+	_snipe_left = 0.0
+	_update_weapon(0.0)
+	player.play_model_overlay(animation, _attack_timer * hold)
 
 
 func _handle_input() -> void:
@@ -228,6 +262,8 @@ func _fire(with: int = -1) -> void:
 			Sound.play("gun_shotgun", -5.0)
 			_attack_timer = kd.shotgun_interval / attack_speed()
 			player.start_action(0.25, 0.6)
+			_shot_animation(&"Shotgun", 1.3)
+			_weapon.fire(1.6)
 			var pellets: int = kd.shotgun_pellets + int(upgrade_value(&"croco_escopeta_mas"))
 			for i: int in pellets:
 				var t: float = float(i) / maxf(pellets - 1, 1) - 0.5
@@ -241,6 +277,8 @@ func _fire(with: int = -1) -> void:
 			Sound.play("gun_pistol", -6.0)
 			_attack_timer = kd.pistol_interval / attack_speed()
 			player.start_action(0.14, 0.8)
+			_shot_animation(&"Pistol", 1.44)
+			_weapon.fire(1.0)
 			var shot: DamageInfo = make_hit(kd.pistol_damage * bonus, DamageInfo.Kind.BASIC)
 			# Puntería de pistola (mejora): más chance de crítico (se vuelve a tirar con la chance nueva).
 			var extra_crit: float = upgrade_value(&"croco_punteria_rifle")
@@ -253,12 +291,14 @@ func _fire(with: int = -1) -> void:
 			_attack_timer = kd.rifle_interval / attack_speed()
 			var burst: int = kd.rifle_burst + int(upgrade_value(&"croco_rafaga_extra"))
 			player.start_action(kd.rifle_burst_gap * burst + 0.1, 0.7)
+			_shot_animation(&"Rifle", 1.3)
 			for i: int in burst:
 				schedule(i * kd.rifle_burst_gap, _rifle_bullet.bind(bonus))
 
 
 func _rifle_bullet(bonus: float) -> void:
 	Sound.play("gun_rifle", -9.0)
+	_weapon.fire(0.8)
 	# Rifle pesado (mejora): las balas del rifle pegan más.
 	var info: DamageInfo = make_hit(kd.rifle_damage * bonus * (1.0 + upgrade_value(&"croco_pistola_pesada")),
 			DamageInfo.Kind.BASIC)
@@ -281,6 +321,7 @@ func _start_charge() -> void:
 	_charging = true
 	_charge = 0.0
 	_aim_line.visible = true
+	player.play_model_action(&"Aim", kd.contract_max_hold + 1.0)
 
 
 func _update_charge(delta: float) -> void:
@@ -329,6 +370,10 @@ func _fire_contract(charged: float = -1.0) -> void:
 				enemy.make_vulnerable(upgrade_value(&"croco_contrato_rapido"), REINFORCED_TIME, player)
 	beam_fx(from, player.aim_direction, kd.contract_length, kd.contract_width, player.slot.color, true)
 	player.start_action(0.2, 0.3)
+	_snipe_left = 0.45
+	_update_weapon(0.0)
+	_weapon.fire(2.4)
+	player.play_model_action(&"Snipe", 0.45)
 	var killed: bool = false
 	for hurtbox: Hurtbox in targets:
 		var victim := hurtbox.receiver as Combatant
@@ -346,6 +391,8 @@ func _cancel_charge() -> void:
 	if _charging:
 		_charging = false
 		_aim_line.visible = false
+		if player.model != null:
+			player.model.stop_action()
 
 
 # --- Ruta de Escape ---
@@ -364,6 +411,8 @@ func do_dodge() -> void:
 	decoy.setup(player.slot.color, data.placeholder_height, data.placeholder_radius,
 			(kd.decoy_duration + upgrade_value(&"croco_senuelo_largo"))
 			* (kd.gunslinger_duration_multiplier if gunslinger else 1.0), kd.decoy_priority)
+	if data.model_path != "":
+		decoy.look_like(data.model_path, data.model_height, player.visual.rotation.y)
 	if gunslinger:
 		decoy.shoot_with(_decoy_shot, kd.gunslinger_interval, kd.pistol_range)
 	if has_upgrade(&"croco_senuelo_explota"):
@@ -405,6 +454,7 @@ func _use_ultimate() -> bool:
 	var effects: AttackEffects = AttackEffects.of(player)
 	_rail_beam.paint(data.effect_style, player.slot.color, effects.brightness() if effects != null else 1.0)
 	_rail_beam.visible = true
+	player.play_model_overlay(&"Rail", _rail_time, true)
 	say("¡Esto lo cobro doble!", Color.WHITE, 1.2)
 	shake_camera(Balance.combat.shake_heavy * 0.5)
 	return true
@@ -448,6 +498,8 @@ func _update_rail(delta: float) -> void:
 func _end_rail() -> void:
 	_rail_time = 0.0
 	_rail_beam.visible = false
+	if player.model != null:
+		player.model.stop_overlay()
 	_overheat = kd.overheat_duration
 	say("¡Recalentada!", Color(0.85, 0.85, 0.9))
 	if has_upgrade(&"croco_potenciador"):

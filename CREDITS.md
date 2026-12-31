@@ -12,6 +12,7 @@ Assets y herramientas de terceros usados en TalinortIA. Cada uno con su licencia
 | Diseños de HUD de Champaka, Pipo, Agucci y Tali (`assets/ui/hud/`) | El grupo | Propios | Retratos e íconos de habilidades recortados de los diseños de HUD del grupo (prueba, 2026-11-17) |
 | Modelo nuevo de Tali (`assets/models/characters/tali/tali.glb`) | Hecho por nosotros con `tools/modelos/tali2/`, a partir de los dibujos del grupo | Propio | Modelo, textura y animaciones (2026-12-30) |
 | Modelo nuevo de la Furia de Tali (`assets/models/characters/tali/tali_furia.glb`) | Hecho por nosotros con `tools/modelos/furia2/`, a partir de los dibujos del grupo | Propio | Modelo, textura y animaciones (2026-12-30) |
+| Modelo del Croco y su arma (`assets/models/characters/croco/`) | Hechos por nosotros con `tools/modelos/croco/` y `tools/modelos/croco_arma/`, a partir de los dibujos del grupo | Propio | Modelos, texturas y animaciones |
 | Bocetos e imágenes de interfaz generados con Higgsfield (`docs/referencias/ui/`) | El grupo (generados con Higgsfield) | Propios | Bocetos de estilo de la interfaz (2026-11-29). Las piezas que se integren al juego se anotan acá |
 | Cinzel (`assets/fonts/Cinzel.ttf`) | Natanael Gama | SIL Open Font License 1.1 (`assets/fonts/OFL_Cinzel.txt`) | Títulos de la interfaz |
 | Signika (`assets/fonts/Signika.ttf`) | Anna Giedryś | SIL Open Font License 1.1 (`assets/fonts/OFL_Signika.txt`) | Textos y números de la interfaz |

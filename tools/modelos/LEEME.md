@@ -87,3 +87,18 @@ blender -b --factory-startup -P rig.py -- furia.npz huesos.npz furia_color.png t
 ```
 
 `garb.py` es la ropa, `hard.py` lo duro (cuernos, garras, dientes, placas, pinchos) y `anims.py` las 11 animaciones. El chaleco se mueve con el mismo sistema que el tapado (`tali2/coat.py`). La copia armada está en `art_src/tali_furia.blend`.
+
+## Los demás personajes (2026-12-30)
+
+Desde el Croco, todos comparten las herramientas de `comun/`, y cada personaje tiene su carpeta (`croco/`, `croco_arma/`…) con sus medidas, piezas, pintura, pesos y animaciones. Hacen falta los dibujos del grupo alineados (`comun/alinear.py`) y las mismas bibliotecas de Python que Tali.
+
+```
+python comun/sculpt.py <personaje> <raw>                       # esculpe todas las piezas
+python comun/assemble.py <personaje> <raw> modelo.npz          # junta, simplifica y despliega
+python <personaje>/paint.py modelo.npz <dibujos> color.png 2048
+python <personaje>/bones.py modelo.npz huesos.npz
+blender -b --factory-startup -P <personaje>/rig.py -- modelo.npz huesos.npz color.png salida.glb copia.blend
+blender -b --factory-startup -P comun/objeto.py -- croco_arma modelo.npz color.png salida.glb .001 copia.blend   # lo que no tiene esqueleto
+```
+
+`comun/pose.py` arma las poses: pies apoyados, manos que agarran un arma en un lugar exacto, cola y telas con peso. El arma del Croco tiene un nudo por pieza, y el juego muestra las del modo que toca (`scripts/characters/croco/croco_weapon.gd`). Para ver cualquier modelo de cerca: `scenes/visual_tests/model_viewer.tscn`.

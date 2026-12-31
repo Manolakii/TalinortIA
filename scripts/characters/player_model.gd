@@ -61,6 +61,12 @@ func setup(path: String, height: float) -> bool:
 	return true
 
 
+## Para las que se sostienen (apuntar): se repiten mientras dure la acción.
+func loop_animation(animation: StringName) -> void:
+	if has_animation(animation):
+		_anim.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+
+
 ## Cambia la animación de quieto (en loop).
 func set_idle(animation: String) -> void:
 	if not has_animation(animation):
@@ -81,6 +87,27 @@ func has_animation(animation: StringName) -> bool:
 	return _anim != null and _anim.has_animation(animation)
 
 
+## Los nombres de todas sus animaciones.
+func animations() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _anim != null:
+		for one: String in _anim.get_animation_list():
+			if one != "RESET":
+				out.append(StringName(one))
+	return out
+
+
+## Lo deja quieto como un holograma: el material de cada malla pasa a ser `material`.
+func freeze_as(material: Material, animation: StringName) -> void:
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = material
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if has_animation(animation):
+		_anim.play(animation)
+		_anim.seek(0.0, true)
+		_anim.pause()
+
+
 ## Cuánto dura una animación (0 si no la tiene).
 func length_of(animation: StringName) -> float:
 	return _anim.get_animation(animation).length if has_animation(animation) else 0.0
@@ -98,8 +125,14 @@ func play_action(animation: StringName, duration: float) -> void:
 	_play(animation, maxf(length / _action_left, 1.0), true)
 
 
-## Animación de la parte de arriba (disparar caminando). Dura `duration` segundos.
-func play_overlay(animation: StringName, duration: float) -> void:
+## Corta la acción en curso (soltar la carga sin disparar).
+func stop_action() -> void:
+	_action_left = 0.0
+
+
+## Animación de la parte de arriba (disparar caminando). Dura `duration` segundos: se estira para
+## entrar justo o, con `loop`, se repite a su ritmo (el Riel del Croco).
+func play_overlay(animation: StringName, duration: float, loop: bool = false) -> void:
 	if not has_animation(animation) or _down or _action_left > 0.0:
 		return
 	if _overlay == null:
@@ -112,7 +145,8 @@ func play_overlay(animation: StringName, duration: float) -> void:
 	if not library.has_animation(animation):
 		library.add_animation(animation, _upper_body_copy(_anim.get_animation(animation)))
 	_overlay_left = maxf(duration, 0.05)
-	_overlay.speed_scale = library.get_animation(animation).length / _overlay_left
+	library.get_animation(animation).loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	_overlay.speed_scale = 1.0 if loop else library.get_animation(animation).length / _overlay_left
 	_overlay.stop()
 	_overlay.play(animation)
 	_overlay.seek(0.0, true)
@@ -129,6 +163,10 @@ func _upper_body_copy(source: Animation) -> Animation:
 				copy.remove_track(i)
 				break
 	return copy
+
+
+func stop_overlay() -> void:
+	_stop_overlay()
 
 
 func _stop_overlay() -> void:
