@@ -144,3 +144,53 @@ func test_inventory_table_shows_what_you_have() -> void:
 	panel._move_vertical(1)
 	assert_eq(panel._detail_title.text, "Contrato letal Lv 1", "Y abajo, las mejoras")
 	assert_string_contains(panel._detail_text.text, "15%")
+
+
+# --- Yole antes del boss (pedido del grupo, 2026-12-31) ---
+
+func _last_stop() -> ShopPanel:
+	var shop := ShopPanel.new()
+	shop.last_stop = true
+	add_child(shop)
+	shop.open(_player, 0, 1)
+	return shop
+
+
+func test_last_stop_sells_three_room_items() -> void:
+	RunState.gold[0] = 1000
+	var shop := _last_stop()
+	var kinds: Array = shop.rows().map(func(r: Dictionary) -> StringName: return r["kind"])
+	assert_eq(kinds, [&"item", &"item", &"item", &"reroll", &"leave"])
+	var row: Dictionary = shop.rows()[0]
+	var item: GenericItem = Balance.generic_items.get_item(row["id"])
+	assert_eq(row["price"], Balance.shop.boss_stall_prices[item.rarity], "El precio sale de la rareza")
+	shop.choose(0)
+	assert_eq(RunState.get_items(0), [row["id"]], "Da el objeto")
+	assert_eq(RunState.get_gold(0), 1000 - row["price"])
+	shop.choose(0)
+	assert_eq(RunState.get_items(0).size(), 1, "Vendido: no se compra dos veces")
+
+
+func test_last_stop_rerolls_and_keeps_its_own_stock() -> void:
+	RunState.gold[0] = 1000
+	var hub_stock: Array = _shop().rows().map(func(r: Dictionary) -> StringName: return r["id"])
+	var shop := _last_stop()
+	shop.choose(3)
+	assert_eq(RunState.get_gold(0), 975)
+	assert_eq(shop.rows()[3]["price"], 50, "Volver a tirar sube 25 cada vez")
+	shop.choose(0)
+	assert_eq(_last_stop().rows().map(func(r: Dictionary) -> bool: return r["sold"]).count(true), 1,
+			"Si vuelve, sigue lo mismo")
+	assert_eq(_shop().rows().map(func(r: Dictionary) -> StringName: return r["id"]), hub_stock,
+			"La tienda de Birig Bamba no se toca")
+
+
+func test_boss_stall_opens_for_the_one_who_asks() -> void:
+	var stall := BossStall.new()
+	add_child_autofree(stall)
+	stall.setup([_player])
+	var shop: ShopPanel = stall.open_shop(_player)
+	assert_true(_player.menu_locked)
+	assert_eq(shop.rows().size(), 5)
+	shop.close()
+	assert_false(_player.menu_locked)

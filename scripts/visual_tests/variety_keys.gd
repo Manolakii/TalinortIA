@@ -61,6 +61,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			show_doors()
 		KEY_P:
 			win_room()
+		KEY_Y:
+			show_boss_stall()
 		KEY_L:
 			next_room(RoomKind.Type.ELITE)
 		KEY_U:
@@ -112,6 +114,23 @@ func show_doors() -> void:
 		player.reset_physics_interpolation()
 
 
+## Yole al lado de la puerta del boss, con oro para comprarle. Funciona en cualquier sala.
+func show_boss_stall() -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run.in_challenge or is_instance_valid(run.boss_stall):
+		return
+	_end_fight(run)
+	run._done = true
+	for door: RoomDoor in run._exit_doors:
+		door.queue_free()
+	run._exit_doors.clear()
+	run._show_boss_door()
+	for player: PlayerCharacter in run.players:
+		RunState.add_gold(player.slot.index, 400)
+		player.global_position = run.boss_stall.global_position + Vector3(player.slot.index * 1.5 - 1.5, 0, 4.0)
+		player.reset_physics_interpolation()
+
+
 func go_to_scenario(scenario: int) -> void:
 	var run: Node = _run()
 	if run == null or run._transitioning or run.in_challenge:
@@ -138,7 +157,7 @@ func next_room(type: int = -1) -> void:
 
 ## Las últimas partidas, por escenario. En naranja, las salas que también salieron en la anterior.
 func summary() -> String:
-	var text: String = "[b]Prueba de variedad[/b]\nO: ver las puertas (cada toque, otro par)\nP: ganar la sala y cobrar el premio\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
+	var text: String = "[b]Prueba de variedad[/b]\nO: ver las puertas (cada toque, otro par)\nP: ganar la sala y cobrar el premio\nY: Yole antes del boss (con 400 de oro)\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
 	text += _troop()
 	for i: int in range(maxi(runs.size() - RUNS_SHOWN, 0), runs.size()):
 		text += "\n[b]Partida %d[/b]%s\n" % [i + 1, " (esta)" if i == runs.size() - 1 else ""]

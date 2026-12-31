@@ -24,6 +24,13 @@ extends Resource
 @export var reroll_base: int = 25
 @export var reroll_step: int = 25
 
+@export_group("Última parada, antes del boss")
+## Yole al lado de la puerta del Gronk Gigante (pedido del grupo, 2026-12-31): cuántos objetos de sala le
+## ofrece a cada jugador, y cuánto cuestan según la rareza (común, raro, épico, legendario). Volver a tirar
+## cuesta lo mismo que en Birig Bamba.
+@export var boss_stall_items: int = 3
+@export var boss_stall_prices: Array[int] = [40, 75, 140, 240]
+
 
 func get_item(id: StringName) -> SpecialItem:
 	for item: SpecialItem in items:
@@ -38,6 +45,10 @@ func price_of(item: SpecialItem) -> int:
 
 func price_for(rarity: int) -> int:
 	return rarity_prices[mini(rarity, rarity_prices.size() - 1)]
+
+
+func item_price(item: GenericItem) -> int:
+	return boss_stall_prices[mini(item.rarity, boss_stall_prices.size() - 1)]
 
 
 ## Reliquias de esa rareza que el jugador no tiene.

@@ -1,5 +1,27 @@
 {
 	"_nota": "Charlas de los NPCs de Birig Bamba. Cada NPC tiene charlas por personaje (tali, croco, agucci, maestro, pipo, champaka) y una 'default'. Cada charla es una lista de líneas. La primera charla de la primera visita es la primera de la lista; después van rotando cada vez que le hablás. Si no hay para ese personaje, usa 'default'.",
+	"yole_boss": {
+		"nombre": "Yole Sajor",
+		"iniciales": "YS",
+		"color": "#8f8f9a",
+		"charlas": {
+			"default": [
+				[
+					"¿Qué hago acá? Negocios. Atrás de esa puerta hay un Gronk del tamaño de mi deuda.",
+					"Vos vas a pelear, yo vendo. Cada uno en lo suyo.",
+					"Traje tres cosas para vos. Mirá bien, que después de esto no hay más puesto."
+				],
+				[
+					"Llegaste hasta acá. Yo había apostado que no. Perdí, así que ahora me tenés que comprar algo.",
+					"Tres objetos, recién caídos del camión. El camión sigue andando, no preguntes."
+				],
+				[
+					"Escuchá... ¿sentís cómo tiembla el piso? Ese es él. Está de buen humor, por ahora.",
+					"El oro no te lo podés llevar al más allá. Dejámelo a mí, que yo lo cuido."
+				]
+			]
+		}
+	},
 	"yole": {
 		"nombre": "Yole Sajor",
 		"iniciales": "YS",

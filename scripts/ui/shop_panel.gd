@@ -18,6 +18,8 @@ const GOLD := Color(1.0, 0.82, 0.3)
 const BOX_COLOR := Color(0.85, 0.6, 1.0)
 
 var player: PlayerCharacter
+## Yole antes del boss (2026-12-31): 3 objetos de sala en vez de reliquias. Se marca antes de abrir.
+var last_stop: bool = false
 var _rows: Array[Dictionary] = []  # {kind, id, price, label, desc, color}
 var _row_nodes: Array[PanelContainer] = []
 var _selected: int = 0
@@ -33,7 +35,8 @@ var _stage: ShopStage
 ## `intro`: lo que Yole dice antes de mostrar la mercadería (solo en pantalla completa).
 func open(shopper: PlayerCharacter, column: int, columns: int, intro: Array = []) -> void:
 	player = shopper
-	Hints.show("tienda")
+	if not last_stop:
+		Hints.show("tienda")
 	layer = 35
 	player.menu_locked = true
 	player.slot.input.consume_all()
@@ -55,8 +58,12 @@ func open(shopper: PlayerCharacter, column: int, columns: int, intro: Array = []
 			var spacer := Control.new()
 			spacer.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 			row.add_child(spacer)
-	_say(Dialogue.line("yole_saludo"))
+	_say(_greeting())
 	_refresh()
+
+
+func _greeting() -> String:
+	return Dialogue.line("yole_boss_saludo" if last_stop else "yole_saludo")
 
 
 func _physics_process(delta: float) -> void:
@@ -85,7 +92,7 @@ func _open_stage(intro: Array) -> void:
 	_stage = ShopStage.new()
 	# Hermana del panel: al irse termina de cerrarse sola.
 	get_parent().add_child(_stage)
-	_stage.talk_finished.connect(func() -> void: _say(Dialogue.line("yole_saludo")))
+	_stage.talk_finished.connect(func() -> void: _say(_greeting()))
 	_stage.hovered.connect(_point_at)
 	_stage.clicked.connect(func(index: int) -> void:
 		if _stage.is_shopping():
@@ -141,7 +148,7 @@ func close() -> void:
 	if is_instance_valid(player):
 		player.menu_locked = false
 		player.slot.input.consume_all()
-		Dialogue.say("yole_chau", player.global_position + Vector3.UP * 2.6, GOLD)
+		Dialogue.say("yole_boss_chau" if last_stop else "yole_chau", player.global_position + Vector3.UP * 2.6, GOLD)
 	if _stage != null:
 		_stage.close()
 	closed.emit()
@@ -151,21 +158,33 @@ func close() -> void:
 # --- Stock ---
 
 func _state() -> Dictionary:
-	return RunState.shop_state[player.slot.index]
+	return _states()[player.slot.index]
+
+
+func _states() -> Dictionary[int, Dictionary]:
+	return RunState.boss_shop_state if last_stop else RunState.shop_state
 
 
 ## Stock de esta visita (se arma la primera vez que habla con Yole).
 func _ensure_stock() -> void:
 	var index: int = player.slot.index
-	if RunState.shop_state.has(index) and RunState.shop_state[index].get("visit", -1) == RunState.visit:
+	if _states().has(index) and _states()[index].get("visit", -1) == RunState.visit:
 		_build_rows()
 		return
-	RunState.shop_state[index] = {"visit": RunState.visit, "rerolls": 0}
+	_states()[index] = {"visit": RunState.visit, "rerolls": 0}
 	_roll()
 
 
 func _roll() -> void:
 	var state: Dictionary = _state()
+	if last_stop:
+		var owned: Array = RunState.get_items(player.slot.index)
+		state["items"] = Balance.generic_items.offer(owned, RunState.rng, Balance.shop.boss_stall_items).map(
+				func(item: GenericItem) -> Dictionary:
+					return {"id": item.id, "level": GenericItemList.level_of(owned, item.id) + 1})
+		state["sold"] = []
+		_build_rows()
+		return
 	var stock: Array[SpecialItem] = Balance.shop.roll_stock(RunState.get_specials(player.slot.index),
 			RunState.visit, RunState.rng)
 	state["items"] = stock.map(func(item: SpecialItem) -> StringName: return item.id)
@@ -196,6 +215,11 @@ func _build_rows() -> void:
 	var state: Dictionary = _state()
 	var sold: Array = state.get("sold", [])
 	_rows.clear()
+	if last_stop:
+		for entry: Dictionary in state.get("items", []):
+			_rows.append(_item_row(Balance.generic_items.get_item(entry["id"]), entry["level"], sold))
+		_add_last_rows()
+		return
 	# Mímico recién conseguido: primero elegís qué copia.
 	if _picking_mimic():
 		for option: Dictionary in player.mimic_options():
@@ -231,6 +255,21 @@ func _build_rows() -> void:
 			"label": "Mystery Box", "desc": "Una reliquia al azar: casi siempre rara, a veces épica o legendaria... y a veces maldita",
 			"short": "Una reliquia al azar, a veces maldita",
 			"color": BOX_COLOR, "sold": false})
+	_add_last_rows()
+
+
+## Un objeto de sala, con el nivel al que quedaría.
+func _item_row(item: GenericItem, level: int, sold: Array) -> Dictionary:
+	var rarity: String = GenericItem.RARITY_NAMES[item.rarity]
+	return {"kind": &"item", "id": item.id, "price": Balance.shop.item_price(item),
+			"label": "[%s] %s" % [rarity, item.title_at(level)], "name": item.display_name,
+			"tag": "OBJETO %s" % rarity.to_upper(), "letters": item.icon_text,
+			"level": level, "max_level": item.max_level(),
+			"desc": item.describe(level), "color": GenericItem.RARITY_COLORS[item.rarity], "sold": sold.has(item.id)}
+
+
+## Volver a tirar e irse.
+func _add_last_rows() -> void:
 	_rows.append({"kind": &"reroll", "id": &"", "price": reroll_price(), "label": "Volver a tirar el stock",
 			"desc": "Yole busca otra cosa en el fondo del puesto", "short": "Yole busca otra cosa en el forro", "color": Color(0.8, 0.8, 0.85), "sold": false})
 	_rows.append({"kind": &"leave", "id": &"", "price": 0, "label": "Irse",
@@ -259,7 +298,9 @@ func _buy(row: Dictionary) -> void:
 		_build_rows()
 		_refresh()
 		return
-	if row["kind"] == &"special":
+	if row["kind"] == &"item":
+		RunState.add_item(index, row["id"])
+	elif row["kind"] == &"special":
 		RunState.add_special(index, row["id"])
 	else:
 		RunState.add_upgrade(index, row["id"])
@@ -347,7 +388,7 @@ func _build_panel() -> Control:
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 	var title := Label.new()
-	title.text = "Yole Sajor · mercado (negro)"
+	title.text = "Yole Sajor · última parada" if last_stop else "Yole Sajor · mercado (negro)"
 	UiSkin.style_label(title, 20, "title", GOLD)
 	box.add_child(title)
 	_quote = Label.new()

@@ -337,6 +337,15 @@ Los objetos que salen en las salas tienen **rareza** y **nivel**:
 | Ojo de Fadied | Legendario | +15% de chance de crítico | +30% de chance de crítico | — |
 | Pluma de pájaro | Legendario | +1 carga(s) de esquiva | +2 carga(s) de esquiva | — |
 
+### Yole antes del Gronk Gigante (*2026-12-31, pedido del grupo*)
+
+Al terminar el 1-3, Yole Sajor aparece al lado de la puerta del boss con el puesto armado en el piso. Es la última compra del stage.
+
+- **Qué vende:** 3 **objetos de sala** (no reliquias) para cada jugador; cada uno ve los suyos, con las mismas chances de rareza que en los premios. Si ya lo tenés, te ofrece el nivel siguiente.
+- **Precios:** común 40, raro 75, épico 140, legendario 240.
+- **Volver a tirar:** 25 de oro, y sube 25 cada vez, igual que en Birig Bamba.
+- No vende la Mystery Box ni reliquias, y no toca el stock de Birig Bamba.
+
 ### Reliquias del Black Market (*2026-11-20, documento del grupo "Objetos, mejoras y reliquias"*)
 
 La tienda de Yole Sajor es el **Black Market**: vende **reliquias**, que no son objetos de sala (no tienen niveles y se compran una vez). Una reliquia legendaria general siempre es mejor que un objeto legendario Lv 1.

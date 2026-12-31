@@ -26,6 +26,8 @@ const SAY_SHOP := Rect2(700, 40, 830, 104)
 const LINING_AREA := Rect2(330, 156, 1640, 840)
 const POCKETS := Rect2(652, 212, 1180, 560)
 const POCKET := Vector2(380, 262)
+## Con una sola fila (Yole antes del boss, 3 objetos), los bolsillos usan todo el alto.
+const TALL_POCKET := Vector2(380, 430)
 const GAP := 20
 const BARS_TOP := 800.0
 const LETTERS_PER_SECOND := 48.0
@@ -282,15 +284,20 @@ func _rebuild(gold: int) -> void:
 		card.queue_free()
 	_cards.clear()
 	var pockets: int = 0
+	var goods: int = _rows.filter(func(r: Dictionary) -> bool: return not r["kind"] in [&"box", &"reroll", &"leave"]).size()
+	var one_row: bool = goods <= _grid.columns
+	var pocket: Vector2 = TALL_POCKET if one_row else POCKET
+	_scroll.position.y = POCKETS.position.y - 16.0 + (44.0 if one_row else 0.0)
 	for i: int in _rows.size():
 		var data: Dictionary = _rows[i]
 		var is_bar: bool = data["kind"] in [&"box", &"reroll", &"leave"]
 		var info: Dictionary = {"name": data.get("name", data["label"]), "text": data.get("short", data["desc"]), "color": data["color"],
-				"tag": data.get("tag", ""), "art": data.get("art"),
+				"tag": data.get("tag", ""), "art": data.get("art"), "letters": data.get("letters", ""),
+				"level": data.get("level", 0), "max_level": data.get("max_level", 0),
 				"footer": "%d de oro" % data["price"] if data["price"] > 0 else "",
 				"footer_color": UiSkin.GOLD if gold >= data["price"] else Color(0.95, 0.45, 0.38)}
-		var card := BigCard.new().setup(info, Vector2(POCKET.x, 116) if is_bar else POCKET, slot.color,
-				BigCard.Look.BAR if is_bar else BigCard.Look.POCKET)
+		var card := BigCard.new().setup(info, Vector2(POCKET.x, 116) if is_bar else pocket, slot.color,
+				BigCard.Look.BAR if is_bar else (BigCard.Look.LONG_POCKET if one_row else BigCard.Look.POCKET))
 		(_bars if is_bar else _grid).add_child(card)
 		if data["sold"]:
 			card.set_sold(false)

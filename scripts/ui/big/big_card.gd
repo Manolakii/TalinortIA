@@ -11,13 +11,15 @@ signal hovered
 signal clicked
 
 ## TALL: vertical, para elegir. POCKET: bolsillo del chaleco de Yole. BAR: baja y ancha, sin dibujo.
-enum Look { TALL, POCKET, BAR }
+## LONG_POCKET: bolsillo alto, con lo de TALL adentro (Yole antes del boss).
+enum Look { TALL, POCKET, BAR, LONG_POCKET }
 
 const FOLLOW := 18.0
 const COLORS: Dictionary = {
 	Look.TALL: [Color(0.07, 0.057, 0.05), Color(0.42, 0.29, 0.15)],
 	Look.POCKET: [Color(0.265, 0.17, 0.12), Color(0.13, 0.08, 0.055)],
 	Look.BAR: [Color(0.13, 0.095, 0.075), Color(0.42, 0.29, 0.15)],
+	Look.LONG_POCKET: [Color(0.265, 0.17, 0.12), Color(0.13, 0.08, 0.055)],
 }
 
 var accent: Color = UiSkin.BRONZE_LIGHT
@@ -66,7 +68,7 @@ func setup(info: Dictionary, card_size: Vector2, accent_color: Color, card_look:
 	_style.set_corner_radius_all(8)
 	_style.set_content_margin_all(16.0 if look == Look.TALL else 14.0)
 	_style.anti_aliasing_size = 0.7
-	if look == Look.POCKET:
+	if look in [Look.POCKET, Look.LONG_POCKET]:
 		_style.corner_radius_bottom_left = 26
 		_style.corner_radius_bottom_right = 26
 	body.add_theme_stylebox_override("panel", _style)
@@ -79,6 +81,7 @@ func setup(info: Dictionary, card_size: Vector2, accent_color: Color, card_look:
 		Look.TALL: _build_tall(info, color)
 		Look.POCKET: _build_pocket(info, color)
 		Look.BAR: _build_bar(info, color)
+		Look.LONG_POCKET: _build_long_pocket(info, color)
 	_apply()
 	return self
 
@@ -237,6 +240,16 @@ func _build_pocket(info: Dictionary, color: Color) -> void:
 	text.add_theme_constant_override("line_spacing", -1)
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	footer = _line(info.get("footer", ""), 22, "number", info.get("footer_color", UiSkin.GOLD))
+
+
+func _build_long_pocket(info: Dictionary, color: Color) -> void:
+	var stitches := PocketStitches.new()
+	stitches.set_anchors_preset(Control.PRESET_FULL_RECT)
+	body.add_child(stitches)
+	_build_tall(info, color)
+	if footer != null:
+		footer.add_theme_font_override("font", UiSkin.font("number"))
+		footer.add_theme_font_size_override("font_size", 24)
 
 
 func _build_bar(info: Dictionary, color: Color) -> void:

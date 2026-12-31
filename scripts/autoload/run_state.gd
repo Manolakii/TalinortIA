@@ -66,6 +66,8 @@ var visit: int = 0
 var party: Dictionary[int, Dictionary] = {}
 ## Tienda de Yole Sajor: stock de cada jugador en esta visita.
 var shop_state: Dictionary[int, Dictionary] = {}
+## Lo mismo, para Yole antes del boss.
+var boss_shop_state: Dictionary[int, Dictionary] = {}
 ## Mazo de boletos de la Mystery Box de cada jugador (ver ShopConfig.draw_box).
 var box_bags: Dictionary[int, Array] = {}
 ## Almas del Maestro Uwey (Vasija de espíritus), con decimales.
@@ -126,6 +128,7 @@ func start_run(new_seed: int = 0, shared_recent: Variant = null) -> void:
 	visit = 0
 	party.clear()
 	shop_state.clear()
+	boss_shop_state.clear()
 	box_bags.clear()
 	mimic.clear()
 	souls.clear()
@@ -359,6 +362,7 @@ func return_to_hub() -> void:
 	set_scenario_scaling(0.0, 0.0, 0.0, 0.0)
 	visit += 1
 	shop_state.clear()
+	boss_shop_state.clear()
 	fountain_used.clear()
 	scenario = 0
 	room_index = 0

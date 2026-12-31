@@ -35,6 +35,8 @@ const HINTS: Dictionary = {
 ## Donde aparece el Agucci tenebroso, si ahí hay piso.
 const SHADE_SPOT := Vector3(-6.0, 0.0, -3.0)
 ## Lugar de la puerta de Desafío (a un costado, para no pisar la de la Cabaña).
+## Yole antes del boss, al lado de la puerta del 1-4.
+const BOSS_STALL_SPOT := Vector3(7.0, 0.0, -9.5)
 const CHALLENGE_DOOR_SPOT := Vector3(14.0, 0, -12.5)
 const ENTRY_SPOTS: Array[Vector3] = [Vector3(-1.5, 0, 10.5), Vector3(1.5, 0, 10.5),
 		Vector3(-1.5, 0, 12.5), Vector3(1.5, 0, 12.5)]
@@ -65,6 +67,8 @@ var variants: Dictionary = {}
 var _main: Dictionary = {}
 ## Estilo cómic. F5 lo cambia por el aspecto anterior.
 var comic_look: ComicRoomLook
+## Yole antes del boss (solo en la última sala del 1-3).
+var boss_stall: BossStall
 var _light: LightPreset
 
 
@@ -644,7 +648,17 @@ func finish_room(event_perfect: bool, bonus_item: bool, event_lost: bool) -> voi
 func _show_boss_door() -> void:
 	_doors_shown = true
 	_open_exit_doors(true)
-	show_banner("¡El 1-4! El Gronk Gigante los espera. Entren cuando estén listos (E / X).", -1.0)
+	_show_boss_stall()
+	show_banner("¡El 1-4! El Gronk Gigante los espera. Yole les vende lo último.", -1.0)
+
+
+## Yole con 3 objetos para cada uno, antes del Gronk Gigante (pedido del grupo, 2026-12-31).
+func _show_boss_stall() -> void:
+	boss_stall = BossStall.new()
+	boss_stall.position = RoomGround.nearest(_room_root, BOSS_STALL_SPOT, 2.2, 1.7)
+	_room_root.add_child(boss_stall)
+	boss_stall.setup(players)
+	Hints.show("yole_boss")
 
 
 func _give_gold_reward() -> void:

@@ -111,5 +111,19 @@
 		"Si te preguntan, no me conocés.",
 		"Andá, andá. Y no le digas a nadie dónde compraste eso."
 	],
+	"yole_boss_llega": [
+		"¡Eu! ¡Acá, al costado! Última parada antes del bicho.",
+		"¡Psst! Antes de que los aplaste, ¿no quieren comprar algo?"
+	],
+	"yole_boss_saludo": [
+		"Tres cositas para vos. Las otras las guardo para tu velorio.",
+		"Elegí tranquilo. El Gronk no se va a ningún lado, está ahí parado.",
+		"Mercadería de último momento. Como todo lo que tengo, pero más caro."
+	],
+	"yole_boss_chau": [
+		"¡Suerte, crack! Si perdés, el oro que te queda me lo llevo yo.",
+		"Yo me quedo acá. Por las dudas. Lejos.",
+		"Pegale en el tobillo. O en la cabeza. Vos fijate."
+	],
 	"mimic": ["¡ÑAM!", "¿Pensaste que era oro? Je.", "¡Abrime la tapa ahora, vivo!"]
 }
