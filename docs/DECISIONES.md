@@ -863,6 +863,9 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
 - **Qué es:** modelo hecho de cero a partir de los dibujos del grupo (frente, costado y espalda), con textura pintada, 59 huesos y las 7 animaciones rehechas. El tapado y la protuberancia se mueven solos con cada animación.
 - **No cambia el juego:** mismo alto, choque, daño y tiempos. Pasa de 57.000 a 91.000 triángulos. En Piedras paradas, con 4 jugadores y 11 enemigos, da 170 fps contra 175 del anterior.
 - **El anterior queda guardado** (`tali_prueba.glb`): para volver, cambiar `model_path` en `data/characters/tali.tres`.
-- **Falta:** la Furia sigue con el modelo anterior. Se rehace si al grupo le gusta este.
+- **La Furia nueva (mismo día):** al grupo le gustó Tali, así que la bestia se rehízo igual: de cero, desde los dibujos del grupo, con textura pintada, 60 huesos y sus 11 animaciones (quieta, caminar, correr, tres zarpazos, embestida, aplastón, revoleo, rugido y caída). El chaleco y la cola se mueven con peso, y un test controla que no salten.
+  - **Color:** se mantiene lo que pidió el grupo el 2026-11-27: más roja que en el dibujo, rojo ocre profundo. Medido en el juego, su tono es 10° y el de los avisos de ataque va de 24° a 33°, así que no se confunden.
+  - **No cambia el juego:** mismo alto, choque, daño y tiempos; cada golpe cae en el mismo momento que antes. Con Tali siempre en Furia, 4 jugadores y 11 enemigos, da 149 fps contra 156 de la anterior.
+  - **La anterior queda guardada** (`tali_furia_prueba.glb`): para volver, cambiar `model_variants` en `data/characters/tali.tres`.
 - **Tapado corregido (mismo día):** al grupo le gustó el modelo, pero el tapado se movía raro al caminar y correr: las puntas de adelante se daban vuelta y saltaban hasta 46 cm entre dos cuadros. Ahora cuelga de la cadera, solo se abre hacia afuera cuando pasa una pierna y las tiras vecinas se mueven juntas (`tools/modelos/tali2/coat.py`). El salto más grande quedó en 6 cm y hay un test que lo controla. La protuberancia también se suavizó.
 - **El viaje en nave del Stage 2** no convenció del todo: se va a cambiar más adelante.

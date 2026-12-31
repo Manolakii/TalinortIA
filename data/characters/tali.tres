@@ -18,7 +18,7 @@ crit_multiplier = 1.5
 model_path = "res://assets/models/characters/tali/tali.glb"
 model_height = 2.0
 model_variants = Dictionary[StringName, String]({
-&"furia": "res://assets/models/characters/tali/tali_furia_prueba.glb"
+&"furia": "res://assets/models/characters/tali/tali_furia.glb"
 })
 placeholder_height = 1.5
 placeholder_radius = 0.48

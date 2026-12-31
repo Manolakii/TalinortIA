@@ -24,6 +24,7 @@ BOUNCE = np.array([.02, .05, .08])   # se infla cuando el cuerpo baja, una vez p
 WEIGHT = np.array([.68, .52, .50])   # al moverse cae con su peso: queda más pegada que parada
 OPEN_MAX = np.array([.55, .75, .85])  # tope de apertura
 MARGIN = .014
+LEG_R = globals().get("LEG_R", ((.088, .080), (.080, .066)))   # grosor del muslo y la pantorrilla (la Furia trae el suyo)
 
 
 def _smooth(a, w, loop, op=None):
@@ -70,7 +71,7 @@ def coat_frames(fn, length, n, loop):
         lg = []
         for s in "LR":
             a, b, c = (np.array(M[f"{k}.{s}"].translation) for k in ("thigh", "shin", "foot"))
-            lg += [(a, b, .088, .080), (b, c, .080, .066)]
+            lg += [(a, b, *LEG_R[0]), (b, c, *LEG_R[1])]
         legs.append(lg)
     D, anchor, push = np.array(D), np.array(anchor), np.array(push)
     A = np.array([[l[0] for l in f] for f in legs]); B = np.array([[l[1] for l in f] for f in legs])

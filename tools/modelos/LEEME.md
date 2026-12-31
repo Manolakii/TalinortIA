@@ -73,3 +73,17 @@ blender -b --factory-startup -P rig.py -- tali.npz tali_color.png tali.glb tali.
 ```
 
 `rig.py` arma el esqueleto y corre `anims.py`, que hace las animaciones y mueve la protuberancia, y `coat.py`, que mueve el tapado (peso, balanceo, viento y cuánto se abre están en los números de arriba de todo). Los colores finales están en `GRADE`, en `paint.py`: van más oscuros que el dibujo porque el material del juego los aclara.
+
+## Furia de Tali (2026-12-30)
+
+Está en `furia2/`. Usa lo mismo que Tali nuevo (`tali2/` tiene que estar al lado) y los dibujos de la bestia como `ref_front.png`, `ref_side.png` y `ref_back.png`.
+
+```
+python sculpt.py <raw> head|arms|legs|tail|vest|under|gear|hard   # esculpe cada parte
+python assemble.py <raw> furia.npz                                # junta, simplifica y despliega
+python paint.py furia.npz <dibujos> furia_color.png 2048          # pinta la textura
+python bones.py furia.npz huesos.npz                              # guarda los puntos del esqueleto para Blender
+blender -b --factory-startup -P rig.py -- furia.npz huesos.npz furia_color.png tali_furia.glb tali_furia.blend
+```
+
+`garb.py` es la ropa, `hard.py` lo duro (cuernos, garras, dientes, placas, pinchos) y `anims.py` las 11 animaciones. El chaleco se mueve con el mismo sistema que el tapado (`tali2/coat.py`). La copia armada está en `art_src/tali_furia.blend`.
