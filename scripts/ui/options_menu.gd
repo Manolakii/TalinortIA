@@ -1,21 +1,36 @@
 class_name OptionsMenu
 extends Control
-## Opciones (pedido del grupo): se abre desde la pausa. Cualquier jugador lo maneja:
+## Opciones (pedido del grupo): se abre desde la pausa o el menú de inicio. Cualquier jugador lo maneja:
 ## arriba / abajo para elegir, izquierda / derecha para cambiar, B o Esc para volver.
+## Es parte de la pausa, así que se ve igual (2026-12-31, pedido del grupo): fondo desenfocado, título en
+## pergamino y letras que se ponen amarillas (SettingsList).
 ## Todo se guarda en user://settings.cfg.
 
 signal closed
 
-const ROW_COLOR := Color(0.85, 0.8, 0.7)
-const SELECTED_COLOR := Color(1.0, 0.82, 0.3)
+const BACKDROP: Shader = preload("res://assets/shaders/ui/pause_backdrop.gdshader")
 const QUALITIES: Array[StringName] = [&"low", &"medium", &"high"]
 const QUALITY_NAMES: Array[String] = ["Baja", "Media", "Alta"]
 const ROWS: Array[String] = ["Volumen general", "Música", "Efectos", "Calidad gráfica",
 		"Pantalla completa", "Sacudida de cámara", "Números de daño", "Vibración del joystick",
 		"Consejos de la primera vez", "Volver"]
 
-var selected: int = 0
-var _labels: Array[Label] = []
+## Una línea que explica la opción marcada.
+const NOTES: Array[String] = ["Todo el sonido del juego", "Solo la música", "Golpes, pasos, avisos y voces",
+		"Si el juego va lento, bajala", "O en una ventana", "Cuánto tiembla la pantalla con los golpes fuertes",
+		"Cuánto saca cada golpe, arriba del enemigo", "Con los golpes que das y los que recibís",
+		"Al volver a prenderlos, salen todos de nuevo", ""]
+
+## Abierto desde la pausa: el fondo desenfocado ya está puesto.
+var over_pause: bool = false
+var selected: int:
+	get:
+		return _list.selected
+	set(value):
+		_list.selected = value
+var _list := SettingsList.new()
+var _content: Control
+var _note: Label
 var _wait: float = 0.0
 
 
@@ -23,71 +38,57 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	# Panel de bronce con el título en un cartel de pergamino (UiSkin).
+	if not over_pause:
+		var backdrop := ColorRect.new()
+		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var material := ShaderMaterial.new()
+		material.shader = BACKDROP
+		backdrop.material = material
+		add_child(backdrop)
+	_content = Control.new()
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_content)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", -14)
-	center.add_child(outer)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(column)
 	var scroll := PanelContainer.new()
 	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
 	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	scroll.custom_minimum_size = Vector2(380, 0)
-	scroll.z_index = 1
-	outer.add_child(scroll)
-	var title := UiSkin.label("Opciones", 32, "title", UiSkin.INK, 0)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scroll.add_child(title)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiSkin.box("panel"))
-	panel.custom_minimum_size = Vector2(640, 0)
-	outer.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	panel.add_child(box)
-	box.add_child(Control.new())
-	for i: int in ROWS.size():
-		var row := _label(24)
-		row.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.mouse_entered.connect(func() -> void:
-			if selected != i:
-				selected = i
-				_refresh())
-		row.gui_input.connect(_on_row_input.bind(i))
-		box.add_child(row)
-		_labels.append(row)
-	var hint := UiSkin.label("Arriba / abajo para elegir · Izquierda / derecha para cambiar · B o Esc para volver",
-			15, "body", UiSkin.TEXT_DIM, 4)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(hint)
-	var bottom := Control.new()
-	bottom.custom_minimum_size = Vector2(0, 8)
-	box.add_child(bottom)
+	scroll.custom_minimum_size = Vector2(500, 0)
+	column.add_child(scroll)
+	scroll.add_child(_label("Opciones", 52, "title", UiSkin.INK, 0))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 10)
+	column.add_child(gap)
+	_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_list.moved.connect(_refresh)
+	_list.chosen.connect(func(_id: StringName, _by_mouse: bool) -> void: close())
+	_list.nudged.connect(change)
+	column.add_child(_list)
+	_note = _label("", 21, "body", UiSkin.BRONZE_LIGHT, 5)
+	_note.custom_minimum_size = Vector2(0, 34)
+	column.add_child(_note)
+	var keys := _label("Arriba y abajo para moverte  ·  Izquierda y derecha para cambiar  ·  B o Esc para volver",
+			17, "body", UiSkin.TEXT_DIM, 4)
+	keys.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	keys.offset_bottom = -34.0
+	_content.add_child(keys)
+	_list.set_entries(ROWS.map(func(row: String) -> Array: return [StringName(row), row]))
 	_refresh()
-
-
-## Con el mouse: clic izquierdo cambia hacia adelante, clic derecho hacia atrás.
-func _on_row_input(event: InputEvent, index: int) -> void:
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed:
-		return
-	selected = index
-	if index == ROWS.size() - 1:
-		close()
-	elif click.button_index == MOUSE_BUTTON_LEFT:
-		change(1)
-	elif click.button_index == MOUSE_BUTTON_RIGHT:
-		change(-1)
 
 
 func open() -> void:
 	visible = true
-	selected = 0
+	_list.set_entries(ROWS.map(func(row: String) -> Array: return [StringName(row), row]))
+	UiMotion.pop_in(_content)
 	_wait = 0.15
 	for slot: PlayerSlot in PlayerManager.active_slots():
 		slot.input.consume_all()
@@ -138,9 +139,7 @@ func _handle(back: bool, up: bool, down: bool, left: bool, right: bool, confirm:
 
 
 func move(step: int) -> void:
-	selected = wrapi(selected + step, 0, ROWS.size())
-	Sound.play("ui_move", -6.0, 0.0)
-	_refresh()
+	_list.move(step)
 
 
 ## Cambia la opción marcada (también lo usan los tests).
@@ -173,6 +172,7 @@ func change(step: int) -> void:
 	GameSettings.apply_audio()
 	GameSettings.save_options()
 	Sound.play("ui_confirm", -6.0, 0.0)
+	_list.nudge(step)
 	_refresh()
 
 
@@ -187,40 +187,48 @@ func _step_volume(value: float, step: int) -> float:
 	return clampf(snappedf(value + 0.1 * step, 0.1), 0.0, 1.0)
 
 
-func _value_text(index: int) -> String:
+## Lo que se muestra al lado de cada opción: un texto y, si es una cantidad, cuántas gemas van prendidas.
+func _value(index: int) -> Dictionary:
 	match index:
 		0:
-			return "%d%%" % roundi(GameSettings.master_volume * 100.0)
+			return _amount(GameSettings.master_volume, 10)
 		1:
-			return "%d%%" % roundi(GameSettings.music_volume * 100.0)
+			return _amount(GameSettings.music_volume, 10)
 		2:
-			return "%d%%" % roundi(GameSettings.sfx_volume * 100.0)
+			return _amount(GameSettings.sfx_volume, 10)
 		3:
-			var index_q: int = QUALITIES.find(GameSettings.current_preset_id)
-			return QUALITY_NAMES[maxi(index_q, 0)]
+			var quality: int = maxi(QUALITIES.find(GameSettings.current_preset_id), 0)
+			return {"text": QUALITY_NAMES[quality], "first": quality == 0, "last": quality == QUALITIES.size() - 1}
 		4:
-			return "Sí" if GameSettings.fullscreen else "No"
+			return _yes_no(GameSettings.fullscreen)
 		5:
-			return "%d%%" % roundi(GameSettings.shake_scale * 100.0)
+			return _amount(GameSettings.shake_scale, 4)
 		6:
-			return "Sí" if GameSettings.damage_numbers else "No"
+			return _yes_no(GameSettings.damage_numbers)
 		7:
-			return "Sí" if GameSettings.vibration else "No"
+			return _yes_no(GameSettings.vibration)
 		8:
-			return "Sí" if GameSettings.hints else "No"
-	return ""
+			return _yes_no(GameSettings.hints)
+	return {}
+
+
+func _amount(value: float, steps: int) -> Dictionary:
+	return {"text": "%d%%" % roundi(value * 100.0), "steps": steps, "lit": roundi(value * steps),
+			"first": value <= 0.001, "last": value >= 0.999}
+
+
+func _yes_no(value: bool) -> Dictionary:
+	return {"text": "Sí" if value else "No", "off": not value}
 
 
 func _refresh() -> void:
-	for i: int in _labels.size():
-		var value: String = _value_text(i)
-		var on: bool = i == selected
-		_labels[i].text = ROWS[i] + ("   ‹ %s ›" % value if value != "" else "")
-		_labels[i].add_theme_color_override("font_color", SELECTED_COLOR if on else ROW_COLOR)
-		_labels[i].add_theme_stylebox_override("normal", UiSkin.box("placa") if on else StyleBoxEmpty.new())
+	for i: int in ROWS.size():
+		_list.set_value(i, _value(i))
+	_note.text = NOTES[selected]
 
 
-func _label(font_size: int) -> Label:
-	var label := UiSkin.label("", font_size, "body", ROW_COLOR, 6)
+func _label(text: String, font_size: int, kind: String, color: Color, outline: int) -> Label:
+	var label := UiSkin.label(text, font_size, kind, color, outline)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label

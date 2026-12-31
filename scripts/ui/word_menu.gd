@@ -135,12 +135,14 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## Entran de a una, desde abajo (0 = todavía no, 1 = en su lugar).
+func _arrival(row: int) -> float:
+	return 1.0 - pow(1.0 - clampf((_entered - row * 0.045) / 0.22, 0.0, 1.0), 3.0)
+
+
 func _draw_row(row: int) -> void:
 	var font: Font = UiSkin.font("title")
-	var on: bool = row == selected
-	# Entran de a una, desde abajo.
-	var arrive: float = clampf((_entered - row * 0.045) / 0.22, 0.0, 1.0)
-	arrive = 1.0 - pow(1.0 - arrive, 3.0)
+	var arrive: float = _arrival(row)
 	var zoom: float = _scale() * (1.0 + 0.1 * _glow[row])
 	var starts: PackedFloat32Array = _starts[row]
 	var width: float = starts[starts.size() - 1] * zoom
@@ -148,6 +150,16 @@ func _draw_row(row: int) -> void:
 	var baseline: float = (font.get_ascent(DRAWN_SIZE) - font.get_descent(DRAWN_SIZE)) * 0.5 * zoom
 	if _glow[row] > 0.0:
 		_draw_band(middle, width, _glow[row] * arrive)
+	_draw_word(row, middle.x - width * 0.5, middle.y + baseline, zoom, arrive)
+	if _glow[row] > 0.0:
+		_draw_gems(middle, width * 0.5 + 40.0, row, arrive)
+
+
+## Las letras de una opción, desde `left`. Las de la elegida saltan de a una y quedan flotando apenas.
+func _draw_word(row: int, left: float, baseline: float, zoom: float, arrive: float) -> void:
+	var font: Font = UiSkin.font("title")
+	var on: bool = row == selected
+	var starts: PackedFloat32Array = _starts[row]
 	for pass_index: int in 2:  # primero todos los contornos, así ninguno pisa a la letra de al lado
 		for i: int in _texts[row].length():
 			var age: float = _time - i * LETTER_DELAY if on else 0.0
@@ -156,7 +168,7 @@ func _draw_row(row: int) -> void:
 			if on and age > 0.0:
 				lift = sin(minf(age / HOP_TIME, 1.0) * PI) * HOP
 				lift += sin(_time * 3.2 - i * 0.45) * 1.6 * clampf((age - HOP_TIME) * 3.0, 0.0, 1.0)
-			var at := Vector2(middle.x - width * 0.5 + starts[i] * zoom, middle.y + baseline - lift)
+			var at := Vector2(left + starts[i] * zoom, baseline - lift)
 			draw_set_transform(at, 0.0, Vector2.ONE * zoom)
 			var letter: String = _texts[row][i]
 			if pass_index == 0:
@@ -165,12 +177,17 @@ func _draw_row(row: int) -> void:
 			else:
 				draw_char(font, Vector2.ZERO, letter, DRAWN_SIZE, Color(IDLE.lerp(PICKED, lit), arrive))
 	draw_set_transform(Vector2.ZERO)
-	if _glow[row] > 0.0 and _gem != null:
-		var side: float = 30.0 * (0.6 + 0.4 * _glow[row]) + sin(_time * 4.0) * 1.5
-		var off: float = width * 0.5 + 40.0 + (1.0 - _glow[row]) * 26.0
-		for s: float in [-1.0, 1.0]:
-			draw_texture_rect(_gem, Rect2(middle + Vector2(s * off, 0) - Vector2.ONE * side * 0.5, Vector2.ONE * side),
-					false, Color(GEM, _glow[row] * arrive))
+
+
+## Las dos gemas de bronce, a `reach` del medio.
+func _draw_gems(middle: Vector2, reach: float, row: int, arrive: float) -> void:
+	if _gem == null:
+		return
+	var side: float = 30.0 * (0.6 + 0.4 * _glow[row]) + sin(_time * 4.0) * 1.5
+	var off: float = reach + (1.0 - _glow[row]) * 26.0
+	for s: float in [-1.0, 1.0]:
+		draw_texture_rect(_gem, Rect2(middle + Vector2(s * off, 0) - Vector2.ONE * side * 0.5, Vector2.ONE * side),
+				false, Color(GEM, _glow[row] * arrive))
 
 
 ## Una luz dorada atrás de la elegida, que se pierde hacia los costados.

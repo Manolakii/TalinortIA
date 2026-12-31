@@ -38,7 +38,7 @@ Desde el 2026-12-31 es una **selección en 3D**: los personajes elegidos esperan
 
 - **Invulnerabilidad de la esquiva:** 0,25 s al inicio del movimiento. Champaka es la excepción (ver Choques).
 - **Ayuda de apuntado con joystick:** un leve imán hacia el enemigo más cercano en la dirección del stick, para que no juegue en desventaja contra el mouse.
-- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue. Es una lista: se recorre con arriba y abajo (o el mouse), la opción elegida se pone dorada y se acepta con Enter o A (*2026-12-31, pedido del grupo*). Salir pide confirmar. Solo tiene seguir, opciones y abandonar: la guía (F1 / LB) y lo que juntaste (Tab / Back) se abren jugando.
+- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue. Es una lista: se recorre con arriba y abajo (o el mouse), la opción elegida se pone dorada y se acepta con Enter o A (*2026-12-31, pedido del grupo*). Salir pide confirmar. El menú de opciones se ve y se maneja igual. Solo tiene seguir, opciones y abandonar: la guía (F1 / LB) y lo que juntaste (Tab / Back) se abren jugando.
 
 ## Estadísticas base
 

@@ -341,6 +341,7 @@ func _build_ui() -> void:
 	_content.add_child(keys)
 
 	_options = OptionsMenu.new()
+	_options.over_pause = true
 	_options.visible = false
 	add_child(_options)
 	_options.closed.connect(func() -> void: _content.visible = true)
