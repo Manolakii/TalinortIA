@@ -1,4 +1,4 @@
-TALINORTIA - versión de prueba para Windows
+TALINORTIA - versión de prueba para Windows (31 de diciembre de 2026)
 
 PARA ABRIRLO
 1. Descomprimí todo el .zip en una carpeta. No lo abras desde adentro del .zip.
