@@ -185,6 +185,12 @@ static func prewarm(parent: Node3D) -> void:
 	var camera: Camera3D = parent.get_viewport().get_camera_3d()
 	if camera != null:
 		draw_once(HealthBar3D.sample(), camera)
+		var bubble := MeshInstance3D.new()
+		bubble.mesh = SphereMesh.new()
+		var bubble_material := ShaderMaterial.new()
+		bubble_material.shader = Combatant.SHIELD_SHADER
+		bubble.material_override = bubble_material
+		draw_once(bubble, camera)
 	slash(parent, hidden, Vector3.FORWARD, 1.0, 90.0, Color.WHITE, 0.2)
 	var telegraph := Telegraph.new()
 	parent.add_child(telegraph)

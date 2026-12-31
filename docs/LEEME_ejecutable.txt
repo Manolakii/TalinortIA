@@ -1,4 +1,4 @@
-TALINORTIA - versión de prueba para Windows (31 de diciembre de 2026)
+TALINORTIA - versión de prueba para Windows (31 de diciembre de 2026, con la selección de personaje en 3D)
 
 PARA ABRIRLO
 1. Descomprimí todo el .zip en una carpeta. No lo abras desde adentro del .zip.
@@ -22,6 +22,10 @@ SI ALGUIEN NO PUEDE ENTRAR
 TECLAS
 WASD moverse, mouse apuntar, clic izquierdo golpe, clic derecho habilidad, Espacio esquiva, Q definitiva,
 E usar o revivir, F1 guía de tu personaje, Tab lo que juntaste, Esc pausa, F11 pantalla completa.
+
+AL ELEGIR PERSONAJE
+Izquierda y derecha cambian de personaje. Arriba y abajo muestran cada habilidad. R (o Y en el joystick)
+muestra la Furia o la Posesión. Enter o A confirma.
 
 SI ALGO FALLA
 Mandá una captura y el archivo godot.log. Está en:

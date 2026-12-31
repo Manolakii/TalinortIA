@@ -30,8 +30,11 @@ var _jitter_node: Node3D
 var _jitter_base: Vector3 = Vector3.ZERO
 ## Burbuja del escudo (pedido del grupo: no se notaba quién tenía escudo).
 var _shield_bubble: MeshInstance3D
-var _shield_material: StandardMaterial3D
+var _shield_material: ShaderMaterial
+var _shield_amount: float = 0.0
+var _shield_tween: Tween
 const SHIELD_COLOR := Color(0.72, 0.88, 1.0)
+const SHIELD_SHADER: Shader = preload("res://assets/shaders/shield_bubble.gdshader")
 
 
 func setup_combatant(which_team: DamageInfo.Team, max_health: float, radius: float,
@@ -150,6 +153,8 @@ func _share_hit(_info: DamageInfo, _amount: float) -> void:
 # --- Escudo visible ---
 
 func _on_shield_changed(amount: float, maximum: float) -> void:
+	var before: float = _shield_amount
+	_shield_amount = amount
 	if amount <= 0.0:
 		if _shield_bubble != null:
 			_shield_bubble.visible = false
@@ -159,14 +164,20 @@ func _on_shield_changed(amount: float, maximum: float) -> void:
 	var was_visible: bool = _shield_bubble.visible
 	_shield_bubble.visible = true
 	var ratio: float = clampf(amount / maxf(maximum, 0.01), 0.0, 1.0)
-	# Más lleno, más opaco. Cada vez que absorbe un golpe, destella.
-	_shield_material.albedo_color.a = 0.12 + 0.18 * ratio
-	_shield_material.emission_energy_multiplier = 2.5 if was_visible else 1.6
-	var tween: Tween = _shield_bubble.create_tween()
-	tween.tween_property(_shield_material, "emission_energy_multiplier", 0.6, 0.25)
+	# Más lleno, borde más grueso. Destella cuando absorbe un golpe o suma, no cuando se va gastando solo.
+	_shield_material.set_shader_parameter("level", ratio)
+	if was_visible and absf(amount - before) < 1.0:
+		return
+	if _shield_tween != null:
+		_shield_tween.kill()
+	_shield_tween = _shield_bubble.create_tween()
+	_shield_tween.tween_method(func(value: float) -> void: _shield_material.set_shader_parameter("flash", value),
+			1.0, 0.0, 0.25)
 	if not was_visible:
 		_shield_bubble.scale = Vector3.ONE * 0.6
-		tween.parallel().tween_property(_shield_bubble, "scale", Vector3.ONE, 0.15)
+		_shield_tween.parallel().tween_property(_shield_bubble, "scale", Vector3.ONE, 0.15)
+	else:
+		_shield_bubble.scale = Vector3.ONE
 
 
 func _on_shield_broken() -> void:
@@ -185,13 +196,9 @@ func _build_shield_bubble() -> void:
 	sphere.radius = size
 	sphere.height = size * 2.0
 	_shield_bubble.mesh = sphere
-	_shield_material = StandardMaterial3D.new()
-	_shield_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_shield_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_shield_material.albedo_color = Color(SHIELD_COLOR, 0.25)
-	_shield_material.emission_enabled = true
-	_shield_material.emission = SHIELD_COLOR
-	_shield_material.cull_mode = BaseMaterial3D.CULL_BACK
+	_shield_material = ShaderMaterial.new()
+	_shield_material.shader = SHIELD_SHADER
+	_shield_material.set_shader_parameter("color", SHIELD_COLOR)
 	_shield_bubble.material_override = _shield_material
 	_shield_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shield_bubble.position.y = hurtbox.height * 0.5
