@@ -37,6 +37,8 @@ const PICKER_OVERLAP := 6.0
 ## quede justo adentro. "hole": centro y radio del hueco del retrato si el marco lo trae dibujado
 ## (px de panel.png); el aro se pone encima para taparlo. "top": dónde empieza la columna de nombre
 ## y barras (18 si no está; más abajo si el marco tiene adornos arriba, como los hongos de Champaka).
+## Los modos de arma del Croco llevan su dibujo (chip_0, chip_1...) y los hitos de las almas del Maestro,
+## una llama ("flame"). Las piezas de estos dos salen de tools/ui/importar_hud_uwey_croco.py.
 const THEMES: Dictionary = {
 	"champaka": {"bg": Color(0.22, 0.17, 0.11), "border": Color(0.36, 0.5, 0.24),
 			"glow": Color(0.35, 0.95, 0.75, 0.35), "title": Color(0.96, 0.9, 0.78),
@@ -46,6 +48,14 @@ const THEMES: Dictionary = {
 			"glow": Color(0.3, 0.9, 0.75, 0.25), "title": Color(0.92, 0.9, 0.85),
 			"special": Color(0.3, 0.68, 0.58), "trough": Color(0.08, 0.1, 0.1), "basic": "Bláster",
 			"ring_inner": [121, 108, 76]},
+	"maestro": {"bg": Color(0.2, 0.16, 0.11), "border": Color(0.3, 0.2, 0.16),
+			"glow": Color(0.4, 0.95, 0.85, 0.4), "title": Color(0.97, 0.92, 0.82),
+			"special": Color(0.35, 0.75, 0.75), "trough": Color(0.07, 0.08, 0.1), "basic": "Bastón",
+			"ring_inner": [151, 228, 117]},
+	"croco": {"bg": Color(0.24, 0.14, 0.08), "border": Color(0.62, 0.5, 0.28),
+			"glow": Color(0.35, 0.95, 0.5, 0.4), "title": Color(0.98, 0.92, 0.8),
+			"special": Color(0.4, 0.7, 1.0), "trough": Color(0.08, 0.1, 0.12), "basic": "Tiro",
+			"ring_inner": [147.5, 209.5, 101.8], "hole": [82.1, 93.8, 62.4]},
 	"agucci": {"bg": Color(0.08, 0.08, 0.11), "border": Color(0.24, 0.29, 0.52),
 			"glow": Color(0.9, 0.08, 0.12, 0.5), "title": Color(0.95, 0.9, 0.82),
 			"special": Color(0.62, 0.08, 0.12), "trough": Color(0.1, 0.03, 0.05), "basic": "Katana",

@@ -27,7 +27,7 @@
 		"passive": {"name": "Arma Adaptativa", "anim": ["Shotgun", "Pistol", "Rifle"], "facts": "Primer tiro tras cambiar: +{mode_switch_bonus%}",
 			"text": "El arma cambia sola según la distancia: de cerca escopeta, a media distancia pistola y de lejos rifle. Los aros del piso marcan dónde cambia. Además, en cada sala hay un élite con precio: si lo matás vos, te da oro extra."},
 		"forms": [
-			{"name": "", "art": "", "variant": "", "abilities": [
+			{"name": "", "art": "croco", "variant": "", "abilities": [
 				{"name": "Tres armas en una", "anim": ["Shotgun", "Pistol", "Rifle"], "words": ["escopeta", "pistola", "rifle"], "facts": "Escopeta: {shotgun_pellets} x {shotgun_damage} · Pistola: {pistol_damage} · Rifle: {rifle_burst} x {rifle_damage}",
 					"text": "La escopeta tira en cono y empuja. La pistola va tiro a tiro. El rifle dispara ráfagas de lejos. Moverte bien es elegir bien el arma."},
 				{"name": "Tiro por Contrato", "anim": ["Aim", "Snipe"], "words": ["Contrato"], "facts": "{contract_min_damage} a {contract_max_damage} de daño · Recarga: {contract_cooldown} s",
@@ -66,7 +66,7 @@
 		"passive": {"name": "Vasija de Espíritus", "anim": ["Channel"], "facts": "Común: {souls_common} alma · Élite: {souls_elite} · Boss: {souls_boss}",
 			"text": "Cada enemigo que rematás te da almas para toda la partida. Con {milestone_spin}, un golpe más en el combo. Con {milestone_dodge}, otro Salto. Con {milestone_black}, el Kanji Negro. Con {milestone_bonus}, +{bonus_low%} a casi todo, y con {milestone_bonus_max}, +{bonus_high%}."},
 		"forms": [
-			{"name": "", "art": "", "variant": "", "abilities": [
+			{"name": "", "art": "maestro", "variant": "", "abilities": [
 				{"name": "Maestro del Bastón", "anim": ["Attack1", "Attack2", "Attack3", "Fan", "Spin"], "words": ["bastón"], "facts": "{staff_damage} de daño",
 					"text": "Tres golpes y un abanico que levanta a los enemigos. Con {milestone_spin} almas se suma un giro de {spin_damage}."},
 				{"name": "Kanji Místico", "anim": ["Kanji", "Dash", "Spin"], "words": ["Kanji", "kanji"], "facts": "Recarga: {kanji_cooldown} s",

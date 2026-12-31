@@ -213,3 +213,31 @@ func test_staff_barely_slows_the_maestro() -> void:
 	for step_index: int in 5:
 		_kit._staff_step(step_index)
 		assert_gte(_player._action_move_multiplier, 0.75, "Golpe %d: se mueve casi libre" % (step_index + 1))
+
+
+func test_kanji_sign_shows_the_drawing_and_goes_away() -> void:
+	_kit.add_souls(100.0)
+	_kit._start_kanji()
+	_kit._update_kanji(0.0)
+	var kanji_sign: KanjiSign = _kit.kanji_sign
+	assert_true(kanji_sign.is_shown(), "Gira arriba de la cabeza")
+	assert_eq(kanji_sign.kanji, _kit.current_kanji())
+	assert_eq(_kit.hud_abilities()[0]["kanji"], _kit.current_kanji(), "El HUD muestra el mismo")
+	_kit._choose_kanji(MaestroKit.Kanji.RED)
+	assert_false(kanji_sign.is_shown(), "Elegido: destella y se apaga")
+	kanji_sign._process(KanjiSign.PICK_TIME + 0.05)
+	assert_false(kanji_sign.visible)
+
+
+func test_every_kanji_has_its_two_drawings() -> void:
+	for index: int in KanjiSign.FILES.size():
+		assert_not_null(KanjiSign.texture(index))
+		assert_not_null(KanjiSign.ink(index))
+		assert_true(KanjiSign.texture(index).get_image().has_mipmaps(), "Sin mipmaps, de lejos hace ruido")
+
+
+func test_souls_bar_marks_every_milestone() -> void:
+	_kit.add_souls(100.0)
+	var bar: Dictionary = _kit.hud_bar()
+	assert_almost_eq(float(bar["value"]), 0.5, 0.001, "100 de 200")
+	assert_eq(bar["flames"], [0.125, 0.25, 0.5, 0.75, 1.0])

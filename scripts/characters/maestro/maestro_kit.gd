@@ -17,10 +17,8 @@ extends CharacterKit
 enum Kanji { RED, GREEN, BLUE, BLACK }
 
 const KANJI_IDS: Array[StringName] = [&"red", &"green", &"blue", &"black"]
-const KANJI_GLYPHS: Array[String] = ["斬", "鏡", "渦", "魂"]
 const KANJI_NAMES: Array[String] = ["¡Kanji Rojo!", "¡Kanji Verde!", "¡Kanji Azul!", "¡Kanji Negro!"]
-const KANJI_COLORS: Array[Color] = [Color(0.95, 0.25, 0.2), Color(0.35, 0.95, 0.55), Color(0.35, 0.65, 1.0),
-		Color(0.12, 0.1, 0.14)]
+const KANJI_COLORS: Array[Color] = KanjiSign.COLORS
 const SOUL_COLOR := Color(0.75, 0.95, 1.0)
 ## Animaciones del modelo para cada golpe de la secuencia (el quinto es el giratorio).
 const STAFF_ANIMS: Array[StringName] = [&"Attack1", &"Attack2", &"Attack3", &"Fan", &"Spin"]
@@ -35,7 +33,7 @@ var turtle: SpiritTurtle
 
 var _attack_timer: float = 0.0
 var _combo_index: int = 0
-var _kanji_label: Label3D
+var kanji_sign: KanjiSign
 var _reflecting: float = 0.0
 ## Kanji elegido en el aire: sale apenas cae (-1 = ninguno).
 var _picked: int = -1
@@ -56,7 +54,7 @@ func _setup() -> void:
 		souls = RunState.get_souls(player.slot.index)
 	_milestones_seen = _milestone_count()
 	Events.enemy_died.connect(_on_enemy_died)
-	_build_kanji_label()
+	_build_kanji_sign()
 
 
 func _tick(delta: float) -> void:
@@ -316,8 +314,7 @@ func _start_kanji() -> void:
 	kanji_time = 0.0
 	player.face_aim_now()
 	player.play_model_action(&"Kanji", 0.6)
-	_kanji_label.visible = true
-	_refresh_kanji_label()
+	kanji_sign.show_kanji(current_kanji())
 	Sound.play("ui_move", -6.0)
 
 
@@ -328,7 +325,7 @@ func _update_kanji(delta: float) -> void:
 	kanji_time += delta
 	if current_kanji() != before:
 		Sound.play("ui_move", -10.0)
-	_refresh_kanji_label()
+	kanji_sign.show_kanji(current_kanji())
 	if kanji_time >= kd.kanji_max_time:
 		# Nadie eligió: se apaga y arranca el cooldown.
 		_end_kanji()
@@ -337,7 +334,7 @@ func _update_kanji(delta: float) -> void:
 
 func _end_kanji() -> void:
 	kanji_time = -1.0
-	_kanji_label.visible = false
+	kanji_sign.dismiss()
 	kanji_cooldown.use()
 
 
@@ -345,9 +342,12 @@ func _choose_kanji(kanji: int = -1) -> void:
 	if kanji < 0:
 		kanji = current_kanji()
 	_end_kanji()
+	kanji_sign.show_kanji(kanji)
+	kanji_sign.pick()
 	player.end_action()
 	cancel_scheduled()
-	say(KANJI_NAMES[kanji], KANJI_COLORS[kanji].lightened(0.3), 1.2)
+	say(KANJI_NAMES[kanji], KanjiSign.glow_color(kanji).lightened(0.3), 1.2,
+			kd.kanji_sign_height + kd.kanji_sign_size * 1.9)
 	Fx.ring_burst(_world(), player.global_position, 1.6, KANJI_COLORS[kanji], 0.3)
 	match kanji:
 		Kanji.RED:
@@ -468,26 +468,11 @@ func _on_damage_dealt(info: DamageInfo, target: Node3D) -> void:
 		kanji_cooldown.reduce(kd.kanji_kill_refund)
 
 
-func _build_kanji_label() -> void:
-	_kanji_label = Label3D.new()
-	_kanji_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_kanji_label.no_depth_test = true
-	_kanji_label.font_size = 96
-	_kanji_label.outline_size = 18
-	_kanji_label.pixel_size = 0.006
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Yu Gothic", "MS Gothic", "Noto Sans CJK JP", "Noto Sans JP"])
-	_kanji_label.font = font
-	_kanji_label.position = Vector3(0, 2.7, 0)
-	_kanji_label.visible = false
-	player.add_child(_kanji_label)
-
-
-func _refresh_kanji_label() -> void:
-	var kanji: int = current_kanji()
-	_kanji_label.text = KANJI_GLYPHS[kanji]
-	_kanji_label.modulate = KANJI_COLORS[kanji] if kanji != Kanji.BLACK else Color(0.15, 0.12, 0.18)
-	_kanji_label.outline_modulate = Color.WHITE if kanji == Kanji.BLACK else Color(0.05, 0.05, 0.08)
+func _build_kanji_sign() -> void:
+	kanji_sign = KanjiSign.new()
+	kanji_sign.size = kd.kanji_sign_size
+	kanji_sign.height = kd.kanji_sign_height
+	player.add_child(kanji_sign)
 
 
 # --- Salto de Bastón ---
@@ -596,25 +581,23 @@ func _world() -> Node:
 	return player.get_parent()
 
 
-func next_milestone() -> float:
-	for milestone: float in [kd.milestone_spin, kd.milestone_dodge, kd.milestone_black, kd.milestone_bonus,
-			kd.milestone_bonus_max]:
-		if souls < milestone:
-			return milestone
-	return kd.milestone_bonus_max
-
-
 func hud_bar() -> Dictionary:
-	var target: float = next_milestone()
-	var full: bool = souls >= kd.milestone_bonus_max
-	return {"label": "Almas %d%s" % [floori(souls), "" if full else "/%d" % roundi(target)],
-			"value": 1.0 if full else clampf(souls / target, 0.0, 1.0), "color": SOUL_COLOR, "pulse": _empowered()}
+	# Como en el dibujo del grupo: la barra entera es el último hito, con una llama en cada uno.
+	return {"label": "Almas %d/%d" % [floori(souls), roundi(kd.milestone_bonus_max)], "value": clampf(souls / kd.milestone_bonus_max, 0.0, 1.0),
+			"color": SOUL_COLOR, "pulse": _empowered(), "flames": _milestone_marks()}
+
+
+## Dónde va cada hito en la barra de almas (0 a 1).
+func _milestone_marks() -> Array:
+	return [kd.milestone_spin, kd.milestone_dodge, kd.milestone_black, kd.milestone_bonus, kd.milestone_bonus_max].map(
+			func(at: float) -> float: return at / kd.milestone_bonus_max)
 
 
 func hud_abilities() -> Array[Dictionary]:
 	var kanji_slot: Dictionary = cooldown_slot("Kanji", kanji_cooldown)
 	if kanji_time >= 0.0:
-		kanji_slot["text"] = ["Rojo", "Verde", "Azul", "Negro"][current_kanji()]
+		kanji_slot["text"] = ""
+		kanji_slot["kanji"] = _picked if _picked >= 0 else current_kanji()
 	return [kanji_slot, cooldown_slot("Salto", dodge_cooldown), ult_slot("Tortuga")]
 
 

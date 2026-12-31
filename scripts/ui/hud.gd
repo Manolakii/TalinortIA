@@ -34,6 +34,8 @@ class AbilitySlot:
 	## Marco de imagen del tema (y el que se ve cuando está lista, si lo tiene).
 	var frame_tex: Texture2D
 	var ready_tex: Texture2D
+	## Kanji que gira ahora (Maestro), o -1: va dibujado arriba del ícono.
+	var kanji: int = -1
 	var _drawn: Array = []
 
 	func _init() -> void:
@@ -41,7 +43,7 @@ class AbilitySlot:
 
 	## Se redibuja solo si cambió algo que se vea.
 	func refresh() -> void:
-		var now: Array = [ceili(ratio * size.y), text, slot_name]
+		var now: Array = [ceili(ratio * size.y), text, slot_name, kanji]
 		if glow and ratio <= 0.0:
 			now.append(Time.get_ticks_msec() / PULSE_STEP)
 		if now != _drawn:
@@ -81,6 +83,8 @@ class AbilitySlot:
 			draw_texture_rect(ready_tex if glow and ready_tex != null else frame_tex, box, false)
 		else:
 			draw_rect(box, frame if ratio > 0.0 or not glow else accent, false, 3.0)
+		if kanji >= 0:
+			_draw_kanji(inner)
 		var font: Font = get_theme_default_font()
 		if text != "":
 			var font_size: int = roundi(side * 0.3)
@@ -88,6 +92,17 @@ class AbilitySlot:
 			draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_CENTER, side, font_size, 7,
 					Color(0, 0, 0, 0.95))
 			draw_string(font, base, text, HORIZONTAL_ALIGNMENT_CENTER, side, font_size, Color.WHITE)
+
+	## El kanji que se ve ahora, en su color: apretando de nuevo sale ese.
+	func _draw_kanji(inner: Rect2) -> void:
+		draw_rect(inner, Color(0.93, 0.87, 0.74))
+		var sign: Texture2D = KanjiSign.texture(kanji)
+		var area: Rect2 = inner.grow(inner.size.x * 0.02)
+		var glow_color := Color(KanjiSign.glow_color(kanji), 0.5)
+		for i: int in 8:
+			var offset: Vector2 = Vector2.from_angle(TAU * i / 8.0) * 1.6
+			draw_texture_rect(sign, Rect2(area.position + offset, area.size), false, glow_color)
+		draw_texture_rect(sign, area, false, KanjiSign.COLORS[kanji])
 
 	## Halo alrededor del hueco: tenue mientras carga, fuerte y latiendo cuando está lista.
 	func _draw_glow(box: Rect2, is_ready: bool) -> void:
@@ -108,6 +123,9 @@ class Bar:
 	var label: String = ""
 	var pulse: bool = false
 	var marks: Array = []
+	## Hitos con llama (almas del Maestro): prendida si ya se llegó, apagada si falta.
+	var flames: Array = []
+	var flame_tex: Texture2D
 	## Escudo (0 a 1 de la barra), se dibuja celeste arriba de la vida.
 	var shield: float = 0.0
 	var trough: Color = Color(0.12, 0.12, 0.16, 0.95)
@@ -172,11 +190,42 @@ class Bar:
 		for mark: float in marks:
 			var x: float = inner.position.x + inner.size.x * mark
 			draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color(1, 1, 1, 0.7), 2.0)
+		for flame: float in (flames if flame_tex != null else []):
+			var x: float = inner.position.x + inner.size.x * flame
+			var tall: float = r.size.y * 0.92
+			var wide: float = tall * flame_tex.get_width() / flame_tex.get_height()
+			x = minf(x, inner.end.x - wide * 0.5)
+			draw_texture_rect(flame_tex, Rect2(x - wide * 0.5, r.size.y * 0.5 - tall * 0.54, wide, tall), false,
+					Color.WHITE if value >= flame - 0.0001 else Color(0.45, 0.5, 0.55, 0.75))
 		var font: Font = get_theme_default_font()
 		var y: float = r.size.y * 0.5 + 5.0
 		draw_string_outline(font, Vector2(r.size.x * 0.05, y), label, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.9, 13, 4,
 				Color(0, 0, 0, 0.85))
 		draw_string(font, Vector2(r.size.x * 0.05, y), label, HORIZONTAL_ALIGNMENT_LEFT, r.size.x * 0.9, 13, Color.WHITE)
+
+
+## Modo de arma (Croco) con su dibujo: el que está en uso se prende.
+class WeaponChip:
+	extends Control
+	var tex: Texture2D
+	var on: bool = false
+	var accent: Color = Color.WHITE
+	var border: Color = Color.WHITE
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 24)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(0.13, 0.115, 0.105, 0.96))
+		if on:
+			draw_rect(r, Color(accent, 0.3))
+		draw_rect(r.grow(-1.0), accent if on else border.darkened(0.25), false, 2.0)
+		var scale_to: float = minf((size.y - 5.0) / tex.get_height(), (size.x - 8.0) / tex.get_width())
+		var shown: Vector2 = tex.get_size() * scale_to
+		draw_texture_rect(tex, Rect2((size - shown) * 0.5, shown), false,
+				Color.WHITE if on else Color(0.62, 0.62, 0.64))
 
 
 class PlayerPanel:
@@ -188,6 +237,7 @@ class PlayerPanel:
 	var health: Bar
 	var special: Bar
 	var chips: HBoxContainer
+	var weapon_chips: Array[WeaponChip] = []
 	var slots: Array = []
 	var status_label: Label
 	## Panel con arte (HudThemes): estado actual ("tali", "tali_furia"...), retrato y estilo.
@@ -490,6 +540,8 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 		chip_style.content_margin_right = 8
 		chip.add_theme_stylebox_override("normal", chip_style)
 		panel.chips.add_child(chip)
+	if HudThemes.piece(state, "chip_0") != null:
+		_use_weapon_chips(panel, state)
 	panel.chips.visible = panel.chips.get_child_count() > 0  # sin hueco vacío entre las barras
 	panel.special = Bar.new()
 	panel.special.custom_minimum_size = Vector2(0, HudThemes.SPECIAL_HEIGHT)
@@ -518,6 +570,19 @@ func _make_themed_panel(player: PlayerCharacter, state: String) -> PlayerPanel:
 	panel.root.add_child(panel.status_label)
 	_apply_theme(panel, state)
 	return panel
+
+
+## Los modos de arma, con su dibujo en vez del nombre.
+func _use_weapon_chips(panel: PlayerPanel, state: String) -> void:
+	for i: int in panel.chips.get_child_count():
+		panel.chips.get_child(i).queue_free()
+	for i: int in panel.player.kit.hud_chips().size():
+		var chip := WeaponChip.new()
+		chip.tex = HudThemes.piece(state, "chip_%d" % i)
+		chip.accent = Color(HudThemes.THEMES[state]["glow"], 1.0)
+		chip.border = HudThemes.THEMES[state]["border"]
+		panel.weapon_chips.append(chip)
+		panel.chips.add_child(chip)
 
 
 ## Pone el arte del tema (también al cambiar, como Tali en Furia): marco, aro, retrato, barras,
@@ -596,6 +661,7 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 	panel.health.fill_tex = HudThemes.piece(state, "health_fill")
 	panel.special.bg_tex = HudThemes.piece(state, "special_bg")
 	panel.special.fill_tex = HudThemes.piece(state, "special_fill")
+	panel.special.flame_tex = HudThemes.piece(state, "flame")
 	var frame: Color = (theme["border"] as Color).darkened(0.1)
 	var all_slots: Array = [panel.basic_slot] + panel.slots
 	for i: int in all_slots.size():
@@ -629,23 +695,26 @@ func _update_panel(panel: PlayerPanel) -> void:
 	panel.health.refresh()
 
 	var active: int = kit.hud_chip_active()
-	for i: int in (panel.chips.get_child_count() if active != panel.chip_shown else 0):
-		var chip := panel.chips.get_child(i) as Label
-		var chip_style := chip.get_theme_stylebox("normal") as StyleBoxFlat
-		var on: bool = i == active
-		chip_style.bg_color = player.slot.color.darkened(0.2) if on else Color(0.16, 0.16, 0.2)
-		chip.add_theme_color_override("font_color", Color.WHITE if on else Color(0.6, 0.6, 0.65))
-
+	if not panel.weapon_chips.is_empty():
+		if active != panel.chip_shown:
+			for i: int in panel.weapon_chips.size():
+				panel.weapon_chips[i].on = i == active
+				panel.weapon_chips[i].queue_redraw()
+	else:
+		_show_chips(panel, active)
 	panel.chip_shown = active
 
 	var bar: Dictionary = kit.hud_bar()
 	panel.special.visible = not bar.is_empty()
+	if not panel.weapon_chips.is_empty():
+		panel.chips.visible = bar.is_empty()  # cargando el Contrato o en el Riel, la barra va en su lugar
 	if not bar.is_empty():
 		panel.special.value = bar.get("value", 0.0)
 		panel.special.color = bar.get("color", Color.WHITE)
 		panel.special.label = bar.get("label", "")
 		panel.special.pulse = bar.get("pulse", false)
 		panel.special.marks = bar.get("marks", [])
+		panel.special.flames = bar.get("flames", [])
 		if panel.theme_state != "" and not panel.special.pulse and panel.special.fill_tex == null:
 			panel.special.color = HudThemes.THEMES[panel.theme_state]["special"]
 		panel.special.refresh()
@@ -662,6 +731,7 @@ func _update_panel(panel: PlayerPanel) -> void:
 			slot.slot_name = abilities[i]["name"]
 			slot.ratio = abilities[i]["ratio"]
 			slot.text = abilities[i]["text"]
+			slot.kanji = abilities[i].get("kanji", -1)
 			slot.refresh()
 
 	# Caído o afuera
@@ -676,6 +746,15 @@ func _update_panel(panel: PlayerPanel) -> void:
 			panel.was_out = int(is_out)
 			panel.status_label.add_theme_color_override("font_color",
 					Color(0.7, 0.7, 0.75) if is_out else Color(1.0, 0.6, 0.6))
+
+
+func _show_chips(panel: PlayerPanel, active: int) -> void:
+	for i: int in (panel.chips.get_child_count() if active != panel.chip_shown else 0):
+		var chip := panel.chips.get_child(i) as Label
+		var chip_style := chip.get_theme_stylebox("normal") as StyleBoxFlat
+		var on: bool = i == active
+		chip_style.bg_color = panel.player.slot.color.darkened(0.2) if on else Color(0.16, 0.16, 0.2)
+		chip.add_theme_color_override("font_color", Color.WHITE if on else Color(0.6, 0.6, 0.65))
 
 
 ## Dónde están en la pantalla los personajes.

@@ -39,6 +39,9 @@ extends Resource
 ## Cada kanji se ve este tiempo; si no elegís, sigue girando hasta el máximo.
 @export var kanji_step: float = 0.5
 @export var kanji_max_time: float = 10.0
+## El kanji arriba de la cabeza: cuánto mide y a qué altura va, en metros.
+@export var kanji_sign_size: float = 1.3
+@export var kanji_sign_height: float = 2.95
 ## Kanjis con los que arranca (2026-12-03, el grupo: solo el rojo; el verde y el azul salen con
 ## mejoras y el negro con almas).
 @export var base_kanjis: Array[StringName] = [&"red"]

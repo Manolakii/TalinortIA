@@ -468,10 +468,10 @@ func trail_fx(color: Color, width: float, seconds: float) -> void:
 
 
 ## Texto flotante sobre el personaje.
-func say(text: String, color: Color = Color.WHITE, size: float = 1.0) -> void:
+func say(text: String, color: Color = Color.WHITE, size: float = 1.0, height: float = 2.5) -> void:
 	var damage_numbers: Node = player.get_tree().get_first_node_in_group(&"damage_numbers")
 	if damage_numbers != null:
-		damage_numbers.show_text(player.global_position + Vector3.UP * 2.5, text, color, size, player)
+		damage_numbers.show_text(player.global_position + Vector3.UP * height, text, color, size, player)
 
 
 # --- HUD ---
