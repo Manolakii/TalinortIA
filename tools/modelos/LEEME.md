@@ -106,3 +106,5 @@ blender -b --factory-startup -P comun/objeto.py -- croco_arma modelo.npz color.p
 Las telas con pliegues van en `DRAPE` (en el `piezas.py` de cada personaje): empareja la luz del paño para que las aristas no se vean como vetas blancas. La Sombra consumida (`agucci_sombra/`) reusa piezas, esqueleto y animaciones de `agucci/`, y se pinta con los dibujos alineados de Agucci.
 
 Un arma que va siempre en la mano puede ir en el mismo archivo que el personaje: `carry()` en `comun/rig.py` la cuelga de un hueso (así está hecha la de Pipo). Las piezas duras se pintan con `edges` y `shade_near` de `comun/pincel.py`.
+
+Champaka no es simétrico: las raíces se arman con `ROOTS` (`champaka/base.py`) y la red de micelio con `web()`, y la pintura usa esas mismas cuentas. Las plantas de la Floración no tienen esqueleto: se arman en fila (`floracion/parts.py`) y `floracion/export.py` las centra y las exporta por separado.

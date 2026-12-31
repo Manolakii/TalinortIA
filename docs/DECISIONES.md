@@ -888,3 +888,7 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **Torreta:** mismo alto, misma salida del tiro y mismo modo de apuntar. El lente toma el color que le pasa el juego.
   - **Color:** el óxido de la torreta va más marrón que en el dibujo, para no acercarse al naranja de los avisos.
   - **No cambia el juego:** mismos tiempos y daño. Los fps dan lo mismo que con el modelo anterior (137 a 142 en combate, contra 132 a 136).
+- **Capitán Champaka (2026-12-31):** modelo nuevo a partir de sus dibujos: sombrero de musgo con hongos, brazo derecho de raíces y micelio, piernas de raíces, y 10 animaciones. Mide lo mismo que antes (2,4 m con el sombrero). El faldón del chaleco cuelga con peso.
+- **Hongos del sombrero:** son menos y más grandes que en el dibujo, porque a la distancia del juego los chiquitos se veían como ruido.
+- **Champaka caído:** queda panza arriba (los otros caen de frente), para que el sombrero no se hunda en el piso.
+- **Floración:** el hongo gigante y las siete plantitas también son nuevos, con los mismos tamaños y sin naranja ni violeta. El honguito que cura se dejó como estaba, para que se siga leyendo igual.
