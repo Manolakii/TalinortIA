@@ -129,9 +129,9 @@ Un maestro espiritual que se hace fuerte juntando almas durante la partida. Vida
 - **150:** +25% de daño, velocidad de ataque, daño crítico y velocidad de movimiento.
 - **200:** esos bonus suben a +50%.
 
-**1 · Golpe común — Maestro del Bastón:** combo de 4: tres golpes de 29 y un abanico de 40 que levanta a los enemigos (caen en el mismo lugar). Con 25 almas, un quinto golpe giratorio de 40.
+**1 · Golpe común — Maestro del Bastón:** combo de 4: tres golpes de 29 y un abanico de 40 que levanta a los enemigos (caen en el mismo lugar). Con 25 almas, un quinto golpe giratorio de 40. Mientras pega se mueve al 85% (los golpes pesados, 75%): pedido del grupo, 2026-12-31.
 
-**2 · Habilidad fuerte — Kanji Místico (CD 12 s):** arriba de la cabeza giran los kanjis, 0,5 s cada uno; volver a apretar elige el que se ve. Si no elegís, se apaga a los 10 s. El cooldown arranca al elegir (o al apagarse).
+**2 · Habilidad fuerte — Kanji Místico (CD 12 s):** arriba de la cabeza giran los kanjis, 0,5 s cada uno; volver a apretar elige el que se ve. Si no elegís, se apaga a los 10 s. El cooldown arranca al elegir (o al apagarse). Saltar no lo cancela: los kanjis siguen girando y, si elegís uno en el aire, sale apenas caés (2026-12-31).
 - **Rojo:** dash hacia adelante (40 a lo que cruza) y un giro con el bastón al final (60).
 - **Verde:** canaliza 3 s en el lugar y devuelve los golpes a quien se los dio; se cura el 2% de lo que devuelve.
 - **Azul:** remolino de 4 s donde apuntás: frena, atrae despacio al centro y hace 18 de daño por segundo.

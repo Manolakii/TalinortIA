@@ -37,6 +37,8 @@ var _attack_timer: float = 0.0
 var _combo_index: int = 0
 var _kanji_label: Label3D
 var _reflecting: float = 0.0
+## Kanji elegido en el aire: sale apenas cae (-1 = ninguno).
+var _picked: int = -1
 var _bounces: int = 0
 var _empowered_until: float = 0.0
 var _milestones_seen: int = 0
@@ -73,10 +75,20 @@ func _tick(delta: float) -> void:
 
 func _handle_input() -> void:
 	var input: PlayerInput = player.slot.input
+	if _picked >= 0 and not player.is_dodging():
+		var chosen: int = _picked
+		_picked = -1
+		if kanji_time >= 0.0:
+			act(&"_choose_kanji", [chosen])
+			return
 	if player.has_buffered(PlayerInput.Action.ABILITY):
 		if kanji_time >= 0.0:
 			player.consume_buffered(PlayerInput.Action.ABILITY)
-			act(&"_choose_kanji", [current_kanji()])
+			if player.is_dodging():
+				if _picked < 0:
+					_picked = current_kanji()
+			else:
+				act(&"_choose_kanji", [current_kanji()])
 			return
 		if kanji_cooldown.is_ready() and can_start_skill():
 			player.consume_buffered(PlayerInput.Action.ABILITY)
@@ -225,7 +237,7 @@ func _staff_step(step: int = -1) -> void:
 	var duration: float = (kd.spin_duration if index == 4 else kd.staff_step_durations[index]) / attack_speed()
 	_attack_timer = duration
 	player.face_aim_now()
-	player.start_action(duration, 0.4)
+	player.start_action(duration, kd.staff_heavy_move_multiplier if index >= 3 else kd.staff_move_multiplier)
 	basic_recovery = false
 	Sound.play("swing_heavy" if index >= 3 else "swing", -7.0)
 	player.play_model_action(STAFF_ANIMS[index], duration)
@@ -310,6 +322,8 @@ func _start_kanji() -> void:
 
 
 func _update_kanji(delta: float) -> void:
+	if _picked >= 0:
+		return  # ya eligió: queda fijo hasta que cae
 	var before: int = current_kanji()
 	kanji_time += delta
 	if current_kanji() != before:
@@ -378,6 +392,7 @@ func _red_kanji() -> void:
 		_arc(to, direction, kd.red_spin_radius, 360.0, KANJI_COLORS[Kanji.RED], true)
 		land_hit(spin, CombatQuery.in_circle(player.get_tree(), DamageInfo.Team.ENEMIES, to, kd.red_spin_radius),
 				Balance.combat.shake_light))
+	_scheduled.back()["kanji"] = true
 
 
 ## Verde: se queda quieto 3 s y devuelve los golpes (se cura un 2% de lo que devuelve).
@@ -439,6 +454,7 @@ func _black_kanji() -> void:
 			Sound.play("swing_heavy", -3.0)
 			land_hit(info, CombatQuery.in_sector(player.get_tree(), DamageInfo.Team.ENEMIES, player.global_position,
 					direction, kd.black_range, kd.black_angle_deg), Balance.combat.shake_heavy * 0.5))
+		_scheduled.back()["kanji"] = true  # saltar no lo corta
 
 
 ## Muertes con un kanji: el Negro da almas de más y Trazo certero baja el cooldown.
@@ -476,12 +492,11 @@ func _refresh_kanji_label() -> void:
 
 # --- Salto de Bastón ---
 
+## Saltar corta el golpe del bastón, pero no el kanji (pedido del grupo, 2026-12-31): los que giran siguen
+## girando, los cortes del Negro salen igual y el Verde sigue devolviendo.
 func do_dodge() -> void:
 	dodge_cooldown.use()
-	cancel_scheduled()
-	if kanji_time >= 0.0:
-		_end_kanji()
-	_reflecting = 0.0
+	_scheduled = _scheduled.filter(func(entry: Dictionary) -> bool: return entry.get("kanji", false))
 	_bounces = 0
 	_pole_jump(dodge_direction())
 
@@ -510,6 +525,10 @@ func _pole_landing(direction: Vector3) -> void:
 		_bounces += 1
 		say("¡Hop!", player.slot.color.lightened(0.3), 0.7)
 		_pole_jump(direction)
+	elif _reflecting > 0.0:
+		# Kanji Verde: cae y retoma la postura por lo que le queda.
+		player.start_action(_reflecting, 0.0)
+		player.play_model_action(&"Channel", _reflecting)
 
 
 func _ally_near(at: Vector3, radius: float) -> PlayerCharacter:
@@ -525,6 +544,7 @@ func _ally_near(at: Vector3, radius: float) -> PlayerCharacter:
 func on_owner_down() -> void:
 	if kanji_time >= 0.0:
 		_end_kanji()
+	_picked = -1
 	_reflecting = 0.0
 
 
@@ -546,7 +566,7 @@ func _use_ultimate() -> bool:
 	var spawn: Vector3 = player.global_position + player.aim_direction * 2.0
 	turtle = SpiritTurtle.new()
 	_world().add_child(turtle)
-	turtle.global_position = Vector3(spawn.x, 0.0, spawn.z)
+	turtle.global_position = RoomGround.nearest(player, Vector3(spawn.x, 0.0, spawn.z), 0.8)
 	turtle.setup(self)
 	say("¡Alma de la Tortuga!", SOUL_COLOR, 1.4)
 	shake_camera(Balance.combat.shake_light)

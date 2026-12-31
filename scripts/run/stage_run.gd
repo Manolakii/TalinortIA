@@ -32,6 +32,8 @@ const HINTS: Dictionary = {
 	RoomKind.Type.DRUM: "El Bombo toca y se prenden las baldosas: repetí la secuencia pisándolas en orden.",
 	RoomKind.Type.BET: "Un timbero te pide la apuesta. Seguí la vasija con las monedas y pegale a la buena.",
 }
+## Donde aparece el Agucci tenebroso, si ahí hay piso.
+const SHADE_SPOT := Vector3(-6.0, 0.0, -3.0)
 ## Lugar de la puerta de Desafío (a un costado, para no pisar la de la Cabaña).
 const CHALLENGE_DOOR_SPOT := Vector3(14.0, 0, -12.5)
 const ENTRY_SPOTS: Array[Vector3] = [Vector3(-1.5, 0, 10.5), Vector3(1.5, 0, 10.5),
@@ -195,7 +197,7 @@ func build_room(type: int) -> void:
 	for player: PlayerCharacter in players:
 		if is_instance_valid(player) and player.specials != null:
 			player.specials.start_room()
-	var spots: Array[Vector3] = template.vase_spots()
+	var spots: Array[Vector3] = _solid_vase_spots()
 	if _can_hide_treasure(type) and rng.randf() < config.hidden_treasure_chance:
 		_cracked_rock = CrackedRock.new()
 		_cracked_rock.hits_needed = config.cracked_rock_hits
@@ -310,7 +312,7 @@ func build_room(type: int) -> void:
 		RunState.turret_pending = false
 		var turret := AllyTurret.new()
 		turret.setup(config)
-		turret.position = Vector3(3.5, 0, 8.0)
+		turret.position = RoomGround.nearest(_room_root, Vector3(3.5, 0, 8.0), 0.8)
 		_room_root.add_child(turret)
 	Sound.music("boss" if type == RoomKind.Type.BOSS else Sound.scenario_track(RunState.scenario))
 	_apply_light(config.boss_light if type == RoomKind.Type.BOSS
@@ -436,6 +438,19 @@ func _place_players() -> void:
 	_camera.snap_to_targets()
 
 
+## Los lugares de las vasijas, sobre tierra firme: con el puente roto alguno quedaba en el aire.
+func _solid_vase_spots() -> Array[Vector3]:
+	var taken: Array[Vector3] = template.rock_spots()
+	var result: Array[Vector3] = []
+	for spot: Vector3 in template.vase_spots():
+		var solid: Vector3 = spot
+		if RoomGround.over_hazard(get_tree(), spot):
+			solid = RoomGround.nearest(_room_root, spot, 0.5, 0.0, taken, 2.0)
+		result.append(solid)
+		taken.append(solid)
+	return result
+
+
 func _spawn_vases(rng: RandomNumberGenerator, spots: Array[Vector3], all_spots: bool) -> void:
 	var count: int = spots.size() if all_spots else rng.randi_range(config.vases_min, config.vases_max)
 	count += 2 * _relic_holders(&"ojo_vasijas")  # Ojo para las vasijas (reliquia)
@@ -528,6 +543,7 @@ func spawn_thief() -> CobradorAgucci:
 		var candidate := Vector3(rng.randf_range(-16.0, 16.0), 0.0, rng.randf_range(-9.0, 7.0))
 		if candidate.distance_to(center) > best.distance_to(center):
 			best = candidate
+	best = RoomGround.nearest(_room_root, best, 1.0, 0.7)
 	thief.position = best
 	_room_root.add_child(thief)
 	Fx.ring_burst(_room_root, best, 1.6, Color(1.0, 0.82, 0.3), 0.4)
@@ -695,7 +711,8 @@ func spawn_shade() -> AgucciTenebroso:
 	Hints.show("agucci_tenebroso")
 	RunState.shade_seen = true
 	var shade: AgucciTenebroso = SHADE_SCENE.instantiate()
-	shade.position = Vector3(-6.0, 0.0, -3.0)
+	# Donde se lo pueda alcanzar: en cuatro salas ese lugar es un pozo (reportado por el grupo, 2026-12-31).
+	shade.position = RoomGround.nearest(_room_root, SHADE_SPOT, 1.6, 0.8)
 	shade.facing = Vector3.BACK
 	_room_root.add_child(shade)
 	Fx.ring_burst(_room_root, shade.position, 2.5, Color(0.45, 0.2, 0.72), 0.5)
@@ -767,7 +784,7 @@ func _pick(kind: RewardPicker.Kind, heading: String = "", option_count: int = -1
 
 func _spawn_riddle() -> void:
 	var riddle := PipoRiddle.new()
-	riddle.position = template.riddle_spot()
+	riddle.position = RoomGround.nearest(_room_root, template.riddle_spot(), 1.0, 0.6)
 	_room_root.add_child(riddle)
 	riddle.setup(RunState.room_rng(&"riddle_answers"))
 	riddle.solved.connect(_on_riddle_solved)

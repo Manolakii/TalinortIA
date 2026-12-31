@@ -202,7 +202,8 @@ func _deploy_turret() -> void:
 		if is_instance_valid(oldest):
 			oldest.dismantle()
 	var turret := PipoTurret.new()
-	turret.position = player.global_position + player.aim_direction * 1.8
+	turret.position = RoomGround.nearest(player, Vector3(player.global_position.x, 0.0, player.global_position.z)
+			+ player.aim_direction * 1.8, 0.4)
 	turret.position.y = 0.0
 	_world().add_child(turret)
 	turret.setup(self)

@@ -918,3 +918,11 @@ El grupo dio el OK a los cuatro arreglos propuestos. No cambian daño, tiempos n
 - **Corte de los primeros golpes:** los efectos ya se ensayaban al cargar, pero por tiempo, y la carga larga los borraba antes de dibujarlos. Ahora esperan a que termine. También se ensayan las barritas de vida, las estelas y las partículas, y de nuevo si se cambia la calidad.
 - **De paso:** la Furia de Tali y la Sombra de Agucci ya no se animan mientras están escondidas.
 - **Resultado** (Aguante, 24 enemigos, calidad Alta, 1080p, RTX 4060; Tali, Pipo, Champaka y Maestro; 4 corridas de cada versión, alternadas): el promedio pasa de 139 a 188 fps y los peores momentos de 61 a 80. Los 38 a 47 anotados antes eran con otros programas usando el procesador: por eso ahora se miden las dos versiones alternadas.
+
+## Arreglos, Yole antes del boss, HUD nuevos y selección 3D (2026-12-31, rama `tali-nuevo`)
+
+- **Joystick en los menús:** faltaban A (aceptar) y B (volver) en el menú de inicio, las opciones y la pantalla online. En la online hay un botón **Pegar**, porque con joystick no se puede escribir el código.
+- **Maestro, saltar y kanjis:** saltar ya no corta nada del kanji. Los que giran siguen girando, el que se elige en el aire sale al caer, los dos cortes del Negro y el giro del Rojo salen igual, y el Verde sigue devolviendo. Lo que sí se corta es el golpe del bastón.
+- **Maestro, velocidad al pegar:** pasa de 40% a 85% (75% en el abanico y el giro). Se ajusta en los datos: `staff_move_multiplier` y `staff_heavy_move_multiplier`. El daño y el ritmo no cambian.
+- **Agucci tenebroso:** la ofrenda da una reliquia, con las chances de la Mystery Box (17,5% maldita, 75% rara, 5% épica, 2,5% legendaria). El cofre bueno que deja al morir también da reliquia, nunca maldita: ya costó una pelea.
+- **Nada en el vacío:** todo lo que aparece en una sala busca el piso firme más cercano (vasijas, tenebroso y sus saltos, Cobrador, cofres, refuerzos, torretas, hongos, Stewie). El oro que cae en un pozo vuela hacia su dueño. Un test lo revisa en todas las salas hechas a mano, también con el puente roto.

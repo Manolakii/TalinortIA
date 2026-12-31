@@ -160,3 +160,56 @@ func test_accelerator_empowers_instead_of_the_turtle() -> void:
 	assert_null(_kit.turtle, "Sin tortuga")
 	assert_true(_kit.has_black_kanji(), "Todos los hitos de la Vasija")
 	assert_almost_eq(_player.modifiers.get_total(&"damage"), 0.5, 0.001)
+
+
+## Pedidos del grupo del 2026-12-31: saltar no corta el kanji y pegar casi no frena.
+func test_jumping_keeps_the_kanji_spinning() -> void:
+	_kit._start_kanji()
+	_kit.do_dodge()
+	assert_true(_kit.kanji_time >= 0.0, "Sigue girando")
+	assert_true(_kit.kanji_cooldown.is_ready(), "Y no gastó el cooldown")
+
+
+func test_kanji_picked_in_the_air_comes_out_on_landing() -> void:
+	RunState.add_upgrade(0, &"maestro_kanji_serenidad")
+	_kit._start_kanji()
+	_kit._update_kanji(0.6)
+	_kit.do_dodge()
+	step(2)
+	press(PlayerInput.Action.ABILITY)
+	step(1)
+	release(PlayerInput.Action.ABILITY)
+	assert_true(_kit.kanji_time >= 0.0, "En el aire todavía no sale")
+	step(90)
+	assert_true(_kit.is_reflecting(), "Al caer sale el que eligió, el verde")
+	assert_eq(_kit.kanji_time, -1.0)
+
+
+func test_jumping_keeps_the_black_cuts() -> void:
+	var enemy := enemy_at(Vector3(0, 0, -3), 1000.0)
+	_kit._black_kanji()
+	_kit.do_dodge()
+	# Solo el kit: acá los cuadros son simulados y el salto lo llevaría lejísimo.
+	for i: int in 60:
+		_kit.tick(DT)
+	assert_almost_eq(1000.0 - enemy.health.current, 160.0, 1.0, "Los dos cortes salen igual")
+
+
+func test_jumping_still_cuts_the_staff() -> void:
+	var enemy := enemy_at(Vector3(0, 0, -1.5), 1000.0)
+	_kit._staff_step(0)
+	_kit.do_dodge()
+	step(60)
+	assert_eq(enemy.health.current, 1000.0, "El golpe del bastón sí se cancela")
+
+
+func test_jumping_keeps_the_green_kanji() -> void:
+	_kit._green_kanji()
+	_kit.do_dodge()
+	assert_true(_kit.is_reflecting())
+
+
+func test_staff_barely_slows_the_maestro() -> void:
+	for step_index: int in 5:
+		_kit._staff_step(step_index)
+		assert_gte(_player._action_move_multiplier, 0.75, "Golpe %d: se mueve casi libre" % (step_index + 1))

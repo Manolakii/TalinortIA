@@ -2,11 +2,12 @@ class_name AgucciTenebroso
 extends Enemy
 ## El Agucci tenebroso (pedido del grupo, 2026-11-15): un NPC de Talinorthland que aparece una
 ## sola vez por stage, después del primer escenario, al terminar una sala de combate.
-##   Ofrenda: a cada jugador le ofrece UNA vez la mitad de su vida actual por un objeto al azar.
+##   Ofrenda: a cada jugador le ofrece UNA vez la mitad de su vida actual por una reliquia al azar, que
+##   puede salir maldita (pedido del grupo, 2026-12-31; antes daba un objeto).
 ##   Si le pegan una vez, avisa ("se pudre el queso"). Si le pegan otra vez, pelea: es muy
 ##   picado, se mueve para todos lados, pega rápido de cerca, tira un rayo largo con aviso y
 ##   bombas de veneno.
-##   Si lo matan, deja dos cofres: uno es un mimic y el otro tiene un objeto de la tienda de
+##   Si lo matan, deja dos cofres: uno es un mimic y el otro tiene una reliquia de la tienda de
 ##   Yole. Se abre uno solo. Si sale el mimic y lo matan, suelta oro de consuelo.
 
 signal turned_hostile
@@ -21,7 +22,7 @@ const TOUCH_GAP := 0.6
 const OFFER_LINES: Array[String] = [
 	"Psst. Vos. Dame la mitad de tu vida y te doy algo lindo.",
 	"La sombra tiene hambre... y yo tengo cosas. Hagamos negocios.",
-	"Media vida por un objeto. Barato. Lo más barato de Talinorthland.",
+	"Media vida por una reliquia. Barato. Lo más barato de Talinorthland.",
 ]
 
 var mode: Mode = Mode.PEACEFUL
@@ -87,26 +88,28 @@ func _peaceful_tick() -> void:
 	_prompt.visible = someone_can_offer
 
 
-## La ofrenda: la mitad de la vida actual por un objeto al azar (una vez por jugador).
+## La ofrenda: la mitad de la vida actual por una reliquia al azar, maldita o no (una vez por jugador).
 func make_offer(player: PlayerCharacter) -> void:
 	if not is_peaceful() or offered.has(player.slot.index):
+		return
+	var owned: Array = RunState.get_specials(player.slot.index)
+	var item: SpecialItem = Balance.shop.roll_offering(owned, RunState.rng)
+	if item == null:
+		_say("No me queda nada que no tengas. Andá nomás.", 3.0)
 		return
 	offered.append(player.slot.index)
 	Achievements.unlock("negocios_turbios")
 	player.health.current = maxf(player.health.current * 0.5, 1.0)
 	player.health.changed.emit(player.health.current, player.health.max_health)
 	player.flash()
-	var offered: Array[GenericItem] = Balance.generic_items.offer(RunState.get_items(player.slot.index),
-			RunState.rng, 1)
-	if offered.is_empty():
-		return
-	var item: GenericItem = offered[0]
-	RunState.add_item(player.slot.index, item.id)
+	RunState.add_special(player.slot.index, item.id)
 	Events.floating_text_requested.emit(player.global_position + Vector3.UP * 2.8,
-			"Media vida por: %s" % item.display_name, Color(0.8, 0.65, 1.0))
+			"Media vida por: [%s] %s" % [SpecialItem.RARITY_NAMES[item.rarity], item.display_name],
+			SpecialItem.RARITY_COLORS[item.rarity])
 	Fx.ring_burst(get_parent(), player.global_position, 1.4, SHADOW, 0.3)
 	Sound.play("ui_confirm", -4.0)
-	_say("Trato hecho. Un placer hacer negocios con vos.", 3.0)
+	_say("Uh. Esa venía con sorpresa. No hay devoluciones." if item.rarity == SpecialItem.Rarity.CURSED
+			else "Trato hecho. Un placer hacer negocios con vos.", 3.0)
 
 
 func receive_hit(info: DamageInfo) -> bool:
@@ -256,6 +259,8 @@ func _aim_blink(to_target: Vector3) -> void:
 	var to: Vector3 = from + step
 	to.x = clampf(to.x, -21.0, 21.0)
 	to.z = clampf(to.z, -12.0, 12.0)
+	# Nunca cae parado sobre el vacío ni adentro de una roca.
+	to = RoomGround.nearest(self, Vector3(to.x, 0.0, to.z), 0.8, data.body_radius + 0.1)
 	act(&"_blink", [Vector3(to.x, from.y, to.z)])
 
 
@@ -395,7 +400,7 @@ func _build_smoke_and_labels() -> void:
 	_prompt.no_depth_test = true
 	_prompt.font_size = 34
 	_prompt.outline_size = 10
-	_prompt.text = "E / X: ofrenda (la mitad de tu vida por un objeto)"
+	_prompt.text = "E / X: ofrenda (la mitad de tu vida por una reliquia)"
 	_prompt.modulate = Color(1.0, 0.95, 0.85)
 	_prompt.position.y = data.body_height + 0.9
 	_prompt.visible = false

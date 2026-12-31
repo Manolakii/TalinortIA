@@ -76,6 +76,17 @@ func draw_box(bag: Array, rng: RandomNumberGenerator) -> int:
 	return bag.pop_back()
 
 
+## La ofrenda del Agucci tenebroso: una reliquia general que no tenga, con las chances de la Mystery Box
+## (también las malditas). Null si ya las tiene todas.
+func roll_offering(owned: Array, rng: RandomNumberGenerator) -> SpecialItem:
+	var options: Array[SpecialItem] = pool(BOX_RARITIES[_roll(mystery_box_odds, rng)], owned)
+	for rarity: int in [SpecialItem.Rarity.RARE, SpecialItem.Rarity.COMMON, SpecialItem.Rarity.EPIC,
+			SpecialItem.Rarity.LEGENDARY]:
+		if options.is_empty():
+			options = pool(rarity, owned)
+	return options[rng.randi_range(0, options.size() - 1)] if not options.is_empty() else null
+
+
 func new_box_bag(rng: RandomNumberGenerator) -> Array[int]:
 	var bag: Array[int] = []
 	for i: int in mystery_box_odds.size():

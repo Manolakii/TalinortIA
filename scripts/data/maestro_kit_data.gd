@@ -22,6 +22,9 @@ extends Resource
 @export var staff_damage: Array[float] = [18.0, 18.0, 18.0, 32.0]
 @export var staff_step_durations: Array[float] = [0.5, 0.5, 0.5, 0.75]
 @export var staff_range: float = 2.3
+## Cuánto se mueve mientras pega (1 = como caminando): golpes comunes, y abanico o giro.
+@export var staff_move_multiplier: float = 0.85
+@export var staff_heavy_move_multiplier: float = 0.75
 @export var staff_angle_deg: float = 100.0
 @export var fan_range: float = 2.8
 @export var fan_angle_deg: float = 130.0

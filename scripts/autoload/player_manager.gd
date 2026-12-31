@@ -10,8 +10,21 @@ var joining_open: bool = true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_add_joypad_menu_buttons()
 	slots.resize(Balance.player_slots.max_players)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+## Godot no trae A como "aceptar" ni B como "volver" en los menús: con joystick uno se movía por los
+## botones del inicio, pero no podía apretar ninguno (reportado por el grupo, 2026-12-31).
+func _add_joypad_menu_buttons() -> void:
+	var buttons: Dictionary = {&"ui_accept": JOY_BUTTON_A, &"ui_cancel": JOY_BUTTON_B}
+	for action: StringName in buttons:
+		var event := InputEventJoypadButton.new()
+		event.device = -1  # cualquier joystick
+		event.button_index = buttons[action]
+		if not InputMap.action_has_event(action, event):
+			InputMap.action_add_event(action, event)
 
 
 func _physics_process(_delta: float) -> void:

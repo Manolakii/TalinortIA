@@ -66,6 +66,12 @@ func _on_create() -> void:
 	Net.host_game()
 
 
+func _on_paste() -> void:
+	_code.text = DisplayServer.clipboard_get().strip_edges().left(60)
+	_status.text = "" if _code.text != "" else "No hay nada copiado todavía."
+	_join.grab_focus()
+
+
 func _on_join() -> void:
 	var target: Dictionary = JoinCode.parse(_code.text, Net.PORT)
 	if target.is_empty():
@@ -170,6 +176,11 @@ func _build() -> void:
 	_code.add_theme_font_size_override("font_size", 26)
 	_code.text_submitted.connect(func(_text: String) -> void: _on_join())
 	row.add_child(_code)
+	# Con joystick no se puede escribir: así se pega el código que mandó el amigo.
+	var paste := _button("Pegar", 26)
+	paste.custom_minimum_size.x = 130
+	paste.pressed.connect(_on_paste)
+	row.add_child(paste)
 	_join = _button("Unirse", 26)
 	_join.custom_minimum_size.x = 180
 	_join.pressed.connect(_on_join)

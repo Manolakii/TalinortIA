@@ -256,10 +256,10 @@ El oro es individual. Para que nadie se pelee por las monedas, **cada jugador ve
 
 Un Agucci medio tenebroso que aparece **una sola vez por stage** en Talinorthland, después de cruzar el primer escenario: al terminar una sala de combate del X-2 o del X-3 (sea de oro o de objeto), queda parado en la sala.
 
-- **Ofrenda:** a cada jugador le ofrece una vez la mitad de su vida actual por un objeto al azar (Interactuar al lado suyo).
+- **Ofrenda:** a cada jugador le ofrece una vez la mitad de su vida actual por una **reliquia** al azar, que puede salir maldita, con las mismas chances que la Mystery Box (Interactuar al lado suyo). *2026-12-31, pedido del grupo: antes daba un objeto.*
 - **Si le pegás una vez:** "Ey. Si me volvés a tocar, se pudre el queso." Si le pegás otra vez, pelea.
 - **Peleando:** muy picado y fuerte (1.500 de vida, escala como los demás). Se mueve para todos lados (rodea, cambia de lado y hace saltos de sombra cortos), pega rápido de cerca (aviso de 0,3 s), tira cada 5 s un rayo de sombra de 24 m (aviso naranja de 0,85 s, ×2,4 de daño) y cada 6 s tres bombas de veneno (una a cada jugador) que dejan un charco 4 s.
-- **Si lo matás:** deja dos cofres; uno es un mimic (sin pistas) y el otro tiene un objeto de la tienda de Yole para cada jugador. Se abre uno solo. Si sale el mimic y lo matan, suelta 40 de oro de consuelo.
+- **Si lo matás:** deja dos cofres; uno es un mimic (sin pistas) y el otro tiene una reliquia de la tienda de Yole para cada jugador (esta nunca es maldita). Se abre uno solo. Si sale el mimic y lo matan, suelta 40 de oro de consuelo.
 
 ### Yole Sajor y Birig Bamba
 

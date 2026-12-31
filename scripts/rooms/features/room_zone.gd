@@ -159,6 +159,24 @@ func _local_rect(rect: Rect2) -> Vector4:
 	return Vector4(c.x - global_position.x, c.y - global_position.z, rect.size.x * 0.5, rect.size.y * 0.5)
 
 
+## Vacío o agua honda a menos de `margin`: ahí no se puede dejar nada. Arriba de un puente, sí, si no queda
+## colgando del borde.
+func is_hazard_near(point: Vector3, margin: float) -> bool:
+	if not kind in [&"void", &"water"]:
+		return false
+	var at := Vector2(point.x, point.z)
+	var local := at - Vector2(global_position.x, global_position.z)
+	if radius > 0.0:
+		if local.length() > radius + margin:
+			return false
+	elif absf(local.x) > size.x * 0.5 + margin or absf(local.y) > size.y * 0.5 + margin:
+		return false
+	for bridge: Rect2 in bridges:
+		if bridge.grow(-margin).has_point(at):
+			return false
+	return true
+
+
 func contains(point: Vector3) -> bool:
 	var local := Vector2(point.x - global_position.x, point.z - global_position.z)
 	var inside: bool

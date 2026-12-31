@@ -1,6 +1,6 @@
 class_name ShadeChests
 extends Node3D
-## Los dos cofres que deja el Agucci tenebroso: uno es un mimic y el otro tiene un objeto de la
+## Los dos cofres que deja el Agucci tenebroso: uno es un mimic y el otro tiene una reliquia de la
 ## tienda de Yole para cada jugador. Se abre uno solo (el otro se hunde). Si sale el mimic y lo
 ## matan, suelta oro de consuelo. Va aparte del Agucci, que se borra al morir.
 
@@ -16,8 +16,13 @@ func setup(mimic_first: bool) -> void:
 		chest.is_mimic = (i == 0) == mimic_first
 		chest.mimic_clue = &""  # acá no hay pistas: es una apuesta
 		chest.drops_gold = false
-		chest.position = Vector3(-2.0 + i * 4.0, 0.0, 0.0)
 		add_child(chest)
+		# Si murió al borde de un pozo, los cofres van a tierra firme y separados.
+		var taken: Array[Vector3] = []
+		for other: Chest in chests:
+			taken.append(other.global_position)
+		chest.global_position = RoomGround.nearest(self, global_position + Vector3(-2.0 + i * 4.0, 0.0, 0.0),
+				0.9, 0.7, taken, 3.0)
 		chest.opened.connect(_on_opened.bind(chest))
 		chests.append(chest)
 	Events.floating_text_requested.emit(global_position + Vector3.UP * 3.2,
@@ -46,7 +51,7 @@ func _on_opened(_by: PlayerCharacter, chest: Chest) -> void:
 		give_shop_items(chest.global_position)
 
 
-## El cofre bueno: un objeto de la tienda de Yole para cada jugador (uno que no tenga).
+## El cofre bueno: una reliquia de la tienda de Yole para cada jugador (uno que no tenga).
 func give_shop_items(at: Vector3) -> void:
 	Achievements.unlock("ojo_clinico")
 	var row: int = 0

@@ -108,7 +108,7 @@ func smash() -> void:
 	for i: int in vases:
 		var vase := Vase.new()
 		vase.rich = true
-		vase.position = position + Vector3((i - (vases - 1) * 0.5) * 1.3, 0, size.z * 0.5 + 0.8)
+		vase.position = RoomGround.nearest(self, position + Vector3((i - (vases - 1) * 0.5) * 1.3, 0, size.z * 0.5 + 0.8))
 		get_parent().add_child.call_deferred(vase)
 	# Quedan tablas tiradas.
 	var wood := Deco.material(Color(0.5, 0.34, 0.19), 0.9, 0.2, 2.0)

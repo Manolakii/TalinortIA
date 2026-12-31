@@ -98,8 +98,8 @@ func break_open(breaker_index: int, with_mushroom: bool) -> void:
 	if with_mushroom:
 		var mushroom := HealMushroom.new()
 		mushroom.heal_amount = Balance.economy.mushroom_heal
-		mushroom.position = position + Vector3(0.6, 0.0, 0.5)
 		get_parent().add_child(mushroom)
+		mushroom.global_position = RoomGround.nearest(self, global_position + Vector3(0.6, 0.0, 0.5), 0.4)
 	_burst()
 
 

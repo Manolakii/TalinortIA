@@ -269,7 +269,7 @@ func _spawn(spec: Dictionary) -> void:
 		enemy.position = spec["position"]
 		enemy.facing = spec.get("facing", Vector3.BACK)
 	elif spec.get("edge", false):
-		enemy.position = _edge_position()
+		enemy.position = RoomGround.nearest(self, _edge_position(), 0.8)
 	else:
 		enemy.position = _pick_position()
 	# Más enemigos que la base (más jugadores, más dificultad o escenario avanzado) = cada uno

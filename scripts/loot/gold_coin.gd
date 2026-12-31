@@ -70,6 +70,8 @@ func _physics_process(delta: float) -> void:
 		if global_position.y <= 0.35 and _velocity.y < 0.0:
 			global_position.y = 0.35
 			_landed = true
+			# Cayó en el vacío o en el agua: no se queda flotando, vuela a su dueño.
+			_homing = RoomGround.over_hazard(get_tree(), global_position, 0.0)
 		return
 	if not is_instance_valid(owner_player):
 		return

@@ -195,7 +195,8 @@ func test_shade_offer_takes_half_life_for_an_item() -> void:
 	# Si el objeto da vida máxima, la vida actual sube en proporción.
 	var expected: float = 50.0 * _player.health.max_health / max_before
 	assert_almost_eq(_player.health.current, expected, 0.01, "La mitad de la vida actual")
-	assert_eq(RunState.get_items(0).size(), items_before + 1, "Un objeto al azar")
+	assert_eq(RunState.get_specials(0).size(), 1, "Una reliquia al azar")
+	assert_true(RunState.get_items(0).is_empty(), "Ya no da objetos")
 	shade.make_offer(_player)
 	assert_almost_eq(_player.health.current, expected, 0.01, "Una sola vez por jugador")
 

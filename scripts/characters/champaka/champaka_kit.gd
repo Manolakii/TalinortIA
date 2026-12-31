@@ -227,7 +227,7 @@ func _grow_mushroom(at: Vector3, heal: float, boost: StringName) -> HealMushroom
 	mushroom.heal_amount = heal
 	mushroom.boost = boost
 	_world().add_child(mushroom)
-	mushroom.global_position = Vector3(at.x, 0.0, at.z)
+	mushroom.global_position = RoomGround.nearest(player, Vector3(at.x, 0.0, at.z), 0.4)
 	return mushroom
 
 

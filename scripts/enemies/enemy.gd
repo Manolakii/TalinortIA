@@ -687,8 +687,8 @@ func _on_died(info: DamageInfo) -> void:
 			and RunState.has_special(killer.slot.index, &"espora_errante") and randf() < 0.1:
 		var mushroom := HealMushroom.new()
 		mushroom.heal_amount = Balance.economy.mushroom_heal
-		mushroom.position = Vector3(global_position.x, 0, global_position.z)
 		get_parent().add_child(mushroom)
+		mushroom.global_position = RoomGround.nearest(self, Vector3(global_position.x, 0, global_position.z), 0.4)
 	_drop_gold()
 	if affixes.has(&"explosive"):
 		var blast := EliteExplosion.new()
