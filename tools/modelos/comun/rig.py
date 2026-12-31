@@ -51,10 +51,23 @@ def down_chain(mask, prefix, pts, parent=None, share=None, blend=.5):
         if i == 0: put(mask, parent if parent else f"{prefix}_1", (fl == 0) * dn_ * k)
 
 
-def finish(glow=(), scripts=(), rough=.85, energy=1.2):
+def carry(o):
+    """Arma que va adentro del mismo .glb, pegada entera a un hueso. o: name, model, tex, bone, at (el mango, en píxeles),
+    unit (metros por unidad del arma), hide (material -> piezas que maneja el juego por su nombre)."""
+    m_ = np.load(o["model"]); v = (m_["v"].astype(float) - [0, 0, 480]) * o["unit"] + np.array(o["at"]) * S; f, uv, pt = m_["f"], m_["uv"], m_["part"]; nm_ = [str(s) for s in m_["names"]]
+    me = bpy.data.meshes.new(o["name"]); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel().astype(np.int32)); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 3)); me.update(calc_edges=True)
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv[f.ravel()].ravel().astype(np.float32)); me.normals_split_custom_set_from_vertices(m_["lit"].tolist()); img = bpy.data.images.load(os.path.abspath(o["tex"])); img.name = o["name"].lower(); slot_ = np.zeros(len(f), np.int32)
+    for i, (nm, parts_) in enumerate([(o["name"], ())] + list(o.get("hide", {}).items())):
+        mt = bpy.data.materials.new(nm); mt.use_nodes = True; bs = next(n for n in mt.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = .7; me.materials.append(mt)
+        if i == 0: ti = mt.node_tree.nodes.new("ShaderNodeTexImage"); ti.image = img; mt.node_tree.links.new(ti.outputs["Color"], bs.inputs["Base Color"])
+        else: bs.inputs["Base Color"].default_value = (.4, .75, 1, 1); slot_[np.isin(pt[f[:, 0]], [nm_.index(k) for k in parts_])] = i
+    me.polygons.foreach_set("material_index", slot_); ob = bpy.data.objects.new(o["name"], me); scene.collection.objects.link(ob); ob.vertex_groups.new(name=o["bone"]).add(list(range(len(v))), 1.0, "REPLACE"); ob.parent = arm; ob.modifiers.new("Esqueleto", "ARMATURE").object = arm; print("arma", len(f), "triángulos"); return img
+
+
+def finish(glow=(), scripts=(), rough=.85, energy=1.2, weapon=None, poses=True, glow_name=""):
     """Malla, materiales, esqueleto, animaciones y exportación. glow: piezas que van en un material aparte, que brilla."""
     global arm, ad, pb, REST, RQ, REL, scene
-    lost = W.sum(1) < 1e-4; print("sin peso:", lost.sum(), set(kind[lost])); W[lost, BI["hips"]] = 1
+    lost = W.sum(1) < 1e-4; print("sin peso:", lost.sum(), set(kind[lost])); W[lost, BI.get("hips", 0)] = 1
     np.put_along_axis(W, np.argsort(-W, axis=1)[:, 4:], 0, axis=1); W[:] = W / W.sum(1, keepdims=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene; scene.render.fps = FPS
@@ -62,7 +75,7 @@ def finish(glow=(), scripts=(), rough=.85, energy=1.2):
     me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel().astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3)); me.update(calc_edges=True)
     me.uv_layers.new(name="UVMap").data.foreach_set("uv", U[F.ravel()].ravel().astype(np.float32)); me.normals_split_custom_set_from_vertices(L.tolist())
     image = bpy.data.images.load(os.path.abspath(TEX)); image.name = TITLE.lower()
-    for nm, shine in [(TITLE, 0.0)] + ([(f"{TITLE}_Brillo", energy)] if glow else []):
+    for nm, shine in [(TITLE, 0.0)] + ([(glow_name or f"{TITLE}_Brillo", energy)] if glow else []):
         mt = bpy.data.materials.new(nm); mt.use_nodes = True; bs = next(n for n in mt.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = rough
         ti = mt.node_tree.nodes.new("ShaderNodeTexImage"); ti.image = image; mt.node_tree.links.new(ti.outputs["Color"], bs.inputs["Base Color"])
         if shine: mt.node_tree.links.new(ti.outputs["Color"], bs.inputs["Emission Color"]); bs.inputs["Emission Strength"].default_value = shine
@@ -78,15 +91,16 @@ def finish(glow=(), scripts=(), rough=.85, energy=1.2):
     for i, b in enumerate(BN):
         g = mesh_ob.vertex_groups.new(name=b); w = np.round(W[:, i], 2)
         for value in np.unique(w[w > 0]): g.add(np.where(w == value)[0].tolist(), float(value), "REPLACE")
-    mesh_ob.parent = arm; mesh_ob.modifiers.new("Esqueleto", "ARMATURE").object = arm
+    mesh_ob.parent = arm; mesh_ob.modifiers.new("Esqueleto", "ARMATURE").object = arm; extra = carry(weapon) if weapon else None
     pb = arm.pose.bones
     for b in pb: b.rotation_mode = "QUATERNION"
     REST = {b.name: b.matrix_local.copy() for b in ad.bones}; RQ = {b: REST[b].to_quaternion() for b in REST}
     REL = {b: (REST[BONES[b][0]].inverted() @ REST[b] if BONES[b][0] else REST[b].copy()) for b in BN}
-    for path in (os.path.join(COMUN, "pose.py"), *scripts): exec(compile(open(path, encoding="utf-8").read(), path, "exec"), globals())
+    for path in ((os.path.join(COMUN, "pose.py"),) if poses else ()) + tuple(scripts): exec(compile(open(path, encoding="utf-8").read(), path, "exec"), globals())
     make_all()
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format="GLB", use_selection=True, export_animations=True, export_animation_mode="ACTIONS",
                               export_force_sampling=True, export_yup=True, export_image_format="AUTO", export_optimize_animation_size=True)
+    if BLEND and extra: extra.pack()
     if BLEND: image.pack(); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND), compress=True)
     print("LISTO", len(F), "triángulos", len(BN), "huesos")

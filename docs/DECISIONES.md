@@ -883,3 +883,8 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **Capa:** cae con peso como el tapado de Tali, y la vaina la acompaña. En Posesión la katana y el subfusil siguen a la vista, guardados, porque así están en el dibujo.
   - **Color:** el azul de la capa va un poco menos violeta que en el dibujo, porque el violeta está reservado para la sombra.
   - **No cambia el juego:** mismos tiempos y daño. En la misma sesión dio 141 fps en combate, contra 122 con el modelo anterior.
+- **General Pipo:** modelo nuevo a partir de sus dibujos, con el arma incluida y sus 9 animaciones. La torreta también es nueva.
+  - **Arma:** cuelga de la mano derecha y la izquierda la sostiene de la manija de arriba. Las bobinas y los rayos se prenden con la racha, igual que antes.
+  - **Torreta:** mismo alto, misma salida del tiro y mismo modo de apuntar. El lente toma el color que le pasa el juego.
+  - **Color:** el óxido de la torreta va más marrón que en el dibujo, para no acercarse al naranja de los avisos.
+  - **No cambia el juego:** mismos tiempos y daño. Los fps dan lo mismo que con el modelo anterior (137 a 142 en combate, contra 132 a 136).

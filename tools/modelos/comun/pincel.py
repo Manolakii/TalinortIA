@@ -176,3 +176,27 @@ def bone(where, dark, light, tip=None):
 def save():
     img = np.zeros((SIZE, SIZE, 3), np.float32); img[ty, tx] = np.clip(rgb, 0, 255); hole = np.ones((SIZE, SIZE), bool); hole[ty, tx] = False
     _, (iy, ix) = nd.distance_transform_edt(hole, return_indices=True); Image.fromarray(img[iy, ix].astype(np.uint8)).save(OUT); say("textura")
+
+
+def edges(limit=28.0, step=1.6):
+    """Para piezas armadas punto por punto: distancia al canto que sobresale y al rincón más cercanos de la misma pieza."""
+    out, inn = np.full(len(pos), 99.0, np.float32), np.full(len(pos), 99.0, np.float32); lim = np.cos(np.radians(limit))
+    for i in range(len(names)):
+        fi = FC[PT[FC[:, 0]] == i]; s = np.flatnonzero(part == i)
+        if not len(s) or not len(fi): continue
+        vi, inv = np.unique(np.round(V[np.unique(fi)], 2), axis=0, return_inverse=True); m_id = np.zeros(len(V), int); m_id[np.unique(fi)] = inv.reshape(-1); w = m_id[fi]; a = vi[w]; n = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]); ln = np.linalg.norm(n, axis=1); ok = ln > 1e-6; w, a, n = w[ok], a[ok], n[ok] / ln[ok][:, None]; c = a.mean(1)
+        e = np.concatenate([w[:, [0, 1]], w[:, [1, 2]], w[:, [2, 0]]]); t = np.tile(np.arange(len(w)), 3); key = np.sort(e, 1); o = np.lexsort((key[:, 1], key[:, 0])); key, t = key[o], t[o]; j = np.flatnonzero((key[1:] == key[:-1]).all(1)); t1, t2 = t[j], t[j + 1]; bend = (n[t1] * n[t2]).sum(1) < lim; j, t1, t2 = j[bend], t1[bend], t2[bend]
+        if not len(j): continue
+        conv = (n[t1] * (c[t2] - c[t1])).sum(1) < 0; p0, p1 = vi[key[j, 0]], vi[key[j, 1]]
+        for pick, d in ((conv, out), (~conv, inn)):
+            if not pick.any(): continue
+            pts = []
+            for q0, q1 in zip(p0[pick], p1[pick]): k = max(int(np.linalg.norm(q1 - q0) / step), 1); pts.append(q0 + (q1 - q0) * np.linspace(0, 1, k + 1)[:, None])
+            d[s] = cKDTree(np.concatenate(pts)).query(pos[s], workers=4)[0]
+    return out, inn
+
+
+def shade_near(reach=26.0, power=.75, k=24):
+    """Sombra pintada donde otra pieza queda cerca y por delante (rincones, apoyos, debajo de las chapas)."""
+    g = np.random.default_rng(3); pick = g.choice(len(pos), min(len(pos), 160000), replace=False); tr = cKDTree(pos[pick]); d, j = tr.query(pos + nor * reach * .30, k=k, distance_upper_bound=reach, workers=4)
+    miss = j == len(pick); j = np.where(miss, 0, j); v = pos[pick][j] - pos[:, None]; r = np.linalg.norm(v, axis=2) + 1e-6; front = np.clip((v * nor[:, None]).sum(2) / r - .25, 0, 1) * (part[pick][j] != part[:, None]) * ~miss; return np.clip(front.mean(1) * 2.4, 0, 1) * power
