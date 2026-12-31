@@ -59,7 +59,13 @@ def twist_of(q, axis):
 
 
 def solve(pose):
-    """Matriz de cada hueso en el espacio del esqueleto."""
+    """Matriz de cada hueso en el espacio del esqueleto. pose.spin: la pose entera girada sobre sus pies, en grados."""
+    M = solve_still(pose); spin_ = getattr(pose, "spin", 0.0)
+    if spin_: R_ = Quaternion(Z, rad(spin_)).to_matrix().to_4x4(); M = {b: R_ @ m_ for b, m_ in M.items()}
+    return M
+
+
+def solve_still(pose):
     M = {}; plan = {}
     for b in BN:
         par = BONES[b][0]; base = (M[par] @ REL[b]) if par else REL[b].copy(); kn, s = b.split(".")[0], b[-1]
@@ -195,7 +201,11 @@ def hang_frames(fn, length, loop, Ms):
                 if "away" in o:                                  # no se mete en el cuerpo
                     aw = rq @ Vector(o["away"]); lo = (rq @ d0).dot(aw) - .04; now = di.normalized().dot(aw)
                     if now < lo: di = di.normalized() + aw * (lo - now)
-                di.normalize(); head_ = (prev @ REL[b]).translation; ln = ad.bones[b].length
+                di.normalize()
+                if "max" in o:                                   # tope: tela cosida, no se dobla del todo
+                    d1 = (rq @ d0).normalized(); an = d1.angle(di)
+                    if an > rad(o["max"]): di = d1.slerp(di, rad(o["max"]) / an) if an < 3.0 else d1
+                head_ = (prev @ REL[b]).translation; ln = ad.bones[b].length
                 if pz.floor and (head_ + di * ln).z < .03: di = Vector((di.x, di.y, max(di.z, (.03 - head_.z) / ln))).normalized()
                 q = rq @ RQ[b]; q = (q @ Y).rotation_difference(di) @ q; prev = q.to_matrix().to_4x4(); prev.translation = head_; M[b] = prev
 

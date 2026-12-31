@@ -108,3 +108,5 @@ Las telas con pliegues van en `DRAPE` (en el `piezas.py` de cada personaje): emp
 Un arma que va siempre en la mano puede ir en el mismo archivo que el personaje: `carry()` en `comun/rig.py` la cuelga de un hueso (así está hecha la de Pipo). Las piezas duras se pintan con `edges` y `shade_near` de `comun/pincel.py`.
 
 Champaka no es simétrico: las raíces se arman con `ROOTS` (`champaka/base.py`) y la red de micelio con `web()`, y la pintura usa esas mismas cuentas. Las plantas de la Floración no tienen esqueleto: se arman en fila (`floracion/parts.py`) y `floracion/export.py` las centra y las exporta por separado.
+
+El Maestro lleva el bastón (`maestro_baston/`) con `carry()`, y en `maestro/anims.py` la mano puede correrse a lo largo (`slide`). Su bata usa el movimiento del tapado de Tali (`tali2/coat.py`). `rig.py` pide además `baston=<baston.npz>,<baston.png>`.

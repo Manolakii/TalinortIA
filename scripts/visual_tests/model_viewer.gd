@@ -10,6 +10,7 @@ const OLD: Dictionary[StringName, Dictionary] = {
 	&"agucci": {&"": "agucci/agucci_prueba.glb", &"posesion": "agucci/agucci_sombra_prueba.glb"},
 	&"pipo": {&"": "pipo/pipo_prueba.glb"},
 	&"champaka": {&"": "champaka/champaka_prueba.glb"},
+	&"maestro": {&"": "maestro/maestro_prueba.glb"},
 }
 const FOLDER := "res://assets/models/characters/"
 const HEIGHT := 2.0

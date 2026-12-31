@@ -12,7 +12,8 @@ extends SceneTree
 ## Salas: combate, aguante, estampida, boss. Al terminar deja el preset que tenían elegido.
 ## "piedras" (2026-12-29) es la sala Piedras paradas con la oleada común más grande, entera, y los 4
 ## jugadores peleando solos: nadie muere, así la cantidad de enemigos no cambia. Las hechas a mano se
-## miden igual. Solo corren si se las pide. Último dato: comic (lo normal) o actual.
+## miden igual. Solo corren si se las pide. Tercer dato: comic (lo normal) o actual.
+## Cuarto dato: quiénes juegan, si no son los de siempre (tali,pipo,champaka,maestro).
 
 const ROOMS: Dictionary = {"combate": 0, "aguante": 10, "estampida": 8, "boss": 9}
 const PRESETS: Array[StringName] = [&"low", &"medium", &"high"]
@@ -30,6 +31,7 @@ const MEASURE := 8.0
 
 var _run: Node
 var _results: Array[String] = []
+var _cast: Array[StringName] = CHARACTERS.duplicate()
 
 
 func _initialize() -> void:
@@ -44,6 +46,8 @@ func _initialize() -> void:
 		rooms = Array(args[1].split(","))
 	var fighting: bool = rooms.any(_is_fixed)
 	var comic: bool = args.size() < 3 or args[2] == "comic"
+	if args.size() > 3:
+		_cast.assign(Array(args[3].split(",")))
 	var settings: Node = root.get_node("GameSettings")
 	var original_preset: StringName = settings.current_preset_id
 	# Sin sincronía vertical, para ver el margen real (no el tope de refresco del monitor).
@@ -63,7 +67,7 @@ func _initialize() -> void:
 					FIGHT_DISTANCE[slot.index])
 		else:
 			slot.input = input_script.new(false, 70 + slot.index)
-		slot.character = balance.get_character(CHARACTERS[slot.index])
+		slot.character = balance.get_character(_cast[slot.index])
 	pm.joining_open = false
 	var rs: Node = root.get_node("RunState")
 	rs.start_run(FIXED_SEED if fighting else 1234)
@@ -75,7 +79,7 @@ func _initialize() -> void:
 			slot.input.player = _run.players[slot.index]
 	_run.comic_look.set_on(comic)
 	await _wait(1.0)
-	print("Benchmark: 4 jugadores (%s), ventana %s, %s" % [", ".join(CHARACTERS), root.size,
+	print("Benchmark: 4 jugadores (%s), ventana %s, %s" % [", ".join(_cast), root.size,
 			RenderingServer.get_video_adapter_name()])
 	for preset: StringName in presets:
 		settings.set_quality(preset)
