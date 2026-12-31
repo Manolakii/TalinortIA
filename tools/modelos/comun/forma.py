@@ -299,3 +299,39 @@ def reach(field, info, origin, dirs, far=300.0, off=0.0):
     v = nd.map_coordinates(field, c.reshape(-1, 3).T, order=1, mode="nearest").reshape(len(o), -1)
     inside = v < 0; last = np.where(inside.any(1), inside.shape[1] - 1 - np.argmax(inside[:, ::-1], 1), 0)
     return o + np.asarray(dirs) * (t[last] + off)[:, None]
+
+
+def cloth(nu, nv, sd, place, thick=2.4, uv=None, n_out=None):
+    """Tela con el borde rasgado y agujeros: una grilla de 0 a 1 recortada donde sd(u, v) < 0 y llevada al espacio por place(u, v).
+    El corte es exacto (parte los triángulos), así los jirones quedan en punta con pocos puntos."""
+    a, b = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"); pt = np.stack([a, b], -1).reshape(-1, 2); s = np.asarray(sd(pt[:, 0], pt[:, 1]), float); s = np.where(np.abs(s) < 1e-4, 1e-4, s)
+    i = np.arange(nu * nv).reshape(nu, nv); flip_ = (np.add.outer(np.arange(nu - 1), np.arange(nv - 1)) % 2).ravel() == 1
+    A, B_, C_, D_ = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()
+    tr = np.concatenate([np.where(flip_[:, None], np.stack([A, B_, D_], 1), np.stack([A, B_, C_], 1)), np.where(flip_[:, None], np.stack([B_, C_, D_], 1), np.stack([A, C_, D_], 1))])
+    pts, cut, out = list(pt), {}, []
+
+    def mid(j, k):
+        key = (min(j, k), max(j, k))
+        if key not in cut: t = s[j] / (s[j] - s[k]); cut[key] = len(pts); pts.append(pt[j] + (pt[k] - pt[j]) * t)
+        return cut[key]
+    for t in tr:
+        on = s[t] > 0; c = on.sum()
+        if c == 0: continue
+        if c == 3: out.append(t); continue
+        k = int(np.argmax(on)) if c == 1 else int(np.argmin(on)); x, y, z = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+        if c == 1: out.append((x, mid(x, y), mid(x, z)))
+        else: out += [(mid(x, y), y, z), (mid(x, y), z, mid(x, z))]
+    f = np.array(out); used, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3); pt = np.array(pts)[used]; v = np.asarray(place(pt[:, 0], pt[:, 1]), float)
+    q = pt if uv is None else np.asarray(uv(pt[:, 0], pt[:, 1]))
+    fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[np.linalg.norm(fn, axis=1) > 1e-3]
+    f = outward(v, f, v.mean(0) if n_out is None else np.asarray(n_out, float)); n = normals(v, f)
+    # Normales de la superficie entera: en los picos finitos no se tuercen.
+    e = 2e-3; du = np.asarray(place(np.minimum(pt[:, 0] + e, 1), pt[:, 1])) - np.asarray(place(np.maximum(pt[:, 0] - e, 0), pt[:, 1])); dv = np.asarray(place(pt[:, 0], np.minimum(pt[:, 1] + e, 1))) - np.asarray(place(pt[:, 0], np.maximum(pt[:, 1] - e, 0)))
+    m = np.cross(du, dv); m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9; n = m * np.sign((m * n).sum(1).mean() + 1e-9)
+    if not thick: return pack(v, f, n, q)
+    return pack(np.concatenate([v, v - n * thick]), np.concatenate([f, f[:, ::-1] + len(v)]), np.concatenate([n, -n]), np.concatenate([q, q + [0, 10]]))
+
+
+def tatters(u, rows, seed, n, depth, sharp_=1.0):
+    """Borde rasgado para cloth: hasta qué fila llega la tela en cada u. rows(u) = ruedo parejo; depth = largo de los jirones."""
+    return np.asarray(rows, float) - depth * (1 - zigzag(u * .999, seed, n)) ** sharp_

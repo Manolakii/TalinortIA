@@ -13,6 +13,7 @@ base = importlib.util.module_from_spec(spec); spec.loader.exec_module(base)
 CHAR, RAW, OUT = sys.argv[1:4]
 sys.path.insert(0, os.path.join(HERE, "..", CHAR))
 from piezas import PARTS, SHADE, FLAT, LEVEL, LINING
+DRAPE = getattr(__import__("piezas"), "DRAPE", {})               # telas con pliegues: radio con que se empareja la luz
 SIZE = 2048
 TOL = getattr(__import__("piezas"), "TOL", 9.0)                 # lo más que se puede apartar una pieza simplificada de la esculpida
 
@@ -29,6 +30,19 @@ def level(n):
     n = n * [1, 1, .25]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 
 
+def drape(v, n, lining, r):
+    """La luz de una tela con pliegues: la del paño entero, con un resto de cada pliegue. Con la del pliegue solo,
+    cada arista toma luz de borde y de lejos se ve como una veta blanca."""
+    out = np.zeros_like(n)
+    for side in (False, True):
+        k = np.where(lining == side)[0]
+        if not len(k): continue
+        d = cKDTree(v[k]).sparse_distance_matrix(cKDTree(v[k]), 2 * r, output_type="coo_matrix").tocsr(); d.data = np.exp(-(d.data / r) ** 2 * 1.5)
+        a = d @ n[k]; a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-9; out[k] = a * .8 + n[k] * .2
+    out[:, 2] -= .38          # cuelga: mira un poco para abajo, así el lado de atrás no queda todo blanco
+    return out / (np.linalg.norm(out, axis=1, keepdims=True) + 1e-9)
+
+
 def prepare(job):
     name, faces = job
     kind = name.split(".")[0]
@@ -38,6 +52,7 @@ def prepare(job):
     if faces == 0:
         sv, sf, sn, lit, shape = v, f, n, (level(n) if kind in LEVEL else n), v
         q = z["q"]
+        if kind in DRAPE: lit = drape(np.asarray(v, float), np.asarray(n, float), q[:, 1] > 5, DRAPE[kind])
     else:
         fine = {name + ":v": v, name + ":k": base.bend(v, f, n)}
         for more in (1, 1.35, 1.8, 2.5):                          # si se come una punta, prueba con más triángulos
@@ -94,6 +109,8 @@ if __name__ == "__main__":
         for k, a in (("v", r[1][vm]), ("n", r[3][vm]), ("lit", r[7][vm]), ("q", r[8][vm]), ("part", np.full(len(vm), i)), ("uv", uv), ("f", idx.astype(np.int64) + at)): out[k].append(a)
         at += len(vm); store.update(r[6])
     out = {k: np.concatenate(a) for k, a in out.items()}
+    # xatlas a veces da vuelta las caras de una pieza espejada: mandan las normales.
+    v_, f_ = out["v"], out["f"]; fn = np.cross(v_[f_[:, 1]] - v_[f_[:, 0]], v_[f_[:, 2]] - v_[f_[:, 0]]); back = (fn * out["n"][f_].sum(1)).sum(1) < 0; out["f"][back] = f_[back][:, ::-1]
     out["uv"] = out["uv"] * [atlas.width / 2048, atlas.height / 2048]
     np.savez(OUT, names=np.array(order), **out)
     np.savez(OUT.replace(".npz", "_fine.npz"), **store)

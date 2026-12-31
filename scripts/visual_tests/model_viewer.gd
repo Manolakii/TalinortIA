@@ -7,6 +7,7 @@ const CHARACTERS: Array[StringName] = [&"tali", &"croco", &"agucci", &"pipo", &"
 ## El modelo anterior de cada uno, por forma. Sin nada acá, no hay con qué comparar.
 const OLD: Dictionary[StringName, Dictionary] = {
 	&"tali": {&"": "tali/tali_prueba.glb", &"furia": "tali/tali_furia_prueba.glb"},
+	&"agucci": {&"": "agucci/agucci_prueba.glb", &"posesion": "agucci/agucci_sombra_prueba.glb"},
 }
 const FOLDER := "res://assets/models/characters/"
 const HEIGHT := 2.0

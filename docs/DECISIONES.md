@@ -878,3 +878,8 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **Alto:** 2,15 m con el sombrero (2 m sin él, como todos). El choque sigue siendo el de la cápsula.
   - **Señuelo:** el holograma ahora tiene la forma del Croco en vez de una cápsula.
   - **No cambia el juego:** mismos tiempos, daño y lugar de donde salen los tiros. Con 4 jugadores y 11 enemigos da 141 a 144 fps, contra 142 a 145 con la cápsula.
+- **Agucci:** modelo nuevo con sus 17 animaciones, a partir de los dibujos "sin brazo rojo". También se rehicieron la katana, la vaina y el subfusil, en un solo archivo.
+  - **Sombra consumida (Posesión):** usa el mismo esqueleto y las mismas animaciones. Tiene pelo, ojos rojos, brazos y piernas de sombra con garras y púas, y la capa rota.
+  - **Capa:** cae con peso como el tapado de Tali, y la vaina la acompaña. En Posesión la katana y el subfusil siguen a la vista, guardados, porque así están en el dibujo.
+  - **Color:** el azul de la capa va un poco menos violeta que en el dibujo, porque el violeta está reservado para la sombra.
+  - **No cambia el juego:** mismos tiempos y daño. En la misma sesión dio 141 fps en combate, contra 122 con el modelo anterior.

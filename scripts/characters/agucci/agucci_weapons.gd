@@ -4,44 +4,46 @@ extends Node
 ## la vaina cruzada en la espalda (mango sobre el hombro derecho), la katana enfundada o en la
 ## mano derecha cuando corta, y el subfusil en la cadera derecha o en la mano izquierda cuando
 ## dispara. Mismo armado en los dos modelos (el normal y la Sombra consumida: mismo esqueleto).
-## Las posiciones salen de ubicar las armas sobre el modelo en Blender (tools/modelos/agucci_weapons.py).
+## Las armas están hechas en tools/modelos/agucci_armas.
 
-const KATANA_PATH := "res://assets/models/characters/agucci/katana_prueba.glb"
-const SCABBARD_PATH := "res://assets/models/characters/agucci/vaina_prueba.glb"
-const SMG_PATH := "res://assets/models/characters/agucci/subfusil_prueba.glb"
+## Las tres armas vienen en un solo archivo, cada una en su nudo.
+const WEAPONS_PATH := "res://assets/models/characters/agucci/agucci_armas.glb"
 ## Después de usar un arma, cuánto tarda en guardarla.
 const HOLSTER_AFTER := 1.6
 
-## Dónde va cada arma, en el espacio del modelo (glTF: +Y arriba, el personaje mira a +Z) con
-## el esqueleto en pose de reposo. Salen de los objetos Prev_* de art_src/agucci_prueba.blend;
-## cada arma se cuelga de su hueso y se compensa la pose de reposo del hueso al colgarla.
-const SCABBARD_BACK := Transform3D(Vector3(0.7431, 0.6691, 0.0), Vector3(-0.6691, 0.7431, 0.0),
-		Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.12, -0.3))
-const KATANA_BACK := Transform3D(Vector3(-0.7431, -0.6691, 0.0), Vector3(0.6691, -0.7431, 0.0),
-		Vector3(0.0, 0.0, 1.0), Vector3(-0.3613, 1.5213, -0.3))
-const KATANA_HAND := Transform3D(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0),
-		Vector3(0.0, -1.0, 0.0), Vector3(-0.392, 0.885, 0.03))
+## Dónde va cada arma, en el espacio del modelo (glTF: +Y arriba, el personaje mira a +Z) con el
+## esqueleto en pose de reposo. Los números los imprime tools/modelos/agucci/armas.py al armar el
+## modelo; cada arma se cuelga de su hueso y se compensa la pose de reposo del hueso al colgarla.
+## La vaina va sobre la capa y la acompaña.
+const BACK_BONE := "hips_capeC_1"
+const SCABBARD_BACK := Transform3D(Vector3(-0.1350, 0.1713, -0.9759), Vector3(-0.6042, 0.7664, 0.2181),
+		Vector3(0.7853, 0.6192, 0.0000), Vector3(0.0175, 1.3314, -0.2871))
+const KATANA_BACK := Transform3D(Vector3(0.1350, -0.1713, 0.9759), Vector3(0.6042, -0.7664, -0.2181),
+		Vector3(0.7853, 0.6192, 0.0000), Vector3(-0.3076, 1.7437, -0.1698))
+const KATANA_HAND := Transform3D(Vector3(0.8986, -0.4388, -0.0000), Vector3(0.0450, 0.0921, 0.9947),
+		Vector3(-0.4365, -0.8938, 0.1025), Vector3(-0.4476, 0.9323, 0.0333))
 ## En la mano, el cañón sigue al brazo (para abajo en reposo): al levantar el brazo para
 ## disparar, apunta para adelante.
-const SMG_HAND := Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.392, 0.86, 0.03))
-const SMG_HIP := Transform3D(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0),
-		Vector3(0.0, -1.0, 0.0), Vector3(-0.205, 0.97, 0.02))
+const SMG_HAND := Transform3D(Vector3(0.8986, 0.4388, -0.0000), Vector3(-0.3306, 0.6770, 0.6576),
+		Vector3(0.2886, -0.5909, 0.7534), Vector3(0.4476, 0.9323, 0.0333))
+const SMG_HIP := Transform3D(Vector3(0.9871, -0.1465, -0.0651), Vector3(0.0000, -0.4061, 0.9138),
+		Vector3(-0.1604, -0.9020, -0.4009), Vector3(-0.2687, 1.1251, -0.0000))
 
 # Efectos (2026-12-09), en el espacio de cada arma o del modelo, como las posiciones de arriba.
-## Base y punta del filo de la katana (la hoja va de 0,16 a 0,9 sobre su +Y).
+## Base y punta del filo de la katana (la hoja va de 0,16 a 0,89 sobre su +Y y se curva hacia atrás).
 const BLADE_BASE := Vector3(0.0, 0.3, 0.0)
-const BLADE_TIP := Vector3(0.0, 0.89, 0.0)
+const BLADE_TIP := Vector3(0.0, 0.88, -0.04)
 ## Boca del cañón y ventana de los casquillos del subfusil (el cañón apunta a +Z).
-const MUZZLE := Vector3(0.0, 0.07, 0.24)
-const EJECT := Vector3(0.03, 0.08, 0.04)
+const MUZZLE := Vector3(0.0, 0.094, 0.246)
+const EJECT := Vector3(-0.03, 0.11, 0.035)
 ## Cuánto se ve el fogonazo de cada disparo.
 const FLASH_TIME := 0.05
 const FLASH_COLOR := Color(1.0, 0.95, 0.75)
 const CASING_COLOR := Color(0.72, 0.6, 0.4)
 ## Sombra consumida: ojos (sobre el hueso de la cabeza) y garras (humo violeta).
-const EYES := [Vector3(0.034, 1.69, 0.097), Vector3(-0.034, 1.69, 0.097)]
+const EYES := [Vector3(0.0402, 1.8295, 0.1255), Vector3(-0.0402, 1.8295, 0.1255)]
 const EYE_COLOR := Color(1.0, 0.23, 0.23)
-const CLAWS := {"hand.L": Vector3(0.39, 0.88, 0.015), "hand.R": Vector3(-0.39, 0.88, 0.015)}
+const CLAWS := {"hand.L": Vector3(0.5005, 0.9, 0.0446), "hand.R": Vector3(-0.5005, 0.9, 0.0446)}
 const SMOKE_COLOR := Color(0.42, 0.2, 0.62, 0.55)
 
 ## Por cada modelo: las piezas que se prenden y apagan.
@@ -63,12 +65,12 @@ func attach(model: PlayerModel) -> Array[StandardMaterial3D]:
 		return added
 	var skeleton := skeletons[0] as Skeleton3D
 	var parts := {
-		"katana_back": _hang(skeleton, "chest", KATANA_PATH, KATANA_BACK),
-		"katana_hand": _hang(skeleton, "hand.R", KATANA_PATH, KATANA_HAND),
-		"smg_hand": _hang(skeleton, "hand.L", SMG_PATH, SMG_HAND),
-		"smg_hip": _hang(skeleton, "hips", SMG_PATH, SMG_HIP),
+		"katana_back": _hang(skeleton, BACK_BONE, "Katana", KATANA_BACK),
+		"katana_hand": _hang(skeleton, "hand.R", "Katana", KATANA_HAND),
+		"smg_hand": _hang(skeleton, "hand.L", "Subfusil", SMG_HAND),
+		"smg_hip": _hang(skeleton, "hips", "Subfusil", SMG_HIP),
 	}
-	_hang(skeleton, "chest", SCABBARD_PATH, SCABBARD_BACK)
+	_hang(skeleton, BACK_BONE, "Vaina", SCABBARD_BACK)
 	# Estela del filo: dos marcas en la hoja y la cinta suelta en el mundo.
 	var katana: Node3D = parts["katana_hand"]
 	var trail := BladeTrail.new()
@@ -104,10 +106,17 @@ func attach(model: PlayerModel) -> Array[StandardMaterial3D]:
 	return added
 
 
-func _hang(skeleton: Skeleton3D, bone: String, path: String, placed: Transform3D) -> Node3D:
-	var scene := load(path) as PackedScene
-	var weapon: Node3D = scene.instantiate() if scene != null else Node3D.new()
-	return _hang_node(skeleton, bone, weapon, placed, "Arma_%s_%s" % [bone, path.get_file().get_basename()])
+func _hang(skeleton: Skeleton3D, bone: String, piece: String, placed: Transform3D) -> Node3D:
+	var weapon := Node3D.new()
+	var scene := load(WEAPONS_PATH) as PackedScene
+	if scene != null:
+		var all: Node = scene.instantiate()
+		var mesh := all.get_node(piece) as MeshInstance3D
+		all.remove_child(mesh)
+		mesh.owner = null
+		weapon.add_child(mesh)
+		all.free()
+	return _hang_node(skeleton, bone, weapon, placed, "Arma_%s_%s" % [bone, piece])
 
 
 ## Cuelga un nodo de un hueso, en una posición dada en el espacio del modelo (pose de reposo).
@@ -147,7 +156,7 @@ func _casings() -> CPUParticles3D:
 	particles.amount = 8
 	particles.lifetime = 0.55
 	particles.local_coords = false
-	particles.direction = Vector3(1.0, 1.0, -0.3)
+	particles.direction = Vector3(-1.0, 1.0, -0.3)
 	particles.spread = 20.0
 	particles.initial_velocity_min = 1.6
 	particles.initial_velocity_max = 2.4

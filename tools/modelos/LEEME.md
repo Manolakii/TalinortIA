@@ -102,3 +102,5 @@ blender -b --factory-startup -P comun/objeto.py -- croco_arma modelo.npz color.p
 ```
 
 `comun/pose.py` arma las poses: pies apoyados, manos que agarran un arma en un lugar exacto, cola y telas con peso. El arma del Croco tiene un nudo por pieza, y el juego muestra las del modo que toca (`scripts/characters/croco/croco_weapon.gd`). Para ver cualquier modelo de cerca: `scenes/visual_tests/model_viewer.tscn`.
+
+Las telas con pliegues van en `DRAPE` (en el `piezas.py` de cada personaje): empareja la luz del paño para que las aristas no se vean como vetas blancas. La Sombra consumida (`agucci_sombra/`) reusa piezas, esqueleto y animaciones de `agucci/`, y se pinta con los dibujos alineados de Agucci.

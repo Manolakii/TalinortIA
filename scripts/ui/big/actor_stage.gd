@@ -114,10 +114,12 @@ func show_character(data: CharacterData, form: StringName, color: Color) -> void
 		_model = PlayerModel.new()
 		_actor.add_child(_model)
 		_model.setup(path, 2.0)
-		if data.id == &"agucci" and form == &"":
+		if data.id == &"agucci":
 			_weapons = AgucciWeapons.new()
 			_actor.add_child(_weapons)
 			_weapons.attach(_model)
+			if form == &"posesion":
+				_weapons.add_shadow_fx(_model)
 		elif data.id == &"croco":
 			_croco_weapon = CrocoWeapon.new()
 			_actor.add_child(_croco_weapon)
