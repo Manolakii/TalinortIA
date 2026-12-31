@@ -363,18 +363,18 @@ class GuideIcon extends Control:
 	var _accent: Color
 	var _focus: float = 0.0
 
-	func setup(accent: Color, caption: String) -> void:
+	func setup(accent: Color, caption: String, side: float = ICON) -> void:
 		_accent = accent
-		custom_minimum_size = Vector2(ICON, ICON + 28)
+		custom_minimum_size = Vector2(side, side + 28)
 		size = custom_minimum_size
 		mouse_filter = Control.MOUSE_FILTER_STOP
-		_art.size = Vector2(ICON, ICON)
+		_art.size = Vector2(side, side)
 		_art.pivot_offset = _art.size * 0.5
 		add_child(_art)
 		_caption = UiSkin.label(caption if caption != "" else "Pasiva", 15, "body", UiSkin.TEXT_DIM, 4)
 		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_caption.position = Vector2(-10, ICON + 4)
-		_caption.size = Vector2(ICON + 20, 22)
+		_caption.position = Vector2(-10, side + 4)
+		_caption.size = Vector2(side + 20, 22)
 		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_caption)
 

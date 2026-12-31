@@ -8,21 +8,13 @@ const STYLE: ComicStyle = preload("res://data/visual/comic_style.tres")
 const YOLE_SCENE: PackedScene = preload("res://scenes/hub/yole_sajor.tscn")
 ## De cerca, el contorno del juego (0,055 m) sería un manchón.
 const OUTLINE := 0.011
-## Cuánto espera quieto antes de repetir la habilidad.
-const REST := 0.9
 
 var camera: Camera3D
 var yole: YoleSajor
 var _view: SubViewport
 var _world: Node3D
-var _actor: Node3D
-var _model: PlayerModel
-var _weapons: AgucciWeapons
-var _croco_weapon: CrocoWeapon
+var _figure: ActorFigure
 var _comic: ComicActors
-var _moves: Array = []
-var _move: int = 0
-var _move_left: float = 0.0
 var _camera_tween: Tween
 var _look_at: Vector3
 
@@ -94,51 +86,27 @@ func show_yole() -> void:
 	yole = YOLE_SCENE.instantiate()
 	yole.rotation.y = PI
 	_world.add_child(yole)
-	_actor = yole
 	_dress(yole)
 
 
 ## `form`: la variante del modelo ("furia", "posesion") o "" para el de siempre.
 func show_character(data: CharacterData, form: StringName, color: Color) -> void:
-	if _actor != null:
-		_actor.queue_free()
-	_actor = Node3D.new()
-	_actor.rotation.y = PI + 0.38
-	_world.add_child(_actor)
-	_model = null
-	_weapons = null
-	_croco_weapon = null
-	_moves = []
-	var path: String = data.model_variants.get(form, data.model_path)
-	if path != "":
-		_model = PlayerModel.new()
-		_actor.add_child(_model)
-		_model.setup(path, 2.0)
-		if data.id == &"agucci":
-			_weapons = AgucciWeapons.new()
-			_actor.add_child(_weapons)
-			_weapons.attach(_model)
-			if form == &"posesion":
-				_weapons.add_shadow_fx(_model)
-		elif data.id == &"croco":
-			_croco_weapon = CrocoWeapon.new()
-			_actor.add_child(_croco_weapon)
-			_croco_weapon.attach(_model)
-	else:
-		# Sin modelo, la misma cápsula que en el juego.
-		_actor.add_child(_capsule(data, color))
-	_dress(_actor)
+	if _figure != null:
+		_figure.queue_free()
+	_figure = ActorFigure.new()
+	_figure.rotation.y = PI + 0.38
+	_world.add_child(_figure)
+	_figure.setup(data, form, color)
+	_dress(_figure)
 
 
 ## Repite estas animaciones en orden, con una pausa entre vuelta y vuelta.
 func perform(moves: Array) -> void:
-	_moves = moves
-	_move = 0
-	_move_left = 0.12
+	_figure.perform(moves)
 
 
 func current_model() -> PlayerModel:
-	return _model
+	return _figure.model
 
 
 ## Dibuja a los píxeles reales de la pantalla.
@@ -151,55 +119,14 @@ func fit() -> void:
 
 func _process(delta: float) -> void:
 	fit()
-	if _model == null:
-		return
-	_model.update(0.0, false, delta)
-	if _moves.is_empty():
-		return
-	_move_left -= delta
-	if _move_left > 0.0:
-		return
-	if _move >= _moves.size():
-		_move = 0
-		_move_left = REST
-		return
-	var animation: StringName = StringName(_moves[_move])
-	_move += 1
-	var time: float = _model.length_of(animation)
-	_model.play_action(animation, time)
-	_move_left = time
-	hold_weapon_for(animation)
+	if _figure != null:
+		_figure.advance(delta)
 
 
 ## Saca el arma que va con esa animación.
 func hold_weapon_for(animation: StringName) -> void:
-	if _weapons != null:
-		if String(animation).begins_with("Cut"):
-			_weapons.draw_katana()
-		elif animation == &"Shoot":
-			_weapons.draw_smg()
-	elif _croco_weapon != null:
-		_croco_weapon.set_form(CrocoWeapon.FORM_OF.get(animation, CrocoWeapon.Form.PISTOL))
-		_croco_weapon.charge = 1.0 if animation == &"Rail" else (0.6 if animation == &"Aim" else 0.0)
-		if animation in [&"Shotgun", &"Pistol", &"Rifle", &"Snipe"]:
-			_croco_weapon.fire(1.6 if animation != &"Rifle" else 0.8)
+	_figure.hold_weapon_for(animation)
 
 
 func _dress(body: Node3D) -> void:
 	_comic.dress(body, OUTLINE)
-
-
-func _capsule(data: CharacterData, color: Color) -> Node3D:
-	var mesh := CapsuleMesh.new()
-	mesh.radius = data.placeholder_radius
-	mesh.height = data.placeholder_height
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position.y = data.placeholder_height * 0.5
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	var outline := ShaderMaterial.new()
-	outline.shader = ComicActors.GAME_OUTLINE
-	material.next_pass = outline
-	node.material_override = material
-	return node

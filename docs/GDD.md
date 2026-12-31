@@ -34,6 +34,8 @@ Se juega con teclado y mouse o con joystick, y se apunta con el mouse. La esquiv
 
 **Pantalla de unión (decidido):** Enter o A para unirse, izquierda y derecha para elegir personaje, A (o Enter) para confirmar, B (o Esc) para salir, y Start (o Enter, con todos listos) para arrancar.
 
+Desde el 2026-12-31 es una **selección en 3D**: los personajes elegidos esperan parados en un claro, con el aro de su jugador, y los lugares libres quedan marcados. Quien juega solo en su compu (también online) tiene un panel grande con la vida, la pasiva y las cuatro habilidades explicadas; si son varios en la misma pantalla, cada uno tiene el suyo abajo de su personaje. Arriba y abajo (o el mouse) recorren las habilidades y el personaje las hace; R o Y muestra la Furia y la Posesión. Los textos son los de la guía.
+
 - **Invulnerabilidad de la esquiva:** 0,25 s al inicio del movimiento. Champaka es la excepción (ver Choques).
 - **Ayuda de apuntado con joystick:** un leve imán hacia el enemigo más cercano en la dirección del stick, para que no juegue en desventaja contra el mouse.
 - **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue.

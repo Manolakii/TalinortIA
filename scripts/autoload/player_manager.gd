@@ -152,6 +152,15 @@ func cycle_character(slot: PlayerSlot, direction: int) -> void:
 			return
 
 
+## Elige uno puntual (clic en su retrato). False si ya lo tiene otro o si ya confirmó.
+func choose_character(slot: PlayerSlot, character: CharacterData) -> bool:
+	if slot.is_ready or character == slot.character or is_character_taken(character, slot.index):
+		return false
+	slot.character = character
+	Events.player_character_changed.emit(slot)
+	return true
+
+
 ## Confirma o desconfirma. No deja confirmar un personaje que ya tomó otro.
 func set_ready(slot: PlayerSlot, value: bool) -> bool:
 	if value and is_character_taken(slot.character, slot.index):

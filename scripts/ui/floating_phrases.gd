@@ -35,6 +35,8 @@ class Phrase:
 	var at: Vector3  # en el mundo; si sigue a alguien, se actualiza sola
 	var who: WeakRef
 	var speaker: int = 0
+	## Altura sobre el que la dice: la de la cabeza, o más si lo pidieron.
+	var height: float = HEAD_HEIGHT
 	var age: float = 0.0
 	var life: float = LIFETIME
 	var lifted: float = 0.0
@@ -64,6 +66,8 @@ func show_phrase(text: String, at: Vector3, color: Color, size: float = 1.0, who
 	phrase.at = at
 	phrase.who = weakref(who) if who != null else null
 	phrase.speaker = speaker
+	if who != null and who.is_inside_tree():
+		phrase.height = maxf(at.y - who.global_position.y, HEAD_HEIGHT)
 	phrase.life = life + maxf(text.length() - 12.0, 0.0) * EXTRA_PER_LETTER
 	phrase.label = Label.new()
 	phrase.label.text = text
@@ -108,7 +112,7 @@ func _layout() -> void:
 	for phrase: Phrase in _phrases:
 		var who := phrase.who.get_ref() as Node3D if phrase.who != null else null
 		if who != null and who.is_inside_tree():
-			phrase.at = who.global_position + Vector3.UP * HEAD_HEIGHT
+			phrase.at = who.global_position + Vector3.UP * phrase.height
 		phrase.label.visible = false
 		if camera.is_position_behind(phrase.at):
 			continue

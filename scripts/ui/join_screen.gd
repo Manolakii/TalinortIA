@@ -1,10 +1,14 @@
 extends Control
-## Pantalla de unión: hasta 4 jugadores, un teclado y mouse como máximo,
-## cada uno con su color P1 a P4 y un personaje sin repetir.
+## Selección de personaje (2026-12-31): hasta 4 jugadores, un teclado y mouse como máximo, cada uno con su
+## color P1 a P4 y un personaje sin repetir. Los personajes elegidos esperan en 3D (LobbyStage) y cada
+## jugador de esta compu tiene su panel con lo que hace el suyo (LobbyPanel): grande si es uno solo, o uno
+## abajo de cada personaje si son varios.
 ##
-## Controles (DECISIONES 2026-11-12):
+## Controles (DECISIONES 2026-11-12 y 2026-12-31):
 ##   Enter o A: unirse / confirmar personaje
-##   Izquierda y derecha: elegir personaje
+##   Izquierda y derecha (o clic en el retrato): elegir personaje
+##   Arriba y abajo (o el mouse): ver cada habilidad; el personaje la hace
+##   R o Y: ver la otra forma (la Furia, la Posesión)
 ##   B o Esc: desconfirmar, o salir si no había confirmado
 ##   Start (o Enter con todos listos): arrancar
 ##   E o X (cualquiera): cambiar la dificultad
@@ -14,36 +18,36 @@ const GAME_SCENE := "res://scenes/hub/birig_bamba.tscn"
 static var game_scene: String = GAME_SCENE
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const ONLINE_SCENE := "res://scenes/ui/online_screen.tscn"
-const BACKGROUND := "res://assets/ui/menu/fondo_menu.jpg"
-## Máscara redonda para los retratos.
-const CIRCLE_SHADER: Shader = preload("res://assets/shaders/circle_mask.gdshader")
 const INTRO_SCENE := "res://scenes/ui/intro.tscn"
 const Intro := preload("res://scripts/ui/intro.gd")
 
-const BG_COLOR := Color(0.07, 0.07, 0.1)
-const EMPTY_PANEL_COLOR := Color(0.13, 0.13, 0.17)
-const JOINED_PANEL_COLOR := Color(0.16, 0.16, 0.21)
-const MUTED_TEXT := Color(0.62, 0.62, 0.68)
+const MUTED_TEXT := Color(0.74, 0.74, 0.78)
+## Dónde queda el centro de la parte libre cuando el panel grande ocupa la izquierda.
+const SOLO_CENTER := 0.665
+const COLUMN_STEP := 472.0
 
-## Una columna por lugar de jugador.
-class SlotColumn:
-	var panel: PanelContainer
-	var header: Label
-	var portrait: TextureRect
-	var initials: Label
-	var portrait_holder: Control
-	var device: Label
-	var character: Label
-	var blurb: Label
+
+## El cartel de arriba de cada personaje.
+class Tag:
+	var box: VBoxContainer
+	var title: Label
 	var status: Label
 
-var _columns: Array[SlotColumn] = []
+
+var stage: LobbyStage
+var _tags: Array[Tag] = []
+var _panels: Dictionary[int, LobbyPanel] = {}
+var _head: VBoxContainer
+var _invite: Label
 var _footer: Label
 var _difficulty_label: Label
 var _starting: bool = false
 ## Online: el código de la partida y lo que haya que avisar.
 var _online_label: Label
 var _note: String = ""
+## Mi lugar (el que queda adelante cuando hay una sola persona en esta compu).
+var _mine: int = 0
+var _everyone: bool = false
 
 
 func _ready() -> void:
@@ -60,6 +64,7 @@ func _ready() -> void:
 			_note = text
 			_refresh())
 		Net.failed.connect(func(_text: String) -> void: get_tree().change_scene_to_file(ONLINE_SCENE))
+	get_viewport().size_changed.connect(_place)
 	_refresh()
 
 
@@ -67,6 +72,12 @@ func _input(event: InputEvent) -> void:
 	if _starting:
 		return
 	var joy := event as InputEventJoypadButton
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT \
+			and PlayerManager.local_slots().is_empty():
+		_join(true, -1)
+		get_viewport().set_input_as_handled()
+		return
 	if PlayerManager.local_slots().is_empty() and _is_back(event):
 		_starting = true
 		if Net.online:
@@ -108,14 +119,19 @@ func _physics_process(_delta: float) -> void:
 		elif input.just_pressed(PlayerInput.Action.RIGHT):
 			PlayerManager.cycle_character(slot, 1)
 			changed = true
+		var panel: LobbyPanel = _panels.get(slot.index)
+		if panel != null:
+			if input.just_pressed(PlayerInput.Action.UP):
+				panel.select(panel.selected - 1)
+			elif input.just_pressed(PlayerInput.Action.DOWN):
+				panel.select(panel.selected + 1)
+			if input.just_pressed(PlayerInput.Action.SWAP):
+				panel.next_form()
 
 		if input.just_pressed(PlayerInput.Action.CONFIRM):
-			if not slot.is_ready:
-				PlayerManager.set_ready(slot, true)
-				changed = true
-			elif slot.is_keyboard and _can_start():
-				_start_game()
+			if _confirm(slot, slot.is_keyboard):
 				return
+			changed = true
 		if not slot.is_keyboard and input.just_pressed(PlayerInput.Action.PAUSE) \
 				and _can_start():
 			_start_game()
@@ -129,6 +145,17 @@ func _physics_process(_delta: float) -> void:
 			changed = true
 	if changed:
 		_refresh()
+
+
+## Confirma el personaje o, si ya estaban todos listos y `can_start`, arranca (y devuelve true).
+func _confirm(slot: PlayerSlot, can_start: bool) -> bool:
+	if not slot.is_ready:
+		if PlayerManager.set_ready(slot, true):
+			Sound.play("ui_confirm", -4.0, 0.0)
+	elif can_start and _can_start():
+		_start_game()
+		return true
+	return false
 
 
 ## Pasa a la siguiente dificultad desbloqueada (Fácil siempre; el resto con el flag de debug
@@ -197,182 +224,189 @@ func _is_back(event: InputEvent) -> bool:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = BG_COLOR
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	# La misma ilustración del menú de inicio, bien oscurecida (UiSkin).
-	if ResourceLoader.exists(BACKGROUND):
-		var art := TextureRect.new()
-		art.texture = load(BACKGROUND)
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.modulate = Color(0.32, 0.3, 0.28)
-		add_child(art)
+	stage = LobbyStage.new()
+	add_child(stage)
+	_build_shade()
 
-	var root := VBoxContainer.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_theme_constant_override("separation", 28)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 64)
-	add_child(margin)
-	margin.add_child(root)
-
-	var scroll := PanelContainer.new()
-	scroll.add_theme_stylebox_override("panel", UiSkin.box("cartel"))
-	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	scroll.custom_minimum_size = Vector2(560, 0)
-	root.add_child(scroll)
-	var title := UiSkin.label("¿Quiénes juegan?", 44, "title", UiSkin.INK, 0)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	scroll.add_child(title)
-
-	_difficulty_label = _label("", 28, Color.WHITE)
-	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_difficulty_label)
-
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 24)
-	root.add_child(row)
-	for i: int in Balance.player_slots.max_players:
-		var column := _build_column()
-		row.add_child(column.panel)
-		_columns.append(column)
-
-	_footer = _label("", 28, Color.WHITE)
-	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_footer)
-
-	if Net.online:
-		_online_label = _label("", 24, Color(1.0, 0.86, 0.5))
-		_online_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		root.add_child(_online_label)
-		root.move_child(_online_label, 1)
-
+	_head = VBoxContainer.new()
+	_head.add_theme_constant_override("separation", 6)
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_head)
+	BigMenu.plate(_head, "cartel", UiSkin.label("¿Quiénes juegan?", 34, "title", UiSkin.INK, 0), 460.0)
+	_difficulty_label = _centered("", 23, Color.WHITE)
+	_difficulty_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_difficulty_label.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and not Net.is_client \
+				and not PlayerManager.local_slots().is_empty():
+			_cycle_difficulty()
+			_refresh())
+	_head.add_child(_difficulty_label)
 	if GameSettings.unlock_all_difficulties:
-		var debug := _label("Versión de prueba: todas las dificultades desbloqueadas", 16, MUTED_TEXT)
-		debug.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		root.add_child(debug)
+		var note: Label = _centered("Versión de prueba: todas las dificultades desbloqueadas", 14, MUTED_TEXT)
+		note.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
+		add_child(note)
+	if Net.online:
+		_online_label = _centered("", 19, Color(1.0, 0.86, 0.5))
+		_online_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		add_child(_online_label)
+
+	for i: int in Balance.player_slots.max_players:
+		_tags.append(_build_tag())
+	_invite = _centered("Apretá Enter o A para entrar", 38, Color.WHITE)
+	add_child(_invite)
+	_footer = _centered("", 21, Color.WHITE)
+	add_child(_footer)
 
 
-func _build_column() -> SlotColumn:
-	var column := SlotColumn.new()
-	column.panel = PanelContainer.new()
-	column.panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+## Los bordes un poco más oscuros: los textos se leen y la vista va a los personajes.
+func _build_shade() -> void:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.2, 0.72, 1.0])
+	gradient.colors = PackedColorArray([Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.6)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_to = Vector2(0, 1)
+	texture.width = 8
+	texture.height = 256
+	var shade := TextureRect.new()
+	shade.texture = texture
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
 
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	column.panel.add_child(box)
-	column.header = _label("", 52, Color.WHITE)
-	column.device = _label("", 20, MUTED_TEXT)
-	# Retrato: el arte del grupo dentro del aro de bronce (o las iniciales).
-	column.portrait_holder = Control.new()
-	column.portrait_holder.custom_minimum_size = Vector2(170, 170)
-	column.portrait_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var disc := Panel.new()
-	disc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "top"]:
-		disc.set("offset_" + side, 22.0)
-	for side: String in ["right", "bottom"]:
-		disc.set("offset_" + side, -22.0)
-	var disc_style := StyleBoxFlat.new()
-	disc_style.bg_color = Color(0.08, 0.06, 0.05)
-	disc_style.set_corner_radius_all(90)
-	disc.add_theme_stylebox_override("panel", disc_style)
-	column.portrait_holder.add_child(disc)
-	column.initials = UiSkin.label("", 52, "title", UiSkin.TEXT)
-	column.initials.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	column.initials.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.initials.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	column.portrait_holder.add_child(column.initials)
-	column.portrait = TextureRect.new()
-	column.portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: String in ["left", "top"]:
-		column.portrait.set("offset_" + side, 22.0)
-	for side: String in ["right", "bottom"]:
-		column.portrait.set("offset_" + side, -22.0)
-	column.portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	column.portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var mask := ShaderMaterial.new()
-	mask.shader = CIRCLE_SHADER
-	column.portrait.material = mask
-	column.portrait_holder.add_child(column.portrait)
-	var ring := TextureRect.new()
-	ring.texture = UiSkin.texture("aro_retrato")
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	column.portrait_holder.add_child(ring)
-	column.character = _label("", 36, Color.WHITE)
-	column.blurb = _label("", 20, MUTED_TEXT)
-	column.blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.blurb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.status = _label("", 24, Color.WHITE)
-	column.status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for node: Control in [column.header, column.device, column.portrait_holder, column.character, column.blurb,
-			column.status]:
-		if node is Label:
-			(node as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(node)
-	return column
+
+func _build_tag() -> Tag:
+	var tag := Tag.new()
+	tag.box = VBoxContainer.new()
+	tag.box.add_theme_constant_override("separation", -3)
+	tag.box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.title = _centered("", 24, Color.WHITE)
+	tag.status = _centered("", 18, Color.WHITE)
+	tag.box.add_child(tag.title)
+	tag.box.add_child(tag.status)
+	add_child(tag.box)
+	return tag
+
+
+func _process(_delta: float) -> void:
+	# Los carteles siguen a los personajes mientras se acomodan.
+	for i: int in _tags.size():
+		var box: VBoxContainer = _tags[i].box
+		var wanted: Vector2 = box.get_combined_minimum_size()
+		var at: Vector2 = stage.head_on_screen(i)
+		box.size = wanted
+		box.position = Vector2(at.x - wanted.x * 0.5, at.y - wanted.y).round()
+
+
+## Un panel por cada persona de esta compu.
+func _update_panels(locals: Array[PlayerSlot]) -> void:
+	var wide: bool = locals.size() == 1
+	for index: int in _panels.keys():
+		var panel: LobbyPanel = _panels[index]
+		if not locals.has(panel.slot) or panel.wide != wide:
+			_panels.erase(index)
+			panel.queue_free()
+	for slot: PlayerSlot in locals:
+		if _panels.has(slot.index):
+			continue
+		var panel := LobbyPanel.new()
+		add_child(panel)
+		panel.setup(slot, wide)
+		var index: int = slot.index
+		panel.character_picked.connect(func(character: CharacterData) -> void:
+			if PlayerManager.choose_character(slot, character):
+				_refresh())
+		panel.ability_changed.connect(func() -> void: stage.perform(index, panel.ability()["anim"]))
+		panel.form_changed.connect(func() -> void:
+			_show_on_stage(index)
+			stage.perform(index, panel.ability()["anim"]))
+		panel.ready_pressed.connect(func() -> void:
+			if not _starting and not _confirm(slot, true):
+				_refresh())
+		_panels[index] = panel
+		UiMotion.pop_in(panel)
+	_place()
+
+
+func _place() -> void:
+	var screen: Vector2 = get_viewport_rect().size
+	var middle: float = screen.x * (SOLO_CENTER if stage.layout == LobbyStage.Layout.SOLO else 0.5)
+	for index: int in _panels:
+		var panel: LobbyPanel = _panels[index]
+		if panel.wide:
+			panel.position = Vector2(36, (screen.y - panel.size.y) * 0.5)
+		else:
+			panel.position = Vector2(middle + (index - 1.5) * COLUMN_STEP - panel.size.x * 0.5, screen.y - panel.size.y - 22)
+	var width: float = 1180.0
+	_head.size = Vector2(width, 0)
+	_head.position = Vector2(middle - width * 0.5, 20)
+	_invite.size = Vector2(width, 60)
+	_invite.position = Vector2(middle - width * 0.5, screen.y * 0.8)
+	_footer.size = Vector2(width, 32)
+	_footer.position = Vector2(middle - width * 0.5, screen.y - 52)
+	if _online_label != null:
+		_online_label.size = Vector2(width, 110)
+		_online_label.position = Vector2(middle - width * 0.5, screen.y - 168)
+
+
+func _show_on_stage(index: int) -> void:
+	var slot: PlayerSlot = PlayerManager.slots[index]
+	if slot == null:
+		stage.show_player(index, null, Color.WHITE, false)
+		return
+	var panel: LobbyPanel = _panels.get(index)
+	stage.show_player(index, slot.character, slot.color, slot.is_ready, panel.variant() if panel != null else &"")
 
 
 func _refresh() -> void:
-	for i: int in _columns.size():
-		var column: SlotColumn = _columns[i]
+	var locals: Array[PlayerSlot] = PlayerManager.local_slots()
+	var layout: LobbyStage.Layout = LobbyStage.Layout.GROUP
+	if locals.size() < 2:
+		layout = LobbyStage.Layout.SOLO if locals.size() == 1 else LobbyStage.Layout.NOBODY
+	var mine: int = locals[0].index if not locals.is_empty() else 0
+	var everyone: bool = PlayerManager.player_count() == Balance.player_slots.max_players
+	if layout != stage.layout or mine != _mine or everyone != _everyone:
+		_mine = mine
+		_everyone = everyone
+		stage.arrange(layout, mine, everyone)
+	_update_panels(locals)
+	for i: int in _tags.size():
 		var slot: PlayerSlot = PlayerManager.slots[i]
-		var slot_color: Color = Balance.player_slots.colors[i]
-		column.header.text = Balance.player_slots.labels[i]
-		if slot == null:
-			column.panel.add_theme_stylebox_override("panel", UiSkin.frame(Color(0, 0, 0, 0), "panel"))
-			column.panel.self_modulate = Color(0.6, 0.6, 0.6)
-			column.portrait_holder.visible = false
-			column.header.add_theme_color_override("font_color", slot_color.darkened(0.4))
-			column.device.text = ""
-			column.character.text = ""
-			column.blurb.text = ""
-			column.status.text = "Apretá Enter o A\npara unirte"
-			if Net.online and i != Net.my_index:
-				column.status.text = "Está entrando..." if Net.members.has(i) else "Lugar libre"
-			column.status.add_theme_color_override("font_color", MUTED_TEXT)
-			continue
-		column.panel.add_theme_stylebox_override("panel", UiSkin.frame(slot_color, "panel"))
-		column.panel.self_modulate = Color.WHITE
-		column.header.add_theme_color_override("font_color", slot_color)
-		column.portrait_holder.visible = true
-		var art: Texture2D = HudThemes.portrait(String(slot.character.id))
-		column.portrait.texture = art
-		column.portrait.visible = art != null
-		column.initials.visible = art == null
-		column.initials.text = slot.character.initials if slot.character.initials != "" \
-				else slot.character.display_name.left(1)
-		column.initials.add_theme_color_override("font_color", slot_color.lightened(0.4))
-		column.device.text = "En su compu" if slot.remote else slot.device_name()
-		column.character.text = slot.character.display_name if slot.is_ready \
-				else "<  %s  >" % slot.character.display_name
-		column.blurb.text = slot.character.blurb
-		if slot.is_ready:
-			column.status.text = "¡Listo!"
-			column.status.add_theme_color_override("font_color", slot_color)
-		else:
-			column.status.text = "Está eligiendo..." if slot.remote \
-					else "Elegí con izquierda/derecha\ny confirmá con A o Enter"
-			column.status.add_theme_color_override("font_color", Color.WHITE)
+		if _panels.has(i):
+			_panels[i].refresh(_can_start())
+		_show_on_stage(i)
+		_refresh_tag(i, slot)
+	_invite.visible = locals.is_empty()
 
 	var names: Array[String] = Balance.difficulty.names
 	_difficulty_label.text = "Dificultad: %s   (E o X para cambiar)" % names[RunState.difficulty]
-
+	_footer.visible = layout != LobbyStage.Layout.GROUP
 	if Net.online:
 		_refresh_online()
 	elif PlayerManager.all_ready():
 		_footer.text = "¡Todos listos! Start (o Enter) para arrancar"
 	elif PlayerManager.player_count() == 0:
-		_footer.text = "De 1 a 4 jugadores. Uno solo puede usar teclado y mouse."
+		_footer.text = "De 1 a 4 jugadores. Uno solo puede usar teclado y mouse.   ·   Esc o B: volver"
 	else:
-		_footer.text = "B o Esc para volver atrás. Se arranca cuando están todos listos."
+		_footer.text = "Personaje: izquierda / derecha   ·   Habilidades: arriba / abajo   ·   Volver: Esc o B"
+
+
+func _refresh_tag(index: int, slot: PlayerSlot) -> void:
+	var tag: Tag = _tags[index]
+	var color: Color = Balance.player_slots.colors[index]
+	if slot == null:
+		tag.title.text = ""
+		tag.status.text = "%s · Enter o A" % Balance.player_slots.labels[index] if not PlayerManager.has_keyboard_player() \
+				else "%s · A para sumarse" % Balance.player_slots.labels[index]
+		if Net.online:
+			tag.status.text = "Está entrando..." if Net.members.has(index) and index != Net.my_index else "Lugar libre"
+		tag.status.add_theme_color_override("font_color", Color(color.lerp(Color.WHITE, 0.45), 0.8))
+		return
+	tag.title.text = "%s · %s" % [slot.label, slot.character.display_name]
+	tag.title.add_theme_color_override("font_color", color.lightened(0.25))
+	tag.status.text = "¡Listo!" if slot.is_ready else ("Está eligiendo..." if slot.remote else slot.device_name())
+	tag.status.add_theme_color_override("font_color", Color.WHITE if slot.is_ready else MUTED_TEXT)
 
 
 func _refresh_online() -> void:
@@ -404,5 +438,8 @@ func _refresh_online() -> void:
 		_footer.text = "Arrancás vos, cuando estén todos listos. Cada uno juega en su compu."
 
 
-func _label(text: String, font_size: int, color: Color) -> Label:
-	return UiSkin.label(text, font_size, "title" if font_size >= 34 else "body", color, 5)
+func _centered(text: String, font_size: int, color: Color) -> Label:
+	var label := UiSkin.label(text, font_size, "title" if font_size >= 34 else "body", color, 6)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label

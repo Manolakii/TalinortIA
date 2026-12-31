@@ -162,9 +162,9 @@ func test_guide_of_every_character() -> void:
 				assert_false(texts.contains("{") or texts.contains("null"), "%s: números de los datos" % what)
 				var clip: Control = guide._detail.get_parent()
 				assert_lte(guide._detail.get_combined_minimum_size().y, clip.size.y, "%s: entra el texto" % what)
-				for animation: String in guide.stage._moves:
-					if guide.stage._model != null:
-						assert_gt(guide.stage._model.length_of(StringName(animation)), 0.0, "%s: existe %s" % [what, animation])
+				for animation: String in guide.stage._figure._moves:
+					if guide.stage.current_model() != null:
+						assert_gt(guide.stage.current_model().length_of(StringName(animation)), 0.0, "%s: existe %s" % [what, animation])
 		guide.free()
 
 
