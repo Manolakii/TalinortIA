@@ -110,3 +110,5 @@ Un arma que va siempre en la mano puede ir en el mismo archivo que el personaje:
 Champaka no es simétrico: las raíces se arman con `ROOTS` (`champaka/base.py`) y la red de micelio con `web()`, y la pintura usa esas mismas cuentas. Las plantas de la Floración no tienen esqueleto: se arman en fila (`floracion/parts.py`) y `floracion/export.py` las centra y las exporta por separado.
 
 El Maestro lleva el bastón (`maestro_baston/`) con `carry()`, y en `maestro/anims.py` la mano puede correrse a lo largo (`slide`). Su bata usa el movimiento del tapado de Tali (`tali2/coat.py`). `rig.py` pide además `baston=<baston.npz>,<baston.png>`.
+
+Stewie anda en cuatro patas con el mismo esqueleto: las de adelante usan los huesos de los brazos (`pose.hands`) y las de atrás los de las piernas (`pose.feet`). Para eso `comun/pose.py` tiene `MOVES` (qué huesos, además de la cadera, pueden trasladarse) y `K_POLE` (hacia dónde doblan las rodillas); si no se tocan, los demás personajes salen igual que siempre. Su dibujo tiene otra escala (ver `stewie/medidas.py`).

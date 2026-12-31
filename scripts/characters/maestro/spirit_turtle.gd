@@ -9,8 +9,8 @@ extends Combatant
 ## Los enemigos la pueden atacar. La barra de la definitiva no se carga mientras está.
 
 const SPIRIT := Color(0.55, 0.9, 1.0)
-## Modelo de Stewie (Blender, 2026-12-03) y su alto en el juego.
-const MODEL_PATH := "res://assets/models/characters/maestro/stewie_prueba.glb"
+## Modelo de Stewie (hecho de cero, 2026-12-31) y su alto en el juego.
+const MODEL_PATH := "res://assets/models/characters/maestro/stewie.glb"
 const MODEL_HEIGHT := 2.1
 const WATER := Color(0.3, 0.6, 1.0)
 const WATER_SHADER: Shader = preload("res://assets/shaders/fx/water_jet.gdshader")
@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _model != null:
 		var moved: float = Vector2(global_position.x - _last_position.x, global_position.z - _last_position.z).length()
-		_model.update(minf(moved / maxf(delta, 0.0001), 3.0), false, delta)
+		_model.update(minf(moved / maxf(delta, 0.0001), 4.0), false, delta)
 		_last_position = global_position
 	else:
 		visual.position.y = 0.15 + sin(Time.get_ticks_msec() * 0.003) * 0.12
@@ -185,14 +185,14 @@ func start_special(special: int) -> void:
 				var enemy := hurtbox.receiver as Enemy
 				if enemy != null and not Net.is_client:
 					enemy.focus_target = self
-			glow(SPIRIT, 2.0)
+			glow(SPIRIT, 0.22)          # apenas: con más, quedaba toda blanca los 3 segundos
 			_animate(&"Taunt", kd.taunt_duration)
 			_say("¡Acá, cobardes!")
 			Sound.play("roar", -6.0)
 			# Golpes contra el piso para que se note.
 			var stomp: Tween = create_tween().set_loops(3)
 			stomp.tween_property(visual, "position:y", 0.9, 0.25).set_ease(Tween.EASE_OUT)
-			stomp.tween_property(visual, "position:y", 0.1, 0.2).set_ease(Tween.EASE_IN)
+			stomp.tween_property(visual, "position:y", 0.0 if _model != null else 0.1, 0.2).set_ease(Tween.EASE_IN)
 			stomp.tween_callback(func() -> void:
 				Fx.ring_burst(get_parent(), global_position, kd.taunt_radius * 0.6, SPIRIT, 0.3))
 		Special.WATER:

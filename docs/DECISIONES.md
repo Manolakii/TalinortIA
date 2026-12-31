@@ -900,3 +900,10 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **No cambia el juego:** mismos tiempos y daño.
   - **Fps** (Tali, Pipo, Champaka y Maestro, calidad Alta, promedio de 3 corridas): con Pipo y el Maestro nuevos da 175 en combate y 119 en aguante con 24 enemigos; con los dos anteriores, 195 y 128.
 - **Benchmark:** ahora se puede elegir quiénes juegan (cuarto dato). Antes eran siempre Tali, Croco, Agucci y Champaka.
+- **Stewie, la tortuga del Maestro (2026-12-31):** modelo nuevo a partir de sus dibujos, con 7 animaciones. Mide lo mismo que antes (2,1 m) y ahora camina en cuatro patas de verdad.
+  - **Color:** la garra encendida va en rojo carmesí y no en naranja, y el caparazón más oscuro que en el dibujo, porque con la luz del juego se acercaba al dorado. Los dos colores están reservados.
+  - **Provocación:** el brillo bajó mucho (de 2,0 a 0,22), porque la dejaba toda blanca durante los 3 segundos. El saltito ahora termina apoyado en el piso.
+  - **Paso:** la animación de caminar puede ir un poco más rápido, para que las patas no patinen. La velocidad de Stewie no cambió.
+  - **No cambia el juego:** mismos tiempos, daño, alcance y choque. En la escena de prueba no bajó los fps.
+- **Visor de modelos:** con el Maestro elegido, **F** muestra a Stewie.
+- **Test de Tali:** "Le dolió el revoleo" fallaba según el orden, porque otro test dejaba puesta una reliquia del Maestro. Ahora cada test de Tali arranca con una partida limpia. No era un error del juego.

@@ -11,6 +11,7 @@ var _kit: TaliKit
 
 
 func before_each() -> void:
+	RunState.start_run(1)  # sin reliquias que hayan quedado de otros tests (cambian el Revoleo)
 	MetaProgress.reset_for_tests()  # sin las McoinIA guardadas en la compu
 	Combat.rng.seed = 1234
 	_slot = PlayerSlot.new(0, false, 99)

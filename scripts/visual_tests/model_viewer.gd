@@ -10,8 +10,10 @@ const OLD: Dictionary[StringName, Dictionary] = {
 	&"agucci": {&"": "agucci/agucci_prueba.glb", &"posesion": "agucci/agucci_sombra_prueba.glb"},
 	&"pipo": {&"": "pipo/pipo_prueba.glb"},
 	&"champaka": {&"": "champaka/champaka_prueba.glb"},
-	&"maestro": {&"": "maestro/maestro_prueba.glb"},
+	&"maestro": {&"": "maestro/maestro_prueba.glb", &"stewie": "maestro/stewie_prueba.glb"},
 }
+## Los que acompañan a un personaje: se ven con F, como una forma más.
+const COMPANIONS: Dictionary[StringName, Dictionary] = {&"maestro": {&"stewie": "maestro/stewie.glb"}}
 const FOLDER := "res://assets/models/characters/"
 const HEIGHT := 2.0
 const SPEEDS: Dictionary[StringName, float] = {&"Walk": 2.0, &"Run": 5.6}
@@ -66,12 +68,13 @@ func show_model(new_one: bool) -> void:
 	var id: StringName = CHARACTERS[who]
 	var data: CharacterData = load("res://data/characters/%s.tres" % id)
 	var old: String = OLD.get(id, {}).get(form, "")
+	var friend: String = COMPANIONS.get(id, {}).get(form, "")
 	showing_new = new_one or old == ""
-	if not showing_new:
+	if not showing_new or friend != "":
 		data = data.duplicate()
-		data.model_path = FOLDER + old
+		data.model_path = FOLDER + (friend if showing_new else old)
 		data.model_variants = {}
-	stage.show_character(data, form if showing_new else &"", Color.WHITE)
+	stage.show_character(data, form if showing_new and friend == "" else &"", Color.WHITE)
 	model = stage.current_model()
 	# El visor maneja la velocidad y las caídas: el escenario del menú lo deja siempre quieto.
 	stage.set_process(false)
@@ -80,11 +83,16 @@ func show_model(new_one: bool) -> void:
 	_moves = model.animations() if model != null else ([] as Array[StringName])
 	_title.text = "%s%s - modelo %s" % [data.display_name, " (%s)" % form if form != &"" else "", "nuevo" if showing_new else "anterior"]
 	var lines: PackedStringArray = ["Flechas: otro personaje     Arrastrar: girar     Rueda: acercar"
-			+ ("     TAB: nuevo / anterior" if old != "" else "") + ("     F: otra forma" if not data.model_variants.is_empty() else ""), ""]
+			+ ("     TAB: nuevo / anterior" if old != "" else "") + ("     F: otra forma" if _forms().size() > 1 else ""), ""]
 	for i: int in mini(_moves.size(), KEYS.size()):
 		lines.append("%s   %s" % [OS.get_keycode_string(KEYS[i]), _moves[i]])
 	_help.text = "\n".join(lines)
 	_place()
+
+
+func _forms() -> Array:
+	var data: CharacterData = load("res://data/characters/%s.tres" % CHARACTERS[who])
+	return [&""] + data.model_variants.keys() + COMPANIONS.get(CHARACTERS[who], {}).keys()
 
 
 func move(animation: StringName) -> void:
@@ -129,8 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_LEFT:
 			show_character(who - 1)
 		KEY_F:
-			var data: CharacterData = load("res://data/characters/%s.tres" % CHARACTERS[who])
-			var forms: Array = [&""] + data.model_variants.keys()
+			var forms: Array = _forms()
 			form = forms[(forms.find(form) + 1) % forms.size()]
 			show_model(true)
 		_:

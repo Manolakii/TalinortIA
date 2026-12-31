@@ -10,6 +10,8 @@ A1, A2 = (P_ELB - P_SHO).length, (P_WRI - P_ELB).length
 HEEL = Vector((P_ANK.x, P_ANK.y + .10, .01))
 REST_FOOT = (P_BALL.x, P_BALL.y)
 HANG = globals().get("HANG", {})          # lo que cuelga: prefijo -> (cuántos huesos, flojo, retraso, viento, vaivén)
+MOVES = globals().get("MOVES", ("hips",))  # huesos que además de girar se corren (pose.move)
+K_POLE = globals().get("K_POLE", (.22, -1, 0))  # hacia dónde apuntan las rodillas
 TAIL_N, TAIL_R = globals().get("TAIL_N", 0), globals().get("TAIL_R", [])
 
 
@@ -70,10 +72,11 @@ def solve_still(pose):
     for b in BN:
         par = BONES[b][0]; base = (M[par] @ REL[b]) if par else REL[b].copy(); kn, s = b.split(".")[0], b[-1]
         if b == "hips": base = Matrix.Translation(pose.hip) @ base
+        elif b in MOVES: base = Matrix.Translation(getattr(pose, "move", {}).get(b, Vector())) @ base
         k = 1 if s == "L" else -1; side = lambda a: Vector((a.x * k, a.y, a.z))
         if kn in ("thigh", "shin", "foot", "toe") and b[-2] == "." and s in pose.feet:
             ank, pitch, yaw, toe = pose.feet[s]
-            if kn == "thigh": plan["k" + s] = two_bone(base.translation, ank, L1, L2, Vector((k * .22, -1, 0))); q = side(P_KNEE - P_HIP).rotation_difference(plan["k" + s][0] - base.translation)
+            if kn == "thigh": plan["k" + s] = two_bone(base.translation, ank, L1, L2, Vector((k * K_POLE[0], *K_POLE[1:]))); q = side(P_KNEE - P_HIP).rotation_difference(plan["k" + s][0] - base.translation)
             elif kn == "shin": q = side(P_ANK - P_KNEE).rotation_difference(plan["k" + s][1] - base.translation)
             else: q = Quaternion(Z, rad(yaw * k)) @ Quaternion(X, rad(pitch if kn == "foot" else pitch + toe))
             M[b] = Matrix.Translation(base.translation) @ (q @ RQ[b]).to_matrix().to_4x4(); continue
@@ -238,7 +241,7 @@ def simulate(fn, length, loop):
 
 def bake(name, fn, length, loop):
     frames = simulate(fn, length, loop); act = bpy.data.actions.new(name); act.use_fake_user = True
-    arm.animation_data_create(); arm.animation_data.action = act; last = {}; N_ = len(frames); rot = {b: np.zeros((N_, 4)) for b in BN}; loc_ = np.zeros((N_, 3)); worst = (0, "")
+    arm.animation_data_create(); arm.animation_data.action = act; last = {}; N_ = len(frames); rot = {b: np.zeros((N_, 4)) for b in BN}; loc_ = {b: np.zeros((N_, 3)) for b in MOVES}; worst = (0, "")
     for i, M in enumerate(frames):
         for b in BN:
             par = BONES[b][0]; loc, q, _ = (((M[par] @ REL[b]) if par else REL[b]).inverted() @ M[b]).decompose()
@@ -246,7 +249,7 @@ def bake(name, fn, length, loop):
                 if last[b].dot(q) < 0: q.negate()
                 j_ = math.degrees(last[b].rotation_difference(q).angle); worst = max(worst, (round(min(j_, 360 - j_)), b))
             last[b] = q.copy(); rot[b][i] = q[:]
-            if b == "hips": loc_[i] = loc
+            if b in loc_: loc_[b][i] = loc
     if not hasattr(act, "fcurves"):                                          # acciones por capas (Blender 5)
         slot = act.slots.new(id_type="OBJECT", name=arm.name); bag = act.layers.new("Capa").strips.new(type="KEYFRAME").channelbag(slot, ensure=True); arm.animation_data.action_slot = slot; curves = bag.fcurves
     else: curves = act.fcurves
@@ -255,7 +258,8 @@ def bake(name, fn, length, loop):
         c = curves.new(path, index=i); c.keyframe_points.add(N_); c.keyframe_points.foreach_set("co", np.stack([fr, vals.astype(np.float32)], 1).ravel()); c.keyframe_points.foreach_set("interpolation", [1] * N_); c.update()
     for b in BN:
         for i in range(4): curve_(f'pose.bones["{b}"].rotation_quaternion', i, rot[b][:, i])
-    for i in range(3): curve_('pose.bones["hips"].location', i, loc_[:, i])
+    for b, l_ in loc_.items():
+        for i in range(3): curve_(f'pose.bones["{b}"].location', i, l_[:, i])
     print(f"{name}: {N_} cuadros, giro más grande entre cuadros {worst[0]}° ({worst[1]})")
 
 
