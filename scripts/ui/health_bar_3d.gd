@@ -7,6 +7,9 @@ const WIDTH := 1.1
 const HEIGHT := 0.11
 const VISIBLE_TIME := 2.0
 
+## Se guarda para siempre: si se borran todas las barras, la placa tendría que preparar el dibujo otra vez.
+static var _kept: Material
+
 var _target: Combatant
 var _fill: MeshInstance3D
 ## Escudo: tramo celeste arriba de la vida.
@@ -33,20 +36,29 @@ func setup(target: Combatant) -> void:
 	target.health.shield_changed.connect(func(_a: float, _m: float) -> void: reveal())
 	position.y = target.hurtbox.height + 0.55
 	visible = _always
+	set_process(visible)
+
+
+## Un cuadradito como los de la barra, para dibujarlo una vez durante la carga.
+static func sample() -> MeshInstance3D:
+	var quad: MeshInstance3D = _quad(Vector2.ONE, Color.WHITE)
+	_kept = quad.material_override
+	return quad
 
 
 func reveal() -> void:
 	_time_left = VISIBLE_TIME
 	visible = true
+	set_process(true)
 
 
 func _process(delta: float) -> void:
 	if _target == null or not is_instance_valid(_target) or _target.health.is_dead:
-		visible = false
+		_hide()
 		return
 	_time_left -= delta
 	if not _always and _time_left <= 0.0 and _target.health.shield <= 0.0:
-		visible = false
+		_hide()
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
@@ -61,7 +73,13 @@ func _process(delta: float) -> void:
 		_shield.position.x = -(1.0 - shield) * WIDTH * 0.5
 
 
-func _quad(size: Vector2, color: Color) -> MeshInstance3D:
+## Escondida no hace nada hasta el próximo golpe.
+func _hide() -> void:
+	visible = false
+	set_process(false)
+
+
+static func _quad(size: Vector2, color: Color) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = size

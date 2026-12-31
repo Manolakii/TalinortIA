@@ -12,6 +12,11 @@ extends CanvasLayer
 const GOLD_COLOR := Color(1.0, 0.8, 0.25)
 const PANEL_BG := Color(0.06, 0.06, 0.09, 0.82)
 const NAME_TIME := 2.5
+## Cada cuánto (s) se revisa lo que no hace falta mirar en cada cuadro: el cartel de la sala y si alguien
+## pasa por detrás de un panel.
+const SLOW_TIME := 0.1
+## Los brillos que laten se redibujan como mucho cada tantos ms.
+const PULSE_STEP := 33
 ## Máscara redonda para los retratos de los paneles con arte.
 const CIRCLE_SHADER: Shader = preload("res://assets/shaders/circle_mask.gdshader")
 
@@ -29,9 +34,19 @@ class AbilitySlot:
 	## Marco de imagen del tema (y el que se ve cuando está lista, si lo tiene).
 	var frame_tex: Texture2D
 	var ready_tex: Texture2D
+	var _drawn: Array = []
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(84, 40)
+
+	## Se redibuja solo si cambió algo que se vea.
+	func refresh() -> void:
+		var now: Array = [ceili(ratio * size.y), text, slot_name]
+		if glow and ratio <= 0.0:
+			now.append(Time.get_ticks_msec() / PULSE_STEP)
+		if now != _drawn:
+			_drawn = now
+			queue_redraw()
 
 	func _draw() -> void:
 		if icon != null:
@@ -100,12 +115,19 @@ class Bar:
 	## Barra con arte del tema: fondo (vacía) y relleno (se recorta según el valor).
 	var bg_tex: Texture2D
 	var fill_tex: Texture2D
+	var _drawn: Array = []
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(0, 18)
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
+	## Se redibuja solo si cambió algo que se vea.
+	func refresh() -> void:
+		var now: Array = [ceili(value * size.x), ceili(shield * size.x), label, color, marks, pulse]
+		if pulse:
+			now.append(Time.get_ticks_msec() / PULSE_STEP)
+		if now != _drawn:
+			_drawn = now
+			queue_redraw()
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
@@ -182,8 +204,12 @@ class PlayerPanel:
 	var column: VBoxContainer
 	var slots_row: HBoxContainer
 	var coin: TextureRect
+	## Lo último que se mostró, para no volver a poner los colores en cada cuadro.
+	var chip_shown: int = -2
+	var was_out: int = -1
 
 
+var _slow_left: float = 0.0
 var _panels: Array[PlayerPanel] = []
 var _row: HBoxContainer
 var _title_label: Label
@@ -231,12 +257,21 @@ func _build_title() -> void:
 	plate.add_child(_sub_label)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_sync_panels()
 	for panel: PlayerPanel in _panels:
 		if is_instance_valid(panel.player):
 			_update_panel(panel)
+	_slow_left -= delta
+	if _slow_left > 0.0:
+		return
+	_slow_left = SLOW_TIME
 	_update_room_label()
+	# Si un personaje pasa por detrás del panel, el panel se vuelve semitransparente.
+	var points: PackedVector2Array = _target_points()
+	for panel: PlayerPanel in _panels:
+		if is_instance_valid(panel.player):
+			panel.root.modulate.a = 0.3 if _someone_behind(panel.root.get_global_rect(), points) else 1.0
 
 
 func _sync_panels() -> void:
@@ -554,6 +589,7 @@ func _apply_theme(panel: PlayerPanel, state: String) -> void:
 		slot.custom_minimum_size = Vector2(side, side)
 	panel.coin.texture = HudThemes.piece(state, "coin")
 	for bar: Bar in [panel.health, panel.special]:
+		bar.queue_redraw()
 		bar.trough = theme["trough"]
 		bar.border = (theme["border"] as Color).darkened(0.2)
 	panel.health.bg_tex = HudThemes.piece(state, "health_bg")
@@ -590,14 +626,17 @@ func _update_panel(panel: PlayerPanel) -> void:
 	panel.health.shield = player.health.shield / maxf(player.health.max_health, 1.0)
 	if player.health.shield > 0.0:
 		panel.health.label += "  +%d escudo" % ceili(player.health.shield)
+	panel.health.refresh()
 
 	var active: int = kit.hud_chip_active()
-	for i: int in panel.chips.get_child_count():
+	for i: int in (panel.chips.get_child_count() if active != panel.chip_shown else 0):
 		var chip := panel.chips.get_child(i) as Label
 		var chip_style := chip.get_theme_stylebox("normal") as StyleBoxFlat
 		var on: bool = i == active
 		chip_style.bg_color = player.slot.color.darkened(0.2) if on else Color(0.16, 0.16, 0.2)
 		chip.add_theme_color_override("font_color", Color.WHITE if on else Color(0.6, 0.6, 0.65))
+
+	panel.chip_shown = active
 
 	var bar: Dictionary = kit.hud_bar()
 	panel.special.visible = not bar.is_empty()
@@ -609,6 +648,7 @@ func _update_panel(panel: PlayerPanel) -> void:
 		panel.special.marks = bar.get("marks", [])
 		if panel.theme_state != "" and not panel.special.pulse and panel.special.fill_tex == null:
 			panel.special.color = HudThemes.THEMES[panel.theme_state]["special"]
+		panel.special.refresh()
 
 	if panel.theme_state != "":
 		var state: String = HudThemes.state_for(player)
@@ -622,7 +662,7 @@ func _update_panel(panel: PlayerPanel) -> void:
 			slot.slot_name = abilities[i]["name"]
 			slot.ratio = abilities[i]["ratio"]
 			slot.text = abilities[i]["text"]
-			slot.queue_redraw()
+			slot.refresh()
 
 	# Caído o afuera
 	panel.status_label.visible = player.is_downed() or player.is_out()
@@ -630,27 +670,31 @@ func _update_panel(panel: PlayerPanel) -> void:
 	var dimmed: Control = panel.content if panel.content != null else panel.root.get_child(0) as Control
 	dimmed.modulate.a = 0.25 if panel.status_label.visible else 1.0
 	if panel.status_label.visible:
-		if player.is_out():
-			panel.status_label.text = "AFUERA"
-			panel.status_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75))
-		else:
-			panel.status_label.text = "¡CAÍDO! %d s" % ceili(player.down_time_left())
-			panel.status_label.add_theme_color_override("font_color", Color(1.0, 0.6, 0.6))
-
-	# Si un personaje pasa por detrás del panel, el panel se vuelve semitransparente.
-	panel.root.modulate.a = 0.3 if _someone_behind(panel.root.get_global_rect()) else 1.0
+		var is_out: bool = player.is_out()
+		panel.status_label.text = "AFUERA" if is_out else "¡CAÍDO! %d s" % ceili(player.down_time_left())
+		if int(is_out) != panel.was_out:
+			panel.was_out = int(is_out)
+			panel.status_label.add_theme_color_override("font_color",
+					Color(0.7, 0.7, 0.75) if is_out else Color(1.0, 0.6, 0.6))
 
 
-func _someone_behind(rect: Rect2) -> bool:
+## Dónde están en la pantalla los personajes.
+func _target_points() -> PackedVector2Array:
+	var points := PackedVector2Array()
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
-		return false
-	var area: Rect2 = rect.grow(16.0)
+		return points
 	for node: Node in get_tree().get_nodes_in_group(&"enemy_targets"):
 		var body := node as Node3D
-		if body == null or camera.is_position_behind(body.global_position):
-			continue
-		if area.has_point(camera.unproject_position(body.global_position + Vector3.UP)):
+		if body != null and not camera.is_position_behind(body.global_position):
+			points.append(camera.unproject_position(body.global_position + Vector3.UP))
+	return points
+
+
+func _someone_behind(rect: Rect2, points: PackedVector2Array) -> bool:
+	var area: Rect2 = rect.grow(16.0)
+	for point: Vector2 in points:
+		if area.has_point(point):
 			return true
 	return false
 

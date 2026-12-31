@@ -8,6 +8,13 @@ extends Node3D
 
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/outline.gdshader")
 const BLEND := 0.15
+## Con muchos enemigos juntos, cada uno se anima 30 veces por segundo, repartidos entre los cuadros. Con
+## pocos, en todos los cuadros. El Gronk Gigante, siempre en todos.
+const CROWD := 8
+const CROWD_STEP := 1.0 / 30.0
+
+## Cuántos hay en este momento.
+static var _alive: int = 0
 
 var materials: Array[StandardMaterial3D] = []
 var _anim: AnimationPlayer
@@ -15,6 +22,27 @@ var _attack_anim: String = ""
 var _busy: float = 0.0
 var _dead: bool = false
 var _current: String = ""
+var _always_smooth: bool = false
+## Tiempo que todavía no se animó.
+var _pending: float = randf() * CROWD_STEP
+
+
+func _enter_tree() -> void:
+	_alive += 1
+
+
+func _exit_tree() -> void:
+	_alive -= 1
+
+
+func _process(delta: float) -> void:
+	if _anim == null:
+		return
+	_pending += delta
+	# Medio cuadro de margen: a 60 fps tiene que tocarle uno sí y uno no.
+	if _always_smooth or _alive <= CROWD or _pending + delta * 0.5 >= CROWD_STEP:
+		_anim.advance(_pending)
+		_pending = 0.0
 
 
 ## Arma el modelo según los datos del enemigo. Devuelve false si no se pudo cargar.
@@ -35,6 +63,9 @@ func setup(data: EnemyData) -> bool:
 	if not players.is_empty():
 		_anim = players[0] as AnimationPlayer
 		_attack_anim = data.anim_attack
+		_always_smooth = data.id == &"gronk_gigante"
+		# La hace avanzar _process.
+		_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		make_loops(_anim)
 		_play("Idle")
 	return true

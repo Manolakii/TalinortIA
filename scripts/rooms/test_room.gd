@@ -96,6 +96,7 @@ func _auto_join_for_testing() -> void:
 
 func _on_quality_changed(_preset: QualityPreset) -> void:
 	GameSettings.apply_to_environment(_environment.environment)
+	Fx.prewarm(_camera_focus_node())  # con otra calidad la placa prepara todo de nuevo
 
 
 ## Tiñe la luz del sol un rato y la vuelve a su color.

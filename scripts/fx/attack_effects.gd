@@ -456,3 +456,7 @@ func prewarm(at: Vector3) -> void:
 	_spray(_sparks, &"spark", at, Vector3.UP, 30.0, style, Color.WHITE, 1.0)
 	_mark(style, at, Vector3.RIGHT, Color.WHITE, 1.0, 0.2, 1.0)
 	_marks[posmod(_next[&"mark"] - 1, MARKS)].node.global_position = at
+	_trails[0].draw_sample(at)
+	_bolts[0].global_position = at
+	_bolts[0].start(style, Color.WHITE)
+	get_tree().create_timer(0.1).timeout.connect(_bolts[0].stop)

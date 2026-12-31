@@ -4,7 +4,8 @@ extends Node
 ## avisos de ataque. Les cambia el material a los modelos y se lo devuelve al apagarse. No toca nada más.
 ##
 ## Los materiales originales siguen vivos y el juego los sigue usando (destello de golpe, brillos,
-## cambios de color): de ahí se copia todo en cada cuadro.
+## cambios de color): de ahí se copia lo que cambia. Lo que está cambiando se mira en cada cuadro; lo
+## quieto, por turnos. Un golpe avisa con wake(), así el destello sale en el momento.
 
 const CHARACTER_SHADER: Shader = preload("res://assets/shaders/comic/comic_character.gdshader")
 const OUTLINE_SHADER: Shader = preload("res://assets/shaders/comic/comic_outline.gdshader")
@@ -25,7 +26,18 @@ class ActorSkin:
 	var flash: float = 0.0
 	var albedo: Color
 	var kind: Kind
+	## Hasta qué cuadro se lo mira siempre, porque está cambiando.
+	var awake_until: int = 0
 
+
+## Cuadros que se sigue mirando algo desde su último cambio, y cada cuántos se revisa lo que está quieto.
+const AWAKE_FRAMES := 20
+const REST_TURNS := 6
+## Cada cuántos cuadros se busca, en un personaje, algo que haya aparecido después.
+const LOOK_TURNS := 2
+
+## Los que están prendidos (el de la partida, los de los menús), para avisarles con wake().
+static var _running: Array[ComicActors] = []
 
 var style: ComicStyle
 ## 1 de día, menos de noche.
@@ -46,7 +58,9 @@ func set_active(value: bool) -> void:
 		return
 	active = value
 	set_process(value)
+	_running.erase(self)
 	if value:
+		_running.append(self)
 		get_tree().node_added.connect(_on_node_added)
 		for actor: Combatant in _actors():
 			style_actor(actor)
@@ -230,24 +244,45 @@ func _make_material(original: StandardMaterial3D, kind: Kind) -> ShaderMaterial:
 	return material
 
 
+## Estos materiales del juego acaban de cambiar (un golpe, un brillo): se copian desde este mismo cuadro.
+static func wake(materials: Array[StandardMaterial3D]) -> void:
+	var until: int = Engine.get_process_frames() + AWAKE_FRAMES
+	for one: ComicActors in _running:
+		for material: StandardMaterial3D in materials:
+			var skin: ActorSkin = one._skins.get(material)
+			if skin != null:
+				skin.awake_until = until
+
+
 func _process(_delta: float) -> void:
-	# De a uno por cuadro: agarra lo que aparece después (la Furia de Tali, las armas de Agucci).
-	var actors: Array[Combatant] = _actors()
-	if not actors.is_empty():
-		_turn = (_turn + 1) % actors.size()
-		style_actor(actors[_turn])
+	var frame: int = Engine.get_process_frames()
+	# De a uno: agarra lo que aparece después (las armas de Agucci).
+	if frame % LOOK_TURNS == 0:
+		var actors: Array[Combatant] = _actors()
+		if not actors.is_empty():
+			_turn = (_turn + 1) % actors.size()
+			style_actor(actors[_turn])
 	_style_warnings()
 	var peak: float = Balance.combat.flash_energy
 	var game_time: float = Balance.combat.flash_duration
-	for original: StandardMaterial3D in _skins.keys():
+	var gone: Array[StandardMaterial3D] = []
+	var index: int = frame % REST_TURNS
+	for original: StandardMaterial3D in _skins:
 		var skin: ActorSkin = _skins[original]
-		if not is_instance_valid(skin.mesh):
-			_skins.erase(original)
+		index += 1
+		if skin.awake_until < frame and index % REST_TURNS != 0:
 			continue
-		_copy_changes(skin, peak, game_time)
+		if not is_instance_valid(skin.mesh):
+			gone.append(original)
+		elif _copy_changes(skin, peak, game_time):
+			skin.awake_until = frame + AWAKE_FRAMES
+	for original: StandardMaterial3D in gone:
+		_skins.erase(original)
 
 
-func _copy_changes(skin: ActorSkin, peak: float, game_time: float) -> void:
+## Devuelve true si algo cambió.
+func _copy_changes(skin: ActorSkin, peak: float, game_time: float) -> bool:
+	var changed: bool = false
 	var original: StandardMaterial3D = skin.original
 	var glow := Vector3.ZERO
 	var flash: float = 0.0
@@ -262,17 +297,21 @@ func _copy_changes(skin: ActorSkin, peak: float, game_time: float) -> void:
 			var elapsed: float = (1.0 - minf(energy / peak, 1.0)) * game_time
 			flash = maxf(1.0 - elapsed / style.flash_time, 0.0) * style.flash_strength
 	if glow != skin.glow:
+		changed = true
 		skin.glow = glow
 		skin.comic.set_shader_parameter("glow", glow)
 	if flash != skin.flash:
+		changed = true
 		skin.flash = flash
 		skin.comic.set_shader_parameter("flash", flash)
 	if original.albedo_color != skin.albedo:
+		changed = true
 		skin.albedo = original.albedo_color
 		skin.comic.set_shader_parameter("albedo_color", skin.albedo)
 	# Capas que el juego agrega arriba del contorno (la sombra de la Posesión de Agucci).
 	if original.next_pass != null and skin.comic.next_pass != null and skin.comic.next_pass.next_pass != original.next_pass.next_pass:
 		skin.comic.next_pass.next_pass = original.next_pass.next_pass
+	return changed
 
 
 ## Las piedras del Hondero y las bombas traen su propio aviso, que aparece en cualquier momento.

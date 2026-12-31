@@ -52,6 +52,13 @@ func _ready() -> void:
 	Events.dodged.connect(_on_dodged)
 
 
+## Dibuja una vez cada partícula en `at` (bajo el piso), para que se prepare al entrar a la sala.
+func prewarm(at: Vector3) -> void:
+	for pool: Array[CPUParticles3D] in [_sparks, _flashes, _hurts, _puffs, _dusts]:
+		pool[0].global_position = at
+		pool[0].restart()
+
+
 func _on_hit_landed(info: DamageInfo, target: Node3D) -> void:
 	if not is_instance_valid(target) or info.final_amount <= 0.0 or info.has_tag(&"tick"):
 		return

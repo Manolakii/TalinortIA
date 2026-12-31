@@ -55,7 +55,11 @@ func setup(stage: Node3D) -> void:
 	actors.style = STYLE
 	add_child(actors)
 	Events.quality_changed.connect(func(_preset: QualityPreset) -> void:
-		GameSettings.apply_to_environment(_comic_environment))
+		GameSettings.apply_to_environment(_comic_environment)
+		# Con otra calidad la placa prepara todo de nuevo.
+		_warmed.clear()
+		if scenery != null:
+			_prewarm())
 
 
 ## Prepara la sala recién armada. `light` es la luz que le tocó y `day` la de día del 1-1, con la que
@@ -96,10 +100,7 @@ func _prewarm() -> void:
 		sample.material_override = material
 		sample.transparency = OccluderPart.FADED
 		sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sample.scale = Vector3.ONE * 0.002
-		sample.position = Vector3(0, 0, -5)
-		camera.add_child(sample)
-		get_tree().create_timer(0.5).timeout.connect(sample.queue_free)
+		Fx.draw_once(sample, camera)
 
 
 ## Se va de la sala: todo como estaba.

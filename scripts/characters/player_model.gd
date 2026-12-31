@@ -204,6 +204,12 @@ func update(speed: float, downed: bool, delta: float) -> void:
 		_play("Run", speed / (RUN_STRIDE_SPEED * size))
 
 
+## Escondido (la Furia de Tali, la Posesión de Agucci) no se anima.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _anim != null:
+		_anim.active = visible
+
+
 func _play(animation: String, speed: float, restart: bool = false) -> void:
 	if not _anim.has_animation(animation):
 		return

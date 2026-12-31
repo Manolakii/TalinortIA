@@ -145,18 +145,51 @@ static func soft_particle_mesh(size: float, glow: float = 1.0, additive: bool = 
 	return mesh
 
 
+## Espera a que pase el cuadro largo de la carga (como mucho 30 cuadros). Lo que dura un ratito y nace
+## antes, se borra sin llegar a dibujarse.
+static func _after_loading(node: Node) -> void:
+	for i: int in 30:
+		await node.get_tree().process_frame
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			return
+		if i > 0 and node.get_process_delta_time() < 0.05:
+			return
+
+
+## Muestra de algo que se dibuja una sola vez, diminuta y delante de la cámara, y se borra enseguida.
+static func draw_once(node: Node3D, camera: Camera3D) -> void:
+	node.scale = Vector3.ONE * 0.002
+	node.position = Vector3(0, 0, -5)
+	camera.add_child(node)
+	for i: int in 3:
+		await camera.get_tree().process_frame
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			return
+	node.queue_free()
+
+
 ## Dibuja una vez cada efecto escondido bajo el piso, para que los shaders se compilen
 ## al entrar a la sala y no en plena pelea (evita tirones la primera vez).
 static func prewarm(parent: Node3D) -> void:
+	await _after_loading(parent)
+	if not is_instance_valid(parent) or not parent.is_inside_tree():
+		return
 	var hidden: Vector3 = parent.global_position + Vector3(0.0, -3.0, 0.0)
 	ring_burst(parent, hidden, 1.0, Color.WHITE, 0.2)
 	var attack_effects: AttackEffects = AttackEffects.of(parent)
 	if attack_effects != null:
 		attack_effects.prewarm(hidden)
+		var hit_effects := attack_effects.get_parent() as HitEffects
+		if hit_effects != null:
+			hit_effects.prewarm(hidden)
+	var camera: Camera3D = parent.get_viewport().get_camera_3d()
+	if camera != null:
+		draw_once(HealthBar3D.sample(), camera)
 	slash(parent, hidden, Vector3.FORWARD, 1.0, 90.0, Color.WHITE, 0.2)
 	var telegraph := Telegraph.new()
 	parent.add_child(telegraph)
-	telegraph.show_circle(1.0, 0.2)
+	telegraph.set_process(false)
+	telegraph.visible = true  # sin show_circle(), que hace sonar el aviso
 	telegraph.position.y = -3.0
 	parent.get_tree().create_timer(0.3).timeout.connect(telegraph.queue_free)
 	var aura := MeshInstance3D.new()

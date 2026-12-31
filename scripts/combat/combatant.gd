@@ -229,6 +229,7 @@ func glow(color: Color, energy: float) -> void:
 	for material: StandardMaterial3D in _flash_materials:
 		material.emission = color if energy > 0.0 else Color.WHITE
 		material.emission_energy_multiplier = energy
+	ComicActors.wake(_flash_materials)
 
 
 ## Destello de golpe. Con varios pegándole a la vez, el de cada golpe lo dejaba blanco todo el tiempo.
@@ -245,6 +246,7 @@ func flash() -> void:
 		material.emission_energy_multiplier = _config.flash_energy
 		_flash_tween.tween_property(material, "emission_energy_multiplier", 0.0,
 				_config.flash_duration)
+	ComicActors.wake(_flash_materials)
 
 
 ## Velocidad de movimiento más el empuje recibido.

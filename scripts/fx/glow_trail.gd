@@ -53,6 +53,13 @@ func paint(core: Color, edge: Color, core_glow: float, opacity: float = 0.85) ->
 	_material.set_shader_parameter("opacity", opacity)
 
 
+## Un pedacito quieto que se borra solo, para dibujarlo una vez durante la carga.
+func draw_sample(at: Vector3) -> void:
+	follow(null, Vector3.ZERO, 0.3, 0.2, 0.0)
+	_points = [at, at + Vector3.RIGHT]
+	_ages = [0.0, 0.0]
+
+
 func stop() -> void:
 	_left = 0.0
 

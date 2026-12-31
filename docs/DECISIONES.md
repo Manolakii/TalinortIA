@@ -850,7 +850,7 @@ El grupo aprobó la propuesta con cambios (están al principio de `docs/propuest
 
 ### Por qué bajaban a 58 los fps en Aguante (Stage 1)
 
-Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 jugadores y de 21 a 24 enemigos.
+Diagnóstico y propuesta. **Aplicado el 2026-12-31** (ver "Arreglos de fps", al final). Medido con 4 jugadores y de 21 a 24 enemigos.
 
 - **No es la placa de video**, que trabaja 2,8 ms por cuadro. Es el procesador, con tareas chicas que repite en cada cuadro: animar unos 27 esqueletos (1,5 ms), copiar los materiales del estilo cómic (1,0 ms) y redibujar todo el HUD (0,8 ms).
 - **Parte del 58 era variación de la medición:** la misma prueba repetida dio 54, 70 y 72.
@@ -907,3 +907,14 @@ Diagnóstico y propuesta. **No está aplicado: espera el OK.** Medido con 4 juga
   - **No cambia el juego:** mismos tiempos, daño, alcance y choque. En la escena de prueba no bajó los fps.
 - **Visor de modelos:** con el Maestro elegido, **F** muestra a Stewie.
 - **Test de Tali:** "Le dolió el revoleo" fallaba según el orden, porque otro test dejaba puesta una reliquia del Maestro. Ahora cada test de Tali arranca con una partida limpia. No era un error del juego.
+
+## Arreglos de fps (2026-12-31, rama `tali-nuevo`)
+
+El grupo dio el OK a los cuatro arreglos propuestos. No cambian daño, tiempos ni choques.
+
+- **Estilo cómic:** los materiales se copian solo mientras cambian. Lo quieto se revisa cada 6 cuadros, y un golpe avisa, así el destello sale en el mismo cuadro.
+- **Interfaz:** barras y habilidades se redibujan solo si cambió algo que se vea. El cartel de la sala y la transparencia de los paneles se revisan 10 veces por segundo. Las barritas de vida escondidas no hacen nada.
+- **Enemigos:** con más de 8, cada uno se anima 30 veces por segundo, por turnos. Con 8 o menos, y siempre el Gronk Gigante, en todos los cuadros.
+- **Corte de los primeros golpes:** los efectos ya se ensayaban al cargar, pero por tiempo, y la carga larga los borraba antes de dibujarlos. Ahora esperan a que termine. También se ensayan las barritas de vida, las estelas y las partículas, y de nuevo si se cambia la calidad.
+- **De paso:** la Furia de Tali y la Sombra de Agucci ya no se animan mientras están escondidas.
+- **Resultado** (Aguante, 24 enemigos, calidad Alta, 1080p, RTX 4060; Tali, Pipo, Champaka y Maestro; 4 corridas de cada versión, alternadas): el promedio pasa de 139 a 188 fps y los peores momentos de 61 a 80. Los 38 a 47 anotados antes eran con otros programas usando el procesador: por eso ahora se miden las dos versiones alternadas.
