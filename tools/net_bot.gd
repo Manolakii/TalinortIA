@@ -9,12 +9,16 @@ extends SceneTree
 ## shop=1 (al empezar le compra a Yole).  memory=2 (arranca recordando las salas 2, 3 y 4 de cada escenario;
 ## con seed=0, para ver que todos usan las del anfitrión).
 ## scene=res://scenes/visual_tests/stage2_prototype.tscn (arranca ahí en vez de Birig Bamba).
+## finale=8 (a los 8 s de llegar al Gronk Gigante le gana el anfitrión; con guest_kills=1, el invitado)
+## guest=1 (la nave del final la usa el invitado).
 ## Nunca escribe los progresos ni los ajustes guardados.
 
 const A := {"attack": 0, "ability": 1, "dodge": 2, "ultimate": 3, "interact": 6, "confirm": 8,
 		"right": 11, "back": 9}
 
 var args: Dictionary = {}
+var boss_time: float = 0.0
+var ship_state: int = -1
 var shop_time: float = 0.0
 var hosting: bool = false
 var net: Node
@@ -162,6 +166,23 @@ func play(scene: Node, delta: float) -> void:
 		say({"killed": me.health.is_dead})
 	elif not args.has("mortal") and not me.is_downed():
 		me.health.make_invulnerable(1.0)
+	# finale=8: a los 8 s de estar con el Gronk Gigante, el anfitrión llama refuerzos y le gana.
+	var boss: Node = get_first_node_in_group("boss")
+	if args.has("finale") and hosting != args.has("guest_kills") and boss != null and not boss.health.is_dead:
+		boss_time += delta
+		if boss_time > float(args["finale"]):
+			if hosting:
+				boss._summon()
+			boss.health.make_invulnerable(0.0)
+			boss.health.set("_invulnerable_left", 0.0)
+			var last: RefCounted = load("res://scripts/combat/damage_info.gd").new()
+			last.amount = 999999.0
+			last.attacker = me
+			boss.receive_hit(last)
+			say({"boss_beaten": boss.health.is_dead})
+	if scene.get("ship") != null and ship_state != scene.ship.state:
+		ship_state = scene.ship.state
+		say({"ship": ship_state, "at": [scene.ship.global_position.x, scene.ship.global_position.z], "enemies_left": get_nodes_in_group("enemies").size()})
 	if args.has("shop") and scene.name.begins_with("Birig") and shop_time < 9.0:
 		shop(scene, me, tap, delta)
 		return
@@ -248,6 +269,8 @@ func pick_goal(scene: Node, me: Node3D) -> Array:
 			return [player.global_position, 1.0, "hold"]
 	if scene.get("_ship") != null:
 		return [scene._ship.global_position, 1.5, "use"] if hosting or args.has("pushy") else [scene._ship.global_position, 3.0, ""]
+	if scene.get("ship") != null:
+		return [scene.ship.global_position, 4.2, "use" if hosting != args.has("guest") else ""]
 	var enemy: Node3D = nearest(me, get_nodes_in_group("enemies").filter(func(e: Node) -> bool: return not e.health.is_dead))
 	if enemy != null:
 		return [enemy.global_position, 1.8, "fight"]

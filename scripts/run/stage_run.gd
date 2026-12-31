@@ -11,10 +11,13 @@ extends "res://scripts/rooms/test_room.gd"
 ## entero al cruzar una puerta.
 
 ## Lo que se le puede pedir desde otra compu (NetRoom).
-const NET_METHODS: Array[StringName] = [&"finish_room", &"go_through_at", &"_lose_run", &"_announce_thief"]
+const NET_METHODS: Array[StringName] = [&"finish_room", &"go_through_at", &"_lose_run", &"_announce_thief",
+		&"_send_ship", &"board_ship", &"_ship_note"]
 const HUB_SCENE := "res://scenes/hub/birig_bamba.tscn"
 const THIEF_SCENE: PackedScene = preload("res://scenes/enemies/cobrador_agucci.tscn")
 const SHADE_SCENE: PackedScene = preload("res://scenes/enemies/agucci_tenebroso.tscn")
+## Lugar libre que necesita la nave de Yole alrededor (al Gronk Gigante y a las columnas).
+const SHIP_CLEARANCE := 7.5
 const DOOR_Z := -12.5
 const DOOR_X := 7.0
 ## Qué hay que hacer en cada tipo de sala (cartel en pantalla al entrar).
@@ -69,6 +72,8 @@ var _main: Dictionary = {}
 var comic_look: ComicRoomLook
 ## Yole antes del boss (solo en la última sala del 1-3).
 var boss_stall: BossStall
+## Yole con la nave, después del Gronk Gigante.
+var ship: FreightShip
 var _light: LightPreset
 
 
@@ -752,24 +757,84 @@ func _finish_scenario() -> void:
 			config.upgrade_options)
 
 
-## Terminó el stage (ganaron al boss): vuelven a Birig Bamba.
+## Terminó el stage (ganaron al boss). Sin estadísticas (pedido del grupo, 2026-12-31: salen al perder o al
+## terminar la partida): Yole Sajor viene a buscarlos con la nave y se van cuando alguien sube.
 func _finish_stage() -> void:
 	show_banner("¡%s liberado! El Gronk queda libre." % config.stage_name, 3.5)
 	# Por ahora el Stage 1 es el último: la partida se registra como ganada acá.
 	RunState.run_log.finish("ganaron")
-	await get_tree().create_timer(3.5).timeout
-	# Estadísticas de la partida antes de volver (pedido del grupo).
-	var go_on: Array[bool] = [false]
-	_result_screen.show_result(true, "¡%s liberado!" % config.stage_name, "El Gronk queda libre. Así les fue:",
-			func() -> void: go_on[0] = true)
-	while not go_on[0]:
-		await get_tree().process_frame
-	await Net.room.meet()
+	await get_tree().create_timer(2.6).timeout
+	Net.room.order(self, &"_send_ship", [_ship_spot()])
+
+
+## Dónde aterriza: lo más cerca posible del grupo, sin caerle encima al Gronk ni a una columna.
+func _ship_spot() -> Vector3:
+	var center := Vector3.ZERO
+	for player: PlayerCharacter in players:
+		center += player.global_position / players.size()
+	var busy: Array[Vector3] = []
+	for group: StringName in [&"boss", &"boss_columns"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			busy.append((node as Node3D).global_position)
+	var best := Vector3.ZERO
+	var best_score: float = -INF
+	for x: float in [-13.0, -6.5, 0.0, 6.5, 13.0]:
+		for z: float in [-4.0, 0.0, 4.0, 7.0]:
+			var spot := Vector3(x, 0, z)
+			var score: float = -spot.distance_to(center) * 0.2
+			for other: Vector3 in busy:
+				score -= maxf(SHIP_CLEARANCE - Vector2(other.x - x, other.z - z).length(), 0.0) * 10.0
+			if score > best_score:
+				best_score = score
+				best = spot
+	return best
+
+
+func _send_ship(spot: Vector3) -> void:
+	if ship != null or _failed:
+		return
+	show_banner("", 0.0)
+	ship = FreightShip.new()
+	_room_root.add_child(ship)
+	ship.landed.connect(func() -> void: show_banner("Yole vino a buscarlos. Suban a la nave cuando quieran.", -1.0))
+	ship.used.connect(func(_by: PlayerCharacter) -> void: Net.room.do(self, &"board_ship"))
+	ship.arrive(spot, players)
+
+
+## Se van todos. Online se espera a los que están con un menú abierto en su pantalla.
+func board_ship() -> bool:
+	if ship == null or _transitioning or _failed:
+		return false
+	if Net.is_host:
+		for player: PlayerCharacter in players:
+			if is_instance_valid(player) and player.menu_locked:
+				Net.room.order(self, &"_ship_note", ["¡Esperen! %s todavía está ocupado con algo" % player.slot.label])
+				return false
 	_transitioning = true
+	_fly_away()
+	return true
+
+
+func _ship_note(text: String) -> void:
+	if ship != null:
+		Events.floating_text_requested.emit(ship.global_position + Vector3.UP * 5.2, text, Color(1.0, 0.82, 0.3))
+
+
+func _fly_away() -> void:
+	show_banner("", 0.0)
+	_collect_leftover_coins()
+	# La cámara se queda mirando cómo se van.
+	_camera.targets = []
+	ship.take_aboard()
+	await ship.gone
+	if _failed:
+		return
 	var tween: Tween = create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.5)
 	await tween.finished
-	_collect_leftover_coins()
+	await Net.room.meet()
+	if _failed:
+		return
 	RunState.save_party(players)
 	RunState.return_to_hub()
 	Net.room.leave()
@@ -1150,6 +1215,8 @@ func show_banner(text: String, duration: float) -> void:
 	if _banner_tween != null:
 		_banner_tween.kill()
 	_banner.text = text
+	# En la pelea del boss va debajo de su barra de vida.
+	_banner.offset_top = 176.0 if RunState.room_type == RoomKind.Type.BOSS and not _done else 86.0
 	_banner.modulate.a = 1.0 if text != "" else 0.0
 	if duration > 0.0:
 		_banner_tween = create_tween()
@@ -1165,6 +1232,11 @@ func _build_fade() -> void:
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner.offset_top = 86.0
+	# Los textos largos bajan de renglón: a la derecha está el consejo y no se tienen que pisar.
+	_banner.custom_minimum_size.x = 880.0
+	_banner.offset_left = -440.0
+	_banner.offset_right = 440.0
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_theme_font_size_override("font_size", 30)
 	_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))

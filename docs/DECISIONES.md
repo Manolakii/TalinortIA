@@ -934,3 +934,18 @@ El grupo dio el OK a los cuatro arreglos propuestos. No cambian daño, tiempos n
 - **Selección, código:** el claro es `LobbyStage`, el panel `LobbyPanel` y el personaje `ActorFigure` (lo comparte con la guía). Un test revisa que todos los textos entren, con los seis personajes y sus dos formas.
 - **Burbuja del escudo:** el centro ahora es casi transparente y el borde va marcado: tapaba a los personajes nuevos. Con menos escudo, el borde se afina. Destella solo al ganar escudo o absorber un golpe, no cuando se gasta solo.
 - **Armas del Croco (confirmado por el grupo):** el dibujo del francotirador es el del Tiro por Contrato y el del cañón, el del Riel.
+
+## Menú de pausa, chamán y final con la nave (2026-12-31, rama `tali-nuevo`)
+
+Pedido del grupo.
+
+- **Menú de pausa:** una lista que se recorre, con la opción elegida en dorado (`WordMenu`, sirve para otros menús). Salir de la partida pregunta primero, con el "no" marcado.
+- **Chamán, números (propuesta):** frasco 8 de daño, fuego 9 por segundo durante 3,5 s, uno cada 4,5 s; rezo cada 9 s, 45% más rápidos por 5 s a hasta 4 cegados. La vida (220) no cambia. Se ajustan en `data/enemies/chaman_sombra.tres`. Los cegados acelerados pegan más seguido, pero su aviso naranja dura lo mismo, para que se pueda esquivar. El fuego recién quema a los 0,5 s de caer.
+- **Colores:** el fuego es violeta (sombra), pero el lugar donde va a caer se avisa en naranja, como todos los ataques.
+- **Final del boss:** los enemigos que quedan se deshacen sin dar oro ni contar como muertos.
+- **La nave la maneja Yole Sajor:** el grupo pidió que no llegue sola. Ya es el transa que consigue todo, así que le pusimos fletes. Es la misma nave que está estacionada en Birig Bamba, que ahora tiene este modelo.
+- **Estadísticas:** no salen al ganarle al Gronk Gigante. Como el Stage 2 no existe, por ahora la partida se registra como ganada ahí, y las estadísticas con la McoinIA salen al usar la nave de Birig Bamba.
+- **Error viejo del online:** si el golpe final al Gronk Gigante lo daba el anfitrión, a los demás les quedaba vivo y no recibían su oro. Arreglado.
+- **Carteles de arriba:** los largos bajan de renglón y, en la pelea del boss, van debajo de su barra de vida. Se encimaban con la barra y con el consejo.
+- **Online:** cambió lo que se mandan las compus (`Net.PROTOCOL` 3). El `.zip` anterior no es compatible.
+- **Bots:** `tools/net_bot.gd` suma `finale`, `guest_kills` y `guest`, para probar el final online.

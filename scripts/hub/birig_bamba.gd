@@ -380,31 +380,15 @@ func _build_drum() -> void:
 
 func _build_ship() -> void:
 	var center := Vector3(-16, 0, 9)
-	_group("Ship")
-	var hull := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 1.1
-	capsule.height = 5.0
-	hull.mesh = capsule
-	hull.rotation.z = PI * 0.5
-	hull.position = center + Vector3(0, 1.3, 0)
-	hull.material_override = Fx.flat_material(Color(0.6, 0.62, 0.7))
-	_into.add_child(hull)
-	_solid(hull, Vector3(5.0, 2.2, 2.2))
-	for side: float in [-1.0, 1.0]:
-		_box(Vector3(1.6, 0.12, 1.2), center + Vector3(-1.2, 1.3, side * 1.3), Fx.flat_material(Color(0.45, 0.47, 0.55)))
-	# Cabina, trompa, franja, tobera y aleta.
-	var dark := Fx.flat_material(Color(0.2, 0.24, 0.34))
-	var red := Fx.flat_material(Color(0.55, 0.22, 0.24))
-	var metal := Fx.flat_material(Color(0.36, 0.37, 0.43))
-	_ball(Vector3(1.0, 0.75, 0.8), center + Vector3(0.9, 2.05, 0), dark)
-	_ball(Vector3(0.55, 0.85, 0.85), center + Vector3(2.15, 1.3, 0), red)
-	_tube(1.14, 0.35, center + Vector3(-0.2, 1.3, 0), red)
-	_tube(0.75, 0.7, center + Vector3(-2.6, 1.3, 0), metal)
-	_box(Vector3(1.1, 0.9, 0.16), center + Vector3(-1.9, 2.6, 0), red)
+	# La misma con la que Yole los va a buscar (2026-12-31).
+	var parked := FreightShip.new()
+	parked.position = center
+	parked.rotation.y = FreightShip.LANDED_YAW
+	_decor.add_child(parked)
+	parked.park()
 	_light(center + Vector3(2.6, 1.3, 0), NEON_CYAN, 2.0, 5.0)
 	var label := _label("Nave a Talinorthland", 54, Color.WHITE)
-	label.position = center + Vector3(0, 3.6, 0)
+	label.position = center + Vector3(0, 4.0, 0)
 	add_child(label)
 	_ship = HubInteractable.new()
 	_ship.position = center + Vector3(0, 0, 2.4)
@@ -485,33 +469,6 @@ func _box(size: Vector3, at: Vector3, material: Material, parent: Node3D = null)
 	node.material_override = material
 	(parent if parent != null else _into).add_child(node)
 	return node
-
-
-## Bola estirada.
-func _ball(radii: Vector3, at: Vector3, material: Material) -> void:
-	var node := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 1.0
-	mesh.height = 2.0
-	node.mesh = mesh
-	node.scale = radii
-	node.position = at
-	node.material_override = material
-	_into.add_child(node)
-
-
-## Cilindro acostado a lo largo de x.
-func _tube(radius: float, length: float, at: Vector3, material: Material) -> void:
-	var node := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = length
-	node.mesh = mesh
-	node.rotation.z = PI * 0.5
-	node.position = at
-	node.material_override = material
-	_into.add_child(node)
 
 
 func _wall(size: Vector3, at: Vector3) -> void:

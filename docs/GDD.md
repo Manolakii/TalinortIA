@@ -38,7 +38,7 @@ Desde el 2026-12-31 es una **selección en 3D**: los personajes elegidos esperan
 
 - **Invulnerabilidad de la esquiva:** 0,25 s al inicio del movimiento. Champaka es la excepción (ver Choques).
 - **Ayuda de apuntado con joystick:** un leve imán hacia el enemigo más cercano en la dirección del stick, para que no juegue en desventaja contra el mouse.
-- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue.
+- **Pausa:** en la misma pantalla, cualquier jugador puede pausar, y la partida se pausa sola si se desconecta un joystick. Online, la pausa abre tu menú pero el juego sigue. Es una lista: se recorre con arriba y abajo (o el mouse), la opción elegida se pone dorada y se acepta con Enter o A (*2026-12-31, pedido del grupo*). Salir pide confirmar.
 
 ## Estadísticas base
 
@@ -83,7 +83,7 @@ Cada stage tiene enemigos cuerpo a cuerpo, a distancia y de apoyo, más uno espe
 | Hondero cegado | Distancia | 120 | 8 | Se queda a unos 8 m y tira piedras en parábola, con círculo de aviso donde caen |
 | Soldado Agucci | Cuerpo a cuerpo | 260 | 16 | Se acerca de a poco y hace un corte con dash corto, marcado en el piso |
 | Tirador Agucci | Distancia | 200 | 6 × 3 balas | Se mueve de costado y dispara ráfagas de UZI en abanico |
-| Chamán de la Sombra | Apoyo | 220 | 4 por segundo en su zona | Mantiene ciegos a los Talinorteanos y los acelera un 20%. **Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen** (dan oro sin pelear) |
+| Chamán de la Sombra | Apoyo | 220 | 8 el frasco y 9 por segundo el fuego | *2026-12-31, pedido del grupo; antes solo tenía el aura y una zona:* tira un **frasco de fuego violeta** que deja el piso prendido 3,5 s, y cada 9 s hace un **rezo** que acelera un 45% a hasta 4 cegados por 5 s (van envueltos en llamas violetas y pegan más seguido; el aviso naranja dura lo mismo). Si lo aturdís mientras reza, no sale. Mantiene ciegos a los Talinorteanos y los acelera un 20%. **Si lo matás, los cegados cercanos se aturden 3 s y algunos despiertan y huyen** (dan oro sin pelear) |
 | Cobrador Agucci *(2026-11-15, pedido del grupo)* | Misión aparte | 420 | No pega | Aparece en el 30% de las salas de combate, a los 6 s, con una bolsa de oro (los "impuestos" para pagarle a Fadied). Se escapa zigzagueando; tenés 20 s para bajarlo (se ven arriba de su cabeza, con un aro dorado en el piso). Si lo bajás, 30 de oro para cada uno; si no, se va con la plata. No cuenta para terminar la sala |
 | Gronk | Bestia | 700 | 25 | Carga en línea recta con aviso. Si choca contra una pared queda aturdido 2 s. Atropella también a otros enemigos |
 
@@ -338,6 +338,12 @@ Los objetos que salen en las salas tienen **rareza** y **nivel**:
 | Puño del Líder Supremo | Legendario | +15% de velocidad de ataque | +30% de velocidad de ataque | — |
 | Ojo de Fadied | Legendario | +15% de chance de crítico | +30% de chance de crítico | — |
 | Pluma de pájaro | Legendario | +1 carga(s) de esquiva | +2 carga(s) de esquiva | — |
+
+### La nave de Yole: así termina un stage (*2026-12-31, pedido del grupo*)
+
+- **Al vencer al boss** se deshacen en humo todos los enemigos que quedaban, con su fuego, sus piedras y sus cristales. No dan oro.
+- **Llega Yole Sajor** manejando su nave de fletes, aterriza en la arena y los espera. No hay apuro: se van cuando alguien sube (E / X) y suben todos juntos, rumbo a Birig Bamba.
+- **Las estadísticas de la partida** salen solo al perder o al terminar el Stage 3. Mientras el Stage 2 no exista, salen al querer viajar desde Birig Bamba, junto con la McoinIA.
 
 ### Yole antes del Gronk Gigante (*2026-12-31, pedido del grupo*)
 

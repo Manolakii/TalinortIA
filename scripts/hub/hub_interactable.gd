@@ -28,6 +28,11 @@ func setup(prompt_text: String, use_radius: float = 2.4, label_height: float = 2
 	add_child(_prompt_label)
 
 
+## Mueve el cartel (respecto de este nodo).
+func place_label(at: Vector3) -> void:
+	_prompt_label.position = at
+
+
 func set_prompt(text: String) -> void:
 	prompt = text
 	if _prompt_label != null:

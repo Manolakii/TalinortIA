@@ -8,6 +8,7 @@ extends CanvasLayer
 ##   O: abrir las puertas ya mismo, sin pelear. Cada toque muestra otro par.
 ##   P: ganar la sala (sale el premio y después las puertas).
 ##   K: bajar a los enemigos que están en la sala.
+##   C: un Chamán con cuatro cegados. B: ir al Gronk Gigante. Ahí, G le gana.
 
 const STAGE_SCENE := "res://scenes/run/stage_run.tscn"
 const RUNS_SHOWN := 3
@@ -69,6 +70,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			next_room(RoomKind.Type.SURVIVAL)
 		KEY_K:
 			_kill_all()
+		KEY_C:
+			show_shaman()
+		KEY_B:
+			go_to_boss()
+		KEY_G:
+			beat_boss()
 
 
 func _kill_all() -> void:
@@ -131,6 +138,43 @@ func show_boss_stall() -> void:
 		player.reset_physics_interpolation()
 
 
+## Un Chamán con su tropa, enfrente de los jugadores.
+func show_shaman() -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run.in_challenge or run.players.is_empty():
+		return
+	var center: Vector3 = run.players[0].global_position
+	var side: float = -1.0 if center.z > 0.0 else 1.0
+	for i: int in 5:
+		var id: String = "chaman_sombra" if i == 0 else "talinorteano_cegado"
+		var enemy: Enemy = load("res://scenes/enemies/%s.tscn" % id).instantiate()
+		var offset := Vector3(0, 0, 11.0 * side) if i == 0 else Vector3(i * 2.4 - 6.0, 0, 8.0 * side)
+		enemy.position = RoomGround.nearest(run, center + offset, 0.8)
+		run.add_child(enemy)
+
+
+func go_to_boss() -> void:
+	var run: Node = _run()
+	if run == null or run._transitioning or run.in_challenge or run.room_type == RoomKind.Type.BOSS:
+		return
+	run.go_to(RoomKind.Type.BOSS, RoomKind.Reward.NONE)
+
+
+## Llama refuerzos y derrota al Gronk Gigante, para ver el final del stage.
+func beat_boss() -> void:
+	var run: Node = _run()
+	var boss := get_tree().get_first_node_in_group(&"boss") as GronkGigante
+	if run == null or run._transitioning or boss == null or boss.health.is_dead:
+		return
+	boss._summon()
+	await get_tree().create_timer(1.0).timeout
+	if is_instance_valid(boss) and not boss.health.is_dead:
+		var info := DamageInfo.new()
+		info.amount = 999999.0
+		boss.health.make_invulnerable(0.0)
+		boss.health.apply_damage(info)
+
+
 func go_to_scenario(scenario: int) -> void:
 	var run: Node = _run()
 	if run == null or run._transitioning or run.in_challenge:
@@ -157,7 +201,7 @@ func next_room(type: int = -1) -> void:
 
 ## Las últimas partidas, por escenario. En naranja, las salas que también salieron en la anterior.
 func summary() -> String:
-	var text: String = "[b]Prueba de variedad[/b]\nO: ver las puertas (cada toque, otro par)\nP: ganar la sala y cobrar el premio\nY: Yole antes del boss (con 400 de oro)\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\n"
+	var text: String = "[b]Prueba de variedad[/b]\nO: ver las puertas (cada toque, otro par)\nP: ganar la sala y cobrar el premio\nY: Yole antes del boss (con 400 de oro)\nN: sala siguiente · L: élite · U: aguante\n1, 2, 3: ir a ese escenario · K: bajar enemigos\nC: un Chamán con su tropa · B: ir al boss (ahí, G: ganarle)\n"
 	text += _troop()
 	for i: int in range(maxi(runs.size() - RUNS_SHOWN, 0), runs.size()):
 		text += "\n[b]Partida %d[/b]%s\n" % [i + 1, " (esta)" if i == runs.size() - 1 else ""]
