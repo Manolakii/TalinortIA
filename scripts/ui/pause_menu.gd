@@ -4,22 +4,21 @@ extends CanvasLayer
 ##
 ## Es una lista (pedido del grupo, 2026-12-31: antes cada botón hacía una cosa): arriba y abajo para
 ## moverse, A / Enter / clic para elegir, B / Esc / Start para seguir jugando. Abandonar la partida pregunta
-## antes (2026-11-20: con dos botones sin querer se perdía una partida entera).
+## antes (con dos botones sin querer se perdía una partida entera, 2026-11-20). La guía (F1 / LB) y lo que
+## juntaste (Tab / Back) no están acá: se abren jugando (pedido del grupo).
 
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const JOIN_SCENE := "res://scenes/ui/join_screen.tscn"
 const BACKDROP: Shader = preload("res://assets/shaders/ui/pause_backdrop.gdshader")
 
-const MAIN: Array = [[&"resume", "Seguir jugando"], [&"options", "Opciones"], [&"guide", "Guía de tu personaje"],
-		[&"inventory", "Lo que juntaste"], [&"exit", "Abandonar la partida"]]
+const MAIN: Array = [[&"resume", "Seguir jugando"], [&"options", "Opciones"],
+		[&"exit", "Abandonar la partida"]]
 const CONFIRM: Array = [[&"stay", "No, me quedo"], [&"leave", "Sí, abandonar"]]
 const LOST: Array = [[&"exit", "Abandonar la partida"]]
 ## Una línea que explica la opción marcada.
 const NOTES: Dictionary = {
 	&"resume": "Volver al juego",
 	&"options": "Sonido, pantalla, vibración y consejos",
-	&"guide": "Qué hace cada habilidad (jugando, F1 o LB)",
-	&"inventory": "Objetos, reliquias y mejoras de esta partida (jugando, Tab o Back)",
 	&"exit": "Vuelven a la pantalla para elegir personaje",
 }
 
@@ -37,8 +36,6 @@ var _options: OptionsMenu
 var _confirming: bool = false
 ## Lo que está abierto arriba del juego en pausa: la tabla de lo que juntaste o la guía.
 var _overlay: CanvasLayer
-## Quién eligió la opción (para abrir su guía y no la de otro).
-var _chooser: PlayerSlot
 
 
 func _ready() -> void:
@@ -87,7 +84,6 @@ func _menu_tick(slot: PlayerSlot) -> bool:
 	elif input.just_pressed(PlayerInput.Action.DOWN):
 		_menu.move(1)
 	elif input.just_pressed(PlayerInput.Action.CONFIRM) or input.just_pressed(PlayerInput.Action.INTERACT):
-		_chooser = slot
 		_menu.choose()
 	else:
 		return false
@@ -104,17 +100,13 @@ func go_back() -> void:
 		_try_resume()
 
 
-func _on_chosen(id: StringName, by_mouse: bool) -> void:
+func _on_chosen(id: StringName, _by_mouse: bool) -> void:
 	_consume_all()
 	match id:
 		&"resume":
 			_try_resume()
 		&"options":
 			open_options()
-		&"guide":
-			open_guide(_who(by_mouse))
-		&"inventory":
-			open_inventory(_who(by_mouse))
 		&"exit":
 			_ask_exit()
 		&"stay":
@@ -122,17 +114,6 @@ func _on_chosen(id: StringName, by_mouse: bool) -> void:
 		&"leave":
 			_confirming = false
 			_exit_to_join_screen()
-
-
-## Con un clic fue el que juega con teclado y mouse.
-func _who(by_mouse: bool) -> PlayerSlot:
-	var slots: Array[PlayerSlot] = PlayerManager.local_slots()
-	if not by_mouse and slots.has(_chooser):
-		return _chooser
-	for slot: PlayerSlot in slots:
-		if slot.is_keyboard:
-			return slot
-	return slots[0]
 
 
 ## "¿Abandonar la partida?", con el "no" marcado.
@@ -146,6 +127,7 @@ func _ask_exit() -> void:
 		_message.text = "Los demás siguen sin vos, y no podés volver a entrar."
 	_message.visible = true
 	_menu.set_entries(CONFIRM)
+	_refresh_note()
 
 
 ## Tabla de lo que juntó ese jugador (Tab / Back). Pausa a todos mientras está abierta.
@@ -292,13 +274,14 @@ func _refresh_text(first: int = 0) -> void:
 		_message.visible = true
 		_message.text = "Falta el de %s. Reconectalo para seguir." % ", ".join(missing)
 		_menu.set_entries(LOST)
+	_refresh_note()
 
 
-func _process(_delta: float) -> void:
-	if _panel.visible:
-		_note.text = NOTES.get(_menu.selected_id(), "")
-		if Net.online and _menu.selected_id() == &"exit":
-			_note.text = "Volvés al menú"
+## La línea de abajo, siempre la de la opción marcada.
+func _refresh_note() -> void:
+	_note.text = NOTES.get(_menu.selected_id(), "")
+	if Net.online and _menu.selected_id() == &"exit":
+		_note.text = "Volvés al menú"
 
 
 func _build_ui() -> void:
@@ -344,6 +327,7 @@ func _build_ui() -> void:
 	_menu = WordMenu.new()
 	_menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.chosen.connect(_on_chosen)
+	_menu.moved.connect(_refresh_note)
 	column.add_child(_menu)
 	_note = _make_label(21, "body", UiSkin.BRONZE_LIGHT, 5)
 	_note.custom_minimum_size = Vector2(0, 34)

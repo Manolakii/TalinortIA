@@ -8,6 +8,8 @@ extends Control
 
 ## `by_mouse`: la eligieron con un clic (no se sabe qué jugador fue).
 signal chosen(id: StringName, by_mouse: bool)
+## Cambió la opción marcada.
+signal moved
 
 const IDLE := Color(0.93, 0.88, 0.78)
 const PICKED := Color(1.0, 0.84, 0.16)
@@ -91,6 +93,7 @@ func _select(index: int) -> void:
 	selected = index
 	_time = 0.0
 	Sound.play("ui_move", -6.0, 0.0)
+	moved.emit()
 
 
 func _gui_input(event: InputEvent) -> void:

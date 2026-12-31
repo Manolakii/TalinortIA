@@ -35,9 +35,16 @@ func test_moves_through_the_list_and_wraps() -> void:
 	assert_eq(_pause._menu.selected_id(), &"resume", "Arranca en seguir jugando")
 	_tap(PlayerInput.Action.DOWN)
 	assert_eq(_pause._menu.selected_id(), &"options")
+	assert_eq(_pause._note.text, _pause.NOTES[&"options"], "La línea de abajo explica la marcada")
 	_tap(PlayerInput.Action.UP)
 	_tap(PlayerInput.Action.UP)
 	assert_eq(_pause._menu.selected_id(), &"exit", "De la primera pasa a la última")
+
+
+## Pedido del grupo: la guía y lo que juntaste se abren jugando, no desde la pausa.
+func test_only_pause_things_are_listed() -> void:
+	_tap(PlayerInput.Action.PAUSE)
+	assert_eq(_pause._menu.entry_ids(), [&"resume", &"options", &"exit"] as Array[StringName])
 
 
 func test_choosing_resume_or_going_back_unpauses() -> void:
